@@ -11,6 +11,7 @@ import Yoga from "./pages/Yoga";
 import Therapy from "./pages/Therapy";
 import Promotions from "./pages/Promotions";
 import RoomsPage from "./pages/RoomsPage";
+import RetreatPackages from "./pages/RetreatPackages";
 import ScrollToTop from "./components/ScrollToTop";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
@@ -20,6 +21,7 @@ import StaffDashboard from "./pages/StaffDashboard";
 import ChefDashboard from "./pages/ChefDashboard";
 import SpecialistDashboard from "./pages/SpecialistDashboard";
 import BookingPage from "./pages/BookingPage";
+
 
 function App() {
   return (
@@ -41,6 +43,7 @@ function App() {
             <Route path="/vat-ly-tri-lieu" element={<Therapy />} />
             <Route path="/khuyen-mai" element={<Promotions />} />
             <Route path="/phong-o" element={<RoomsPage />} />
+            <Route path="/goi-nghi-duong" element={<RetreatPackages />} />
             <Route path="/dang-nhap" element={<Login />} />
             <Route path="/dang-ky" element={<Register />} />
             <Route path="/quen-mat-khau" element={<ForgotPassword />} />
