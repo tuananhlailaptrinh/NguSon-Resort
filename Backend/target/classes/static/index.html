@@ -1,13 +1,10 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>🌿 Ngũ Sơn Resort & Spa - API Gateway</title>
-    <link
-        href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=Space+Grotesk:wght@400;700&display=swap"
-        rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=Space+Grotesk:wght@400;700&display=swap" rel="stylesheet">
     <style>
         :root {
             --bg-color: #0b0f19;
@@ -51,15 +48,8 @@
         }
 
         @keyframes fadeIn {
-            from {
-                opacity: 0;
-                transform: translateY(20px);
-            }
-
-            to {
-                opacity: 1;
-                transform: translateY(0);
-            }
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
         }
 
         .header {
@@ -109,21 +99,9 @@
         }
 
         @keyframes pulse {
-            0% {
-                transform: scale(0.9);
-                opacity: 0.6;
-            }
-
-            50% {
-                transform: scale(1.2);
-                opacity: 1;
-                box-shadow: 0 0 10px var(--accent-green);
-            }
-
-            100% {
-                transform: scale(0.9);
-                opacity: 0.6;
-            }
+            0% { transform: scale(0.9); opacity: 0.6; }
+            50% { transform: scale(1.2); opacity: 1; box-shadow: 0 0 10px var(--accent-green); }
+            100% { transform: scale(0.9); opacity: 0.6; }
         }
 
         .section-title {
@@ -149,7 +127,7 @@
             transform: translateY(-2px);
             background: rgba(255, 255, 255, 0.04);
             border-color: rgba(16, 185, 129, 0.3);
-            box-shadow: 0 10px 20px -10px rgba(0, 0, 0, 0.3);
+            box-shadow: 0 10px 20px -10px rgba(0,0,0,0.3);
         }
 
         .endpoint-header {
@@ -168,17 +146,8 @@
             font-family: 'Space Grotesk', sans-serif;
         }
 
-        .method.get {
-            background: rgba(59, 130, 246, 0.15);
-            color: #60a5fa;
-            border: 1px solid rgba(59, 130, 246, 0.3);
-        }
-
-        .method.post {
-            background: rgba(16, 185, 129, 0.15);
-            color: #34d399;
-            border: 1px solid rgba(16, 185, 129, 0.3);
-        }
+        .method.get { background: rgba(59, 130, 246, 0.15); color: #60a5fa; border: 1px solid rgba(59, 130, 246, 0.3); }
+        .method.post { background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3); }
 
         .path {
             font-family: 'Space Grotesk', sans-serif;
@@ -202,7 +171,6 @@
         }
     </style>
 </head>
-
 <body>
     <div class="container">
         <div class="header">
@@ -217,7 +185,7 @@
         </div>
 
         <h2 class="section-title">Checkout & Payment Endpoints</h2>
-
+        
         <div class="endpoint-card">
             <div class="endpoint-header">
                 <span class="method get">GET</span>
@@ -263,5 +231,4 @@
         </div>
     </div>
 </body>
-
 </html>
