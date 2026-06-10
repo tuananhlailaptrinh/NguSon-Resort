@@ -36,6 +36,7 @@ import ManageInventory from "../components/specialist/ManageInventory";
 import ManageAttendance from "../components/specialist/ManageAttendance";
 import ManageEquipment from "../components/specialist/ManageEquipment";
 import ManageRecords from "../components/specialist/ManageRecords";
+import ManageWorkSchedule from "../components/specialist/ManageWorkSchedule";
 
 export default function SpecialistDashboard() {
   // Active Role switcher: 'spa' | 'yoga' | 'physio'
@@ -233,6 +234,11 @@ export default function SpecialistDashboard() {
                 label: "3. Kho dầu & Thảo dược",
                 icon: Package,
               },
+              {
+                id: "work-schedule",
+                label: "4. Lịch làm việc",
+                icon: Calendar
+              }
             ].map((tab) => {
               const Icon = tab.icon;
               const isActive = activeTab === tab.id;
@@ -440,7 +446,9 @@ export default function SpecialistDashboard() {
         {activeRole === "spa" && activeTab === "inventory" && (
           <ManageInventory spaInventory={spaInventory} />
         )}
-
+        {activeRole === "spa" && activeTab === "work-schedule" && (
+            <ManageWorkSchedule />
+        )}
         {activeRole === "yoga" && activeTab === "attendance" && (
           <ManageAttendance
             yogaClasses={yogaClasses}

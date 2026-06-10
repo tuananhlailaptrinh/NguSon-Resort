@@ -1,0 +1,75 @@
+package fu.se.smms.service.impl;
+
+import fu.se.smms.dto.MedicalProfileDTO;
+import fu.se.smms.dto.ScheduleDTO;
+import fu.se.smms.entity.MedicalProfile;
+import fu.se.smms.entity.SpaBooking;
+import fu.se.smms.repository.MedicalProfileRepository;
+import fu.se.smms.repository.SpaBookingRepository;
+import fu.se.smms.service.TherapistService;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+
+@Service
+public class TherapistServiceImpl implements TherapistService {
+
+    @Autowired
+    private SpaBookingRepository spaBookingRepository;
+
+    @Autowired
+    private MedicalProfileRepository medicalProfileRepository;
+
+    @Override
+    public List<ScheduleDTO> getDailySchedule(Long therapistId, LocalDate date) {
+        List<SpaBooking> bookings = spaBookingRepository.findAll();
+        List<ScheduleDTO> result = new ArrayList<>();
+
+        for (SpaBooking booking : bookings) {
+            if (booking.getTherapist() != null
+                    && booking.getTherapist().getUserId().equals(therapistId)
+                    && booking.getStartDateTime().toLocalDate().equals(date)) {
+
+                ScheduleDTO dto = new ScheduleDTO();
+                dto.setScheduleId(booking.getSpaBookingId());
+                dto.setStaffId(booking.getTherapist().getUserId());
+                dto.setStaffName(booking.getTherapist().getFullName());
+                dto.setWorkDate(date);
+                dto.setShiftStart(booking.getStartDateTime().toLocalTime());
+                dto.setShiftEnd(booking.getEndDateTime().toLocalTime());
+                dto.setStatus(booking.getStatus());
+
+                result.add(dto);
+            }
+        }
+
+        return result;
+    }
+
+    @Override
+    public MedicalProfileDTO getGuestMedicalProfile(Long guestId) {
+        MedicalProfile profile = medicalProfileRepository.findByUser_UserId(guestId)
+                .orElseThrow(() -> new RuntimeException("Medical profile not found"));
+
+        MedicalProfileDTO dto = new MedicalProfileDTO();
+        dto.setUserId(profile.getUser().getUserId());
+        dto.setFullName(profile.getUser().getFullName());
+        dto.setPhysicalConditionEncrypted(profile.getPhysicalConditionEncrypted());
+        dto.setFoodAllergiesEncrypted(profile.getFoodAllergiesEncrypted());
+        dto.setExplicitConsentSigned(profile.getExplicitConsentSigned());
+
+        return dto;
+    }
+
+    @Override
+    public void updateBookingStatus(Long bookingId, String status) {
+        SpaBooking booking = spaBookingRepository.findById(bookingId)
+                .orElseThrow(() -> new RuntimeException("Booking not found"));
+
+        booking.setStatus(status);
+        spaBookingRepository.save(booking);
+    }
+}
