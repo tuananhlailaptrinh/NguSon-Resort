@@ -34,6 +34,8 @@ IF OBJECT_ID('dbo.room_booking_detail', 'U') IS NOT NULL DROP TABLE dbo.room_boo
 IF OBJECT_ID('dbo.room_booking', 'U') IS NOT NULL DROP TABLE dbo.room_booking;
 IF OBJECT_ID('dbo.room', 'U') IS NOT NULL DROP TABLE dbo.room;
 IF OBJECT_ID('dbo.room_type', 'U') IS NOT NULL DROP TABLE dbo.room_type;
+IF OBJECT_ID('dbo.retreat_package_highlights', 'U') IS NOT NULL DROP TABLE dbo.retreat_package_highlights;
+IF OBJECT_ID('dbo.retreat_package_features', 'U') IS NOT NULL DROP TABLE dbo.retreat_package_features;
 IF OBJECT_ID('dbo.retreat_package', 'U') IS NOT NULL DROP TABLE dbo.retreat_package;
 IF OBJECT_ID('dbo.work_schedule', 'U') IS NOT NULL DROP TABLE dbo.work_schedule;
 IF OBJECT_ID('dbo.refresh_token', 'U') IS NOT NULL DROP TABLE dbo.refresh_token;
@@ -103,10 +105,25 @@ CREATE TABLE dbo.retreat_package (
     package_name NVARCHAR(255) NOT NULL,
     description NVARCHAR(MAX) NULL,
     base_price DECIMAL(15,2) NOT NULL DEFAULT 0.00,
-    duration_days INT NOT NULL,
+    duration NVARCHAR(255) NULL,
+    goal NVARCHAR(255) NULL,
+    image_url NVARCHAR(255) NULL,
     
-    CONSTRAINT CK_retreat_package_Price CHECK (base_price >= 0),
-    CONSTRAINT CK_retreat_package_Duration CHECK (duration_days > 0)
+    CONSTRAINT CK_retreat_package_Price CHECK (base_price >= 0)
+);
+
+-- 2.5.1 [retreat_package_highlights] Table (Highlights for packages)
+CREATE TABLE dbo.retreat_package_highlights (
+    package_id INT NOT NULL,
+    highlight NVARCHAR(255) NOT NULL,
+    CONSTRAINT FK_package_highlights_package FOREIGN KEY (package_id) REFERENCES dbo.retreat_package(package_id) ON DELETE CASCADE
+);
+
+-- 2.5.2 [retreat_package_features] Table (Features for packages)
+CREATE TABLE dbo.retreat_package_features (
+    package_id INT NOT NULL,
+    feature NVARCHAR(255) NOT NULL,
+    CONSTRAINT FK_package_features_package FOREIGN KEY (package_id) REFERENCES dbo.retreat_package(package_id) ON DELETE CASCADE
 );
 
 -- 2.6 [room_type] Table (Master Data: Room tiers)
@@ -388,9 +405,31 @@ INSERT INTO dbo.work_schedule (staff_id, work_date, shift_start, shift_end, stat
 (4, CAST(GETDATE() AS DATE), '06:00:00', '15:00:00', 'ACTIVE');
 
 -- 4.5 Insert Retreat Packages
-INSERT INTO dbo.retreat_package (package_name, description, base_price, duration_days) VALUES
-(N'5-day Detox Journey', N'Gói giải độc cơ thể toàn diện 5 ngày 4 đêm, bao gồm ẩm thực dưỡng sinh riêng biệt và 3 buổi trị liệu chuyên sâu.', 12500000.00, 5),
-(N'Mindfulness & Yoga Weekend', N'Gói thiền định và yoga phục hồi tinh thần 3 ngày 2 đêm, hỗ trợ giảm stress và tái tạo năng lượng.', 7800000.00, 3);
+INSERT INTO dbo.retreat_package (package_name, description, base_price, duration, goal, image_url) VALUES
+(N'5-day Detox Journey', N'Gói giải độc cơ thể toàn diện 5 ngày 4 đêm, bao gồm ẩm thực dưỡng sinh riêng biệt và 3 buổi trị liệu chuyên sâu.', 12500000.00, N'5 ngày 4 đêm', N'Thải độc (Detox)', '/service_spa.png'),
+(N'Mindfulness & Yoga Weekend', N'Gói thiền định và yoga phục hồi tinh thần 3 ngày 2 đêm, hỗ trợ giảm stress và tái tạo năng lượng.', 7800000.00, N'3 ngày 2 đêm', N'Yoga & Thiền', '/service_yoga.png');
+
+-- 4.5.1 Insert Retreat Package Highlights
+INSERT INTO dbo.retreat_package_highlights (package_id, highlight) VALUES
+(1, N'Phác đồ thải độc riêng biệt'),
+(1, N'Ẩm thực dưỡng sinh cá nhân hóa'),
+(1, N'3 buổi trị liệu chuyên sâu'),
+(1, N'Tắm lá thuốc người Dao Đỏ'),
+(2, N'Thiền định đón bình minh'),
+(2, N'Lớp học Yoga riêng biệt'),
+(2, N'Tắm khoáng nóng trị liệu'),
+(2, N'Trà thảo mộc an thần');
+
+-- 4.5.2 Insert Retreat Package Features
+INSERT INTO dbo.retreat_package_features (package_id, feature) VALUES
+(1, N'Bác sĩ chuyên khoa thăm khám đầu vào'),
+(1, N'Ăn sáng thực dưỡng hữu cơ hàng ngày'),
+(1, N'Nước kiềm giàu hydro miễn phí'),
+(1, N'Lớp học thiền & yoga miễn phí hàng ngày'),
+(2, N'Được hướng dẫn bởi Master Yoga'),
+(2, N'02 buổi Massage đá nóng 90 phút'),
+(2, N'Thực đơn chay thực dưỡng organic'),
+(2, N'Phòng nghỉ hướng núi yên tĩnh');
 
 -- 4.6 Insert Room Types
 INSERT INTO dbo.room_type (type_name, base_price, capacity) VALUES

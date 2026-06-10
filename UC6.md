@@ -81,3 +81,27 @@ sequenceDiagram
 * **Tác dụng**:
   * Giúp tầng Controller không bị phụ thuộc cứng vào cách triển khai cụ thể của Service.
   * Dễ dàng nâng cấp sau này (ví dụ: viết lớp Implementation mới lấy dữ liệu từ cache thay vì DB mà không cần sửa code của Controller) hoặc phục vụ viết Unit Test dễ dàng hơn thông qua việc Mock Service.
+
+---
+
+## 4. Tích hợp & Kết nối API giữa Frontend và Backend (Frontend Integration)
+
+Để hoàn thiện Use Case 06 bằng dữ liệu thực tế thay vì dữ liệu giả lập (Mock Data), chúng tôi đã thực hiện các cải tiến tích hợp như sau:
+
+### A. Đồng bộ Cơ sở dữ liệu với JPA Entity
+* **Vấn đề ban đầu**: Bảng `retreat_package` trong [resort_spa_db.sql](file:///d:/ResortProject/su26-swp391-se2023-g3/Backend/src/main/resources/resort_spa_db.sql) ban đầu thiếu các cột `duration`, `goal`, `image_url` và thiếu 2 bảng phụ lưu danh sách đặc quyền/dịch vụ đi kèm là `retreat_package_highlights` và `retreat_package_features`, dẫn đến lỗi bất đồng bộ schema khi ứng dụng JPA truy vấn thực thể.
+* **Giải pháp**: 
+  * Cập nhật định nghĩa bảng `dbo.retreat_package` trong file [resort_spa_db.sql](file:///d:/ResortProject/su26-swp391-se2023-g3/Backend/src/main/resources/resort_spa_db.sql).
+  * Tạo mới 2 bảng phụ để ánh xạ `@ElementCollection`: `dbo.retreat_package_highlights` và `dbo.retreat_package_features`.
+  * Cập nhật dữ liệu mẫu (Seed data) đầy đủ cho các cột mới và các bảng phụ này để kiểm thử.
+
+### B. Kết nối API thực tế tại Frontend React
+* **Vị trí chỉnh sửa**: Tệp [RetreatPackages.jsx](file:///d:/ResortProject/su26-swp391-se2023-g3/src/pages/RetreatPackages.jsx).
+* **Cách thực hiện**:
+  1. Sử dụng thư viện HTTP client có sẵn `axiosClient` (được cấu hình với địa chỉ cơ sở `http://localhost:8080/api`).
+  2. Dùng hook `useEffect` để bắt sự thay đổi của tab bộ lọc mục tiêu (`selectedGoal`).
+  3. Gửi request `GET /packages?goal=...` (hoặc lấy tất cả nếu mục tiêu chọn là `"Tất cả"`).
+  4. Lưu dữ liệu kết quả vào trạng thái `packagesList` để hiển thị lên giao diện.
+  5. Thêm trạng thái `loading` để hiển thị spinner xoay tròn khi đang chờ phản hồi từ máy chủ.
+  6. **Cơ chế Dự phòng (Fallback)**: Nếu máy chủ backend offline hoặc chưa có dữ liệu mẫu, hệ thống sẽ tự động dùng dữ liệu tĩnh Mock Data để đảm bảo giao diện hiển thị mượt mà không bị trắng trang.
+
