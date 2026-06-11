@@ -4,6 +4,7 @@ import fu.se.smms.dto.AvailableSlotDTO;
 import fu.se.smms.dto.ExtraSpaBookingRequestDTO;
 import fu.se.smms.dto.SpaBookingRequestDTO;
 import fu.se.smms.dto.SpaBookingResponseDTO;
+import fu.se.smms.dto.TherapistAppointmentDTO;
 import fu.se.smms.entity.RoomBooking;
 import fu.se.smms.entity.SpaBooking;
 import fu.se.smms.entity.SpaService;
@@ -19,6 +20,9 @@ import fu.se.smms.service.SpaBookingService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
+import java.sql.Timestamp;
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Service
@@ -71,7 +75,7 @@ public class SpaBookingServiceImpl implements SpaBookingService {
         booking.setTreatmentRoom(room);
         booking.setStartDateTime(request.getBookingDate().atTime(chosenSlot.getStartTime()));
         booking.setEndDateTime(request.getBookingDate().atTime(chosenSlot.getEndTime()));
-        booking.setStatus("BOOKED");
+        booking.setStatus("CONFIRMED");
         booking.setPriceAtBooking(spaService.getPrice());
         booking.setIsPackageIncluded(false);
 
@@ -104,15 +108,14 @@ public class SpaBookingServiceImpl implements SpaBookingService {
         User therapist = userRepository.findById(chosenSlot.getTherapistId())
                 .orElseThrow(() -> new RuntimeException("Therapist not found"));
 
-        SpaBooking booking = new SpaBooking();
-        booking.setUser(guest);
+        SpaBooking booking = new SpaBooking();  booking.setUser(guest);
         booking.setRoomBooking(roomBooking);
         booking.setSpaService(spaService);
         booking.setTherapist(therapist);
         booking.setTreatmentRoom(room);
         booking.setStartDateTime(request.getBookingDate().atTime(chosenSlot.getStartTime()));
         booking.setEndDateTime(request.getBookingDate().atTime(chosenSlot.getEndTime()));
-        booking.setStatus("BOOKED");
+        booking.setStatus("CONFIRMED");
         booking.setPriceAtBooking(spaService.getPrice());
         booking.setIsPackageIncluded(true);
 
@@ -127,8 +130,7 @@ public class SpaBookingServiceImpl implements SpaBookingService {
         dto.setGuestName(booking.getUser().getFullName());
         dto.setServiceId(booking.getSpaService().getSpaId());
         dto.setServiceName(booking.getSpaService().getServiceName());
-        dto.setTherapistId(booking.getTherapist() != null ? booking.getTherapist().getUserId
-                () : null);
+        dto.setTherapistId(booking.getTherapist() != null ? booking.getTherapist().getUserId() : null);
         dto.setTherapistName(booking.getTherapist() != null ? booking.getTherapist().getFullName() : null);
         dto.setRoomId(booking.getTreatmentRoom() != null ? booking.getTreatmentRoom().getTreatmentRoomId() : null);
         dto.setRoomName(booking.getTreatmentRoom() != null ? booking.getTreatmentRoom().getRoomName() : null);
@@ -137,5 +139,58 @@ public class SpaBookingServiceImpl implements SpaBookingService {
         dto.setEndTime(booking.getEndDateTime().toLocalTime());
         dto.setStatus(booking.getStatus());
         return dto;
+    }
+
+    @Override
+    public List<TherapistAppointmentDTO> getTherapistAppointments(Long therapistId) {
+        List<Object[]> rows = spaBookingRepository.findTherapistAppointmentsRaw(therapistId);
+        return rows.stream().map(row -> new TherapistAppointmentDTO(
+                toLong(row[0]),
+                toLong(row[1]),
+                toString(row[2]),
+                toLong(row[3]),
+                toString(row[4]),
+                toLong(row[5]),
+                toString(row[6]),
+                toLong(row[7]),
+                toString(row[8]),
+                toLocalDateTime(row[9]),
+                toLocalDateTime(row[10]),
+                toString(row[11]),
+                toBigDecimal(row[12]),
+                toBoolean(row[13])
+        )).toList();
+    }
+
+    @Override
+    public SpaBooking updateStatus(Long bookingId, String status) {
+        SpaBooking booking = spaBookingRepository.findById(bookingId)
+                .orElseThrow(() -> new RuntimeException("Booking not found"));
+
+        booking.setStatus(status);
+        return spaBookingRepository.save(booking);
+    }
+
+    private Long toLong(Object value) {
+        return value == null ? null : ((Number) value).longValue();
+    }
+
+    private String toString(Object value) {
+        return value == null ? null : value.toString();
+    }
+
+    private Boolean toBoolean(Object value) {
+        return value == null ? null : (Boolean) value;
+    }
+
+    private BigDecimal toBigDecimal(Object value) {
+        return value == null ? null : (BigDecimal) value;
+    }
+
+    private LocalDateTime toLocalDateTime(Object value) {
+        if (value == null) return null;
+        if (value instanceof Timestamp ts) return ts.toLocalDateTime();
+        if (value instanceof LocalDateTime ldt) return ldt;
+        return null;
     }
 }

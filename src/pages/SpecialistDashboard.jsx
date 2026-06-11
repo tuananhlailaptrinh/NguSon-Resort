@@ -78,6 +78,8 @@ export default function SpecialistDashboard() {
     setActiveRole(role);
     setActiveTab("overview");
   };
+  //const user = JSON.parse(localStorage.getItem("user") || "{}");
+  const therapistId = 3;
 
   return (
     <div className="admin-theme min-h-screen bg-[#f7f8f6] flex flex-col lg:flex-row antialiased text-sage-950 font-sans pt-0 relative">
@@ -440,6 +442,7 @@ export default function SpecialistDashboard() {
           <ManageAppointments
             spaAppointments={spaAppointments}
             setSpaAppointments={setSpaAppointments}
+            therapistId={therapistId}
           />
         )}
 

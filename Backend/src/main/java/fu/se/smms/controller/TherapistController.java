@@ -1,38 +1,38 @@
 package fu.se.smms.controller;
 
-import fu.se.smms.dto.MedicalProfileDTO;
-import fu.se.smms.dto.ScheduleDTO;
-import fu.se.smms.service.TherapistService;
+import fu.se.smms.dto.TherapistAppointmentDTO;
+import fu.se.smms.dto.UpdateSessionStatusRequest;
+import fu.se.smms.entity.SpaBooking;
+import fu.se.smms.service.SpaBookingService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
-import java.time.LocalDate;
 import java.util.List;
 
 @RestController
-@RequestMapping("/api/therapists")
-@CrossOrigin(origins = "*")
+@RequestMapping("therapist")
+@CrossOrigin(origins = "http://localhost:5173")
 public class TherapistController {
 
     @Autowired
-    private TherapistService therapistService;
+    private SpaBookingService spaBookingService;
 
-    @GetMapping("/{therapistId}/schedule")
-    public List<ScheduleDTO> getDailySchedule(
-            @PathVariable Long therapistId,
-            @RequestParam LocalDate date) {
-        return therapistService.getDailySchedule(therapistId, date);
+    @GetMapping("/test")
+    public String test() {
+        return "OK";
     }
 
-    @GetMapping("/guest/{guestId}/medical-profile")
-    public MedicalProfileDTO getMedicalProfile(@PathVariable Long guestId) {
-        return therapistService.getGuestMedicalProfile(guestId);
+    @GetMapping("/{therapistId}/appointments")
+    public List<TherapistAppointmentDTO> getTherapistAppointments(@PathVariable Long therapistId) {
+        return spaBookingService.getTherapistAppointments(therapistId);
     }
 
-    @PutMapping("/booking/{bookingId}/status")
-    public void updateStatus(
+    @PatchMapping("/booking/{bookingId}/status")
+    public SpaBooking updateStatus(
             @PathVariable Long bookingId,
-            @RequestParam String status) {
-        therapistService.updateBookingStatus(bookingId, status);
+            @RequestBody UpdateSessionStatusRequest request
+    ) {
+        return spaBookingService.updateStatus(bookingId, request.getStatus());
     }
+
 }
