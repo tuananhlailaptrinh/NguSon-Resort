@@ -5,11 +5,7 @@ import fu.se.smms.dto.ExtraSpaBookingRequestDTO;
 import fu.se.smms.dto.SpaBookingRequestDTO;
 import fu.se.smms.dto.SpaBookingResponseDTO;
 import fu.se.smms.dto.TherapistAppointmentDTO;
-import fu.se.smms.entity.RoomBooking;
-import fu.se.smms.entity.SpaBooking;
-import fu.se.smms.entity.SpaService;
-import fu.se.smms.entity.TreatmentRoom;
-import fu.se.smms.entity.User;
+import fu.se.smms.entity.*;
 import fu.se.smms.repository.RoomBookingRepository;
 import fu.se.smms.repository.SpaBookingRepository;
 import fu.se.smms.repository.SpaServiceRepository;
@@ -75,7 +71,7 @@ public class SpaBookingServiceImpl implements SpaBookingService {
         booking.setTreatmentRoom(room);
         booking.setStartDateTime(request.getBookingDate().atTime(chosenSlot.getStartTime()));
         booking.setEndDateTime(request.getBookingDate().atTime(chosenSlot.getEndTime()));
-        booking.setStatus("CONFIRMED");
+        booking.setStatus(SpaBookingStatus.CONFIRMED);
         booking.setPriceAtBooking(spaService.getPrice());
         booking.setIsPackageIncluded(false);
 
@@ -115,7 +111,7 @@ public class SpaBookingServiceImpl implements SpaBookingService {
         booking.setTreatmentRoom(room);
         booking.setStartDateTime(request.getBookingDate().atTime(chosenSlot.getStartTime()));
         booking.setEndDateTime(request.getBookingDate().atTime(chosenSlot.getEndTime()));
-        booking.setStatus("CONFIRMED");
+        booking.setStatus(SpaBookingStatus.CONFIRMED);
         booking.setPriceAtBooking(spaService.getPrice());
         booking.setIsPackageIncluded(true);
 
@@ -137,7 +133,7 @@ public class SpaBookingServiceImpl implements SpaBookingService {
         dto.setBookingDate(booking.getStartDateTime().toLocalDate());
         dto.setStartTime(booking.getStartDateTime().toLocalTime());
         dto.setEndTime(booking.getEndDateTime().toLocalTime());
-        dto.setStatus(booking.getStatus());
+        dto.setStatus(booking.getStatus() != null ? booking.getStatus().name() : null);
         return dto;
     }
 
@@ -167,10 +163,14 @@ public class SpaBookingServiceImpl implements SpaBookingService {
         SpaBooking booking = spaBookingRepository.findById(bookingId)
                 .orElseThrow(() -> new RuntimeException("Booking not found"));
 
-        booking.setStatus(status);
+        try {
+            booking.setStatus(SpaBookingStatus.valueOf(status));
+        } catch (IllegalArgumentException e) {
+            throw new RuntimeException("Invalid status: " + status);
+        }
+
         return spaBookingRepository.save(booking);
     }
-
     private Long toLong(Object value) {
         return value == null ? null : ((Number) value).longValue();
     }

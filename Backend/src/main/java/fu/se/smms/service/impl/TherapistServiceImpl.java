@@ -4,6 +4,7 @@ import fu.se.smms.dto.MedicalProfileDTO;
 import fu.se.smms.dto.ScheduleDTO;
 import fu.se.smms.entity.MedicalProfile;
 import fu.se.smms.entity.SpaBooking;
+import fu.se.smms.entity.SpaBookingStatus;
 import fu.se.smms.repository.MedicalProfileRepository;
 import fu.se.smms.repository.SpaBookingRepository;
 import fu.se.smms.service.TherapistService;
@@ -40,7 +41,7 @@ public class TherapistServiceImpl implements TherapistService {
                 dto.setWorkDate(date);
                 dto.setShiftStart(booking.getStartDateTime().toLocalTime());
                 dto.setShiftEnd(booking.getEndDateTime().toLocalTime());
-                dto.setStatus(booking.getStatus());
+                dto.setStatus(booking.getStatus() != null ? booking.getStatus().name() : null);
 
                 result.add(dto);
             }
@@ -69,7 +70,7 @@ public class TherapistServiceImpl implements TherapistService {
         SpaBooking booking = spaBookingRepository.findById(bookingId)
                 .orElseThrow(() -> new RuntimeException("Booking not found"));
 
-        booking.setStatus(status);
+        booking.setStatus(SpaBookingStatus.valueOf(status));
         spaBookingRepository.save(booking);
     }
 }

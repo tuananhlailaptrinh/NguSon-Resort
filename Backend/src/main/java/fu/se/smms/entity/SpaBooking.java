@@ -44,8 +44,8 @@ public class SpaBooking {
     @Column(name = "end_datetime", nullable = false)
     private LocalDateTime endDateTime;
 
-    @Column(name = "status")
-    private String status;
+    @Enumerated(EnumType.STRING)
+    private SpaBookingStatus status;
 
     @Column(name = "price_at_booking", nullable = false)
     private BigDecimal priceAtBooking;

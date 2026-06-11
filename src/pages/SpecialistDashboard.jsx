@@ -79,6 +79,7 @@ export default function SpecialistDashboard() {
     setActiveTab("overview");
   };
   //const user = JSON.parse(localStorage.getItem("user") || "{}");
+  //const therapistId = currentUser?.id;
   const therapistId = 3;
 
   return (
