@@ -20,7 +20,8 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ApiError> handleUnhandledException(Exception ex) {
+        ex.printStackTrace();
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                .body(ApiError.of("INV-500", "Internal payment service error"));
+                .body(ApiError.of("INV-500", "Internal payment service error: " + ex.getMessage()));
     }
 }

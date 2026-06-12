@@ -672,7 +672,7 @@ Kiểm thử tích hợp giả lập (Integration & Mock Testing) trên tầng C
 * **Severity**: CRITICAL
 * **Feature Under Test**: `RoomBookingServiceImpl.performCheckIn()`
 * **Test File**: `fu.se.smms.service.RoomBookingServiceTest`
-* **TDD Phase**: 🔴 RED
+* **TDD Phase**: 🟢 PASS
 
 #### Preconditions:
 - Booking ID = 10 ở trạng thái `CONFIRMED`.
@@ -690,11 +690,11 @@ Kiểm thử tích hợp giả lập (Integration & Mock Testing) trên tầng C
 ---
 
 ### `M02-TC-004` — Cập nhật trạng thái dọn dẹp/bảo trì phòng của Lễ tân (UC09)
-* **TDD Phase**: 🔴 RED
+* **TDD Phase**: 🟢 PASS
 * **Expected Result**: Gọi API đổi phòng sang `MAINTENANCE` thành công, các API check-in gán phòng đó lập tức bị từ chối.
 
 ### `M02-TC-005` — Khách hàng xem lịch trình nghỉ dưỡng trục thời gian (UC10)
-* **TDD Phase**: 🔴 RED
+* **TDD Phase**: 🟢 PASS
 * **Expected Result**: Nhận trục lịch trình sắp xếp tuần tự các mốc Check-In, lịch tập yoga, lịch ăn uống, lịch massage đá nóng, lịch check-out rõ ràng.
 
 ---
@@ -705,9 +705,9 @@ Kiểm thử tích hợp giả lập (Integration & Mock Testing) trên tầng C
 | :--- | :--- | :---: | :--- | :--- |
 | `M02-TC-001` | `RetreatPackageControllerTest` | ✅ | Passed | Sử dụng ElementCollection. |
 | `M02-TC-002` | `InvoiceServiceImplTest` | ✅ | Passed | Verify signature. |
-| `M02-TC-003` | `RoomBookingServiceTest` | 🔴 | Waiting | Đợi tích hợp Pessimistic Lock. |
-| `M02-TC-004` | `RoomServiceTest` | 🔴 | Waiting | Kiểm tra trạng thái buồng phòng. |
-| `M02-TC-005` | `RoomBookingServiceTest` | 🔴 | Waiting | Timeline mapping. |
+| `M02-TC-003` | `RoomBookingServiceTest` | ✅ | Passed | Tích hợp Pessimistic Lock & Mã hóa AES-256-GCM. |
+| `M02-TC-004` | `RoomServiceTest` | ✅ | Passed | Cập nhật và lưu trạng thái phòng. |
+| `M02-TC-005` | `RoomBookingServiceTest` | ✅ | Passed | Timeline mapping sắp xếp theo trình tự thời gian. |
 
 ---
 

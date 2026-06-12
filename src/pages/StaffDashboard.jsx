@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard, CalendarRange, Bed, Flower, MessageSquare,
-  CreditCard, Clock, X, LogOut, Menu
+  CreditCard, Clock, X, LogOut, Menu, CalendarCheck
 } from 'lucide-react';
 
 import {
@@ -22,6 +22,7 @@ import ManageServices from '../components/staff/ManageServices';
 import ManageSupport from '../components/staff/ManageSupport';
 import ManagePayments from '../components/staff/ManagePayments';
 import ManageShifts from '../components/staff/ManageShifts';
+import CheckInOutPortal from '../components/staff/CheckInOutPortal';
 
 export default function StaffDashboard() {
   const [activeTab, setActiveTab] = useState('dashboard');
@@ -105,6 +106,7 @@ export default function StaffDashboard() {
   const sidebarItems = [
     { id: 'dashboard', label: 'Tổng Quan Ca Trực', icon: LayoutDashboard },
     { id: 'bookings', label: 'Quản Lý Đặt Phòng', icon: CalendarRange },
+    { id: 'checkin-checkout', label: 'Check-in/Check-out Portal', icon: CalendarCheck },
     { id: 'rooms', label: 'Sơ Đồ Phòng Trực', icon: Bed },
     { id: 'services', label: 'Dịch Vụ Phát Sinh', icon: Flower },
     { id: 'support', label: 'Hỗ Trợ Khách Hàng', icon: MessageSquare },
@@ -213,6 +215,7 @@ export default function StaffDashboard() {
             <h2 className="font-serif text-2xl lg:text-3xl font-normal text-sage-955 mt-1">
               {activeTab === 'dashboard' && 'Tổng Quan Ca Làm Việc'}
               {activeTab === 'bookings' && 'Quản Lý Đơn Đặt Phòng'}
+              {activeTab === 'checkin-checkout' && 'Cổng Nhận/Trả Phòng (Walk-in Portal)'}
               {activeTab === 'rooms' && 'Sơ Đồ Phòng Theo Ca'}
               {activeTab === 'services' && 'Xử Lý Dịch Vụ Phát Sinh'}
               {activeTab === 'support' && 'Hỗ Trợ & Tiếp Nhận Complaint'}
@@ -313,6 +316,10 @@ export default function StaffDashboard() {
               handleClockIn={handleClockIn}
               handleClockOut={handleClockOut}
             />
+          )}
+
+          {activeTab === 'checkin-checkout' && (
+            <CheckInOutPortal />
           )}
         </div>
       </main>

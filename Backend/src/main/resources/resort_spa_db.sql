@@ -136,6 +136,7 @@ CREATE TABLE dbo.room_booking
     booking_id INT IDENTITY(1,1) PRIMARY KEY,
     user_id INT NOT NULL,
     package_id INT NULL,
+    room_type_id INT NULL,
     check_in_date DATETIME2 NOT NULL,
     check_out_date DATETIME2 NOT NULL,
     status VARCHAR(50) NOT NULL,
@@ -146,8 +147,10 @@ CREATE TABLE dbo.room_booking
     CONSTRAINT CK_room_booking_Status CHECK (status IN ('PENDING', 'CONFIRMED', 'CHECKED_IN', 'CHECKED_OUT', 'CANCELLED')),
     CONSTRAINT CK_room_booking_Deposit CHECK (total_deposit >= 0),
     CONSTRAINT FK_room_booking_User FOREIGN KEY (user_id) REFERENCES dbo.[User](user_id) ON DELETE NO ACTION,
-    CONSTRAINT FK_room_booking_retreat_package FOREIGN KEY (package_id) REFERENCES dbo.retreat_package(package_id) ON DELETE SET NULL
+    CONSTRAINT FK_room_booking_retreat_package FOREIGN KEY (package_id) REFERENCES dbo.retreat_package(package_id) ON DELETE SET NULL,
+    CONSTRAINT FK_room_booking_room_type FOREIGN KEY (room_type_id) REFERENCES dbo.room_type(room_type_id) ON DELETE NO ACTION
 );
+
 
 -- Bảng gán phòng lưu trú chi tiết
 CREATE TABLE dbo.room_booking_detail

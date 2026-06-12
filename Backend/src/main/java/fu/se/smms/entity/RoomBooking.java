@@ -18,6 +18,8 @@ public class RoomBooking {
 
     @Column(name = "package_id")
     private Integer packageId;
+    @Column(name = "room_type_id")
+    private Integer roomTypeId;
     @Column(name = "check_in_date")
     private LocalDateTime checkInDate;
     @Column(name = "check_out_date")
@@ -28,6 +30,14 @@ public class RoomBooking {
     private BigDecimal totalDeposit;
     @Column(name = "created_at")
     private LocalDateTime createdAt;
+
+    public Integer getRoomTypeId() {
+        return roomTypeId;
+    }
+
+    public void setRoomTypeId(Integer roomTypeId) {
+        this.roomTypeId = roomTypeId;
+    }
 
     public Integer getBookingId() {
         return bookingId;
@@ -93,3 +103,4 @@ public class RoomBooking {
         this.createdAt = createdAt;
     }
 }
+

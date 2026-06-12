@@ -19,12 +19,13 @@ public interface InvoiceRepository extends JpaRepository<Invoice, Integer> {
             SELECT COALESCE(
                 CASE
                     WHEN b.package_id IS NOT NULL THEN p.base_price
-                    ELSE room_charge.room_subtotal
+                    ELSE COALESCE(room_charge.room_subtotal, rt.base_price * DATEDIFF(day, b.check_in_date, b.check_out_date))
                 END,
                 0
             )
             FROM dbo.room_booking b
             LEFT JOIN dbo.retreat_package p ON p.package_id = b.package_id
+            LEFT JOIN dbo.room_type rt ON rt.room_type_id = b.room_type_id
             OUTER APPLY (
                 SELECT SUM(d.price_at_booking) * DATEDIFF(day, b.check_in_date, b.check_out_date) AS room_subtotal
                 FROM dbo.room_booking_detail d

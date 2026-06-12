@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { useNavigate, Link } from "react-router-dom";
+import { useNavigate, Link, useLocation } from "react-router-dom";
 import {
   User,
   Phone,
@@ -16,7 +16,13 @@ import {
   Info,
   ChevronRight,
   Loader2,
+  Clock,
+  Utensils,
+  Sparkles,
+  CalendarCheck,
+  Flower2,
 } from "lucide-react";
+import axiosClient from "../api/axiosClient";
 import { colors, radius, shadows } from "../styles/designSystem";
 
 // Mock data list for Villas (matching room items from mockData.js or rooms page)
@@ -71,6 +77,7 @@ const servicesList = [
     description: "Ngâm lá thuốc Dao Đỏ đun trong nồi đồng, massage đá nóng và xông hơi thảo mộc.",
     price: 800000,
     type: "per-guest",
+    image: "https://lh3.googleusercontent.com/aida-public/AB6AXuBP5Wo5SXwwoZ4QTYcRXtHrJUjpkzXoP5kRFdB5IDKQSQ_vW074qk3bRit4ol5wfw9_T6Rylm1u5wfw9_T6Rylm1u5uAGamsSfCyvZikGgHfh_Vh3rKua_JEJhL7_8kDuMUrJAX8WwhWDhGuKlRF1f4EqM44nMJKy6DpxbbOqgZ7S-FwGDm361zyySe7xCT6zHYlgrZaru6Ovf_ZctKBl6g4kHKdlJTajTszME-TnqPLg6uw7CN0TXFIwHpZ2FYS18sqZkeV8pTqbX2oEEc-RTdsQ4kbj",
   },
   {
     id: "srv-yoga",
@@ -78,6 +85,7 @@ const servicesList = [
     description: "Buổi thiền hành sớm mai kết hợp lớp yoga trị liệu trị liệu mỏi cổ vai gáy.",
     price: 500000,
     type: "per-guest",
+    image: "https://lh3.googleusercontent.com/aida-public/AB6AXuCrxLCUnH-rRGF6o87Z4I3z0mbTt4G-vb_1smoZ_QGuvC9sssTmB9NjAS7Ru0hPJOTiKNEWd4z80-S4MWcKekOJXAJzzoBABBb6bDZpPp8-W0jTG0KoRuZ6iyyq4RcdgMlQKZsPvLbO78LQd9rfLx9Wbh6vR3UqRYaTDH67-2URFE4O9s1NcsAWYx6m__0zru0MY7XeO7MSU7BL-CO_-2g9i4VH8F9k1c2gZaA8qco-kIafPITSsQjftsdSHM2_VF3jMdQpJhS5GE6p",
   },
   {
     id: "srv-physio",
@@ -85,6 +93,7 @@ const servicesList = [
     description: "Chương trình nắn chỉnh cột sống chuyên sâu thực hiện bởi bác sĩ y khoa.",
     price: 1200000,
     type: "per-guest",
+    image: "https://images.unsplash.com/photo-1576091160550-2173dba999ef?auto=format&fit=crop&w=800&q=80",
   },
   {
     id: "srv-meals",
@@ -92,6 +101,7 @@ const servicesList = [
     description: "Chế độ ăn hữu cơ thuần tự nhiên giúp đào thải độc tố cơ thể hiệu quả.",
     price: 1000000,
     type: "per-guest-per-night",
+    image: "https://lh3.googleusercontent.com/aida-public/AB6AXuBPBuz3l1_tgh6QMKcOAHFad9qBmiCfWvK-6SggWr37Fg_92i8n2hEo_6rMUl9rihMwgyugHPEPzCkQohDrWtjxDf9UiWdjyvwNzKJuUklA4jy8qKq-3PD74iloYQxI2MDoA9Xkhq02WQdn-5H90AqwYiM45P73Eadf8lE-wam-Ar4wn0f3M_6qN3iDkB2zJqjShzkZlwIq47NX8BZoAh-sGB4mffwMcCBX-5mAdjNhd5R_8yDtFLFNzQc6a7sJoiAl_N9XSaFzwfnY",
   },
   {
     id: "srv-pickup",
@@ -99,11 +109,13 @@ const servicesList = [
     description: "Xe sang đón tiễn hai chiều đảm bảo sự thoải mái tối đa cho hành trình.",
     price: 600000,
     type: "flat",
+    image: "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=800&q=80",
   },
 ];
 
 export default function BookingPage() {
   const navigate = useNavigate();
+  const location = useLocation();
 
   // Wizard Step State: 1 = Guest Info, 2 = Select Villa & Services, 3 = Review, 4 = Payment QR
   const [step, setStep] = useState(1);
@@ -111,6 +123,24 @@ export default function BookingPage() {
   // Status Trackers
   const [bookingStatus, setBookingStatus] = useState("DRAFT"); // DRAFT -> PENDING_PAYMENT -> CONFIRMED
   const [paymentStatus, setPaymentStatus] = useState("UNPAID"); // UNPAID -> PENDING -> PAID
+
+  // Database Identity state
+  const [packageId, setPackageId] = useState(null);
+  const [createdBookingId, setCreatedBookingId] = useState(null);
+  const [createdInvoiceId, setCreatedInvoiceId] = useState(null);
+
+  // Itinerary timeline state
+  const [itineraryTimeline, setItineraryTimeline] = useState([]);
+  const [isLoadingItinerary, setIsLoadingItinerary] = useState(false);
+
+  // Service guest counts state (quantity for each service)
+  const [serviceGuestCounts, setServiceGuestCounts] = useState({
+    "srv-spa": 1,
+    "srv-yoga": 1,
+    "srv-physio": 1,
+    "srv-meals": 1,
+    "srv-pickup": 1,
+  });
 
   // Step 1: Guest Information
   const [guestInfo, setGuestInfo] = useState({
@@ -140,6 +170,28 @@ export default function BookingPage() {
   // Calculates nights between check-in and check-out
   const [nightsCount, setNightsCount] = useState(1);
 
+  const getPackageDatabaseId = (pkgId) => {
+    if (pkgId === "PKG-001" || pkgId === 1) return 1;
+    if (pkgId === "PKG-002" || pkgId === 2) return 2;
+    return null;
+  };
+
+  useEffect(() => {
+    if (location.state?.selectedPackage) {
+      const dbPkgId = getPackageDatabaseId(location.state.selectedPackage);
+      setPackageId(dbPkgId);
+      // Preselect dates for packages (e.g. 5 days for pkg 1, 3 days for pkg 2)
+      const durationDays = dbPkgId === 1 ? 5 : dbPkgId === 2 ? 3 : 2;
+      const checkInDateStr = new Date(Date.now() + 86400000).toISOString().split("T")[0];
+      const checkOutDateStr = new Date(Date.now() + 86400000 + durationDays * 86400000).toISOString().split("T")[0];
+      setGuestInfo(prev => ({
+        ...prev,
+        checkInDate: checkInDateStr,
+        checkOutDate: checkOutDateStr
+      }));
+    }
+  }, [location.state]);
+
   useEffect(() => {
     const checkIn = new Date(guestInfo.checkInDate);
     const checkOut = new Date(guestInfo.checkOutDate);
@@ -152,6 +204,24 @@ export default function BookingPage() {
     }
   }, [guestInfo.checkInDate, guestInfo.checkOutDate]);
 
+  // Fetch itinerary timeline when booking is confirmed
+  useEffect(() => {
+    if (bookingStatus === "CONFIRMED" && createdBookingId) {
+      const fetchItinerary = async () => {
+        setIsLoadingItinerary(true);
+        try {
+          const res = await axiosClient.get(`/bookings/${createdBookingId}/itinerary`);
+          setItineraryTimeline(res.data.timeline || []);
+        } catch (err) {
+          console.error("Lỗi khi tải lịch trình:", err);
+        } finally {
+          setIsLoadingItinerary(false);
+        }
+      };
+      fetchItinerary();
+    }
+  }, [bookingStatus, createdBookingId]);
+
   // Selected Villa Info
   const selectedVilla = villasList.find((v) => v.id === selectedVillaId);
 
@@ -162,19 +232,24 @@ export default function BookingPage() {
   const selectedServices = servicesList.filter((s) => selectedServiceIds.includes(s.id));
   
   selectedServices.forEach((s) => {
+    const qty = serviceGuestCounts[s.id] || 1;
     if (s.type === "per-guest") {
-      servicesTotal += s.price * guestInfo.guestsCount;
+      servicesTotal += s.price * qty;
     } else if (s.type === "per-guest-per-night") {
-      servicesTotal += s.price * guestInfo.guestsCount * nightsCount;
+      servicesTotal += s.price * qty * nightsCount;
     } else {
       // flat fee
       servicesTotal += s.price;
     }
   });
 
-  const totalAmount = villaTotal + servicesTotal;
+  const packagePrice = packageId === 1 ? 12500000 : packageId === 2 ? 7800000 : 0;
+  const totalBeforeVat = packageId ? packagePrice : (villaTotal + servicesTotal);
+  const vatAmount = totalBeforeVat * 0.10;
+  const totalAmount = totalBeforeVat + vatAmount;
   const depositAmount = totalAmount * 0.3; // 30% deposit
   const remainingAmount = totalAmount * 0.7; // 70% paid at counter
+
 
   // Form input validation for Step 1
   const validateStep1 = () => {
@@ -217,25 +292,66 @@ export default function BookingPage() {
     }
   };
 
+  const getRoomTypeId = (villaId) => {
+    if (villaId === "wood-bungalow") return 1;
+    if (villaId === "pebble-bungalow") return 1;
+    if (villaId === "zen-villa") return 2;
+    if (villaId === "lotus-family-villa") return 3;
+    return 1;
+  };
+
   // Submit Draft and go to Payment
-  const handleConfirmBooking = () => {
+  const handleConfirmBooking = async () => {
     setIsConfirming(true);
-    setTimeout(() => {
-      setIsConfirming(false);
+    try {
+      const selectedServices = servicesList.filter((s) => selectedServiceIds.includes(s.id));
+      const bookingPayload = {
+        fullName: guestInfo.fullName,
+        phone: guestInfo.phone,
+        email: guestInfo.email,
+        packageId: packageId,
+        roomTypeId: getRoomTypeId(selectedVillaId),
+        checkInDate: guestInfo.checkInDate + "T14:00:00",
+        checkOutDate: guestInfo.checkOutDate + "T12:00:00",
+        services: selectedServices.map((s) => ({
+          serviceId: s.id,
+          quantity: serviceGuestCounts[s.id] || 1
+        }))
+      };
+
+      const bookingRes = await axiosClient.post("/bookings", bookingPayload);
+      const savedBooking = bookingRes.data;
+
+      const invoiceRes = await axiosClient.post(`/invoices/create?bookingId=${savedBooking.bookingId}`);
+      const savedInvoice = invoiceRes.data;
+
+      setCreatedBookingId(savedBooking.bookingId);
+      setCreatedInvoiceId(savedInvoice.invoiceId);
+
       setBookingStatus("PENDING_PAYMENT");
       setPaymentStatus("PENDING");
       setStep(4);
-    }, 1800);
+    } catch (err) {
+      console.error("Error creating booking:", err);
+      alert("Đã xảy ra lỗi khi đặt phòng: " + (err.response?.data?.message || err.message));
+    } finally {
+      setIsConfirming(false);
+    }
   };
 
   // Verify deposit payment QR code
-  const handleVerifyPayment = () => {
+  const handleVerifyPayment = async () => {
     setIsVerifyingPayment(true);
-    setTimeout(() => {
-      setIsVerifyingPayment(false);
+    try {
+      await axiosClient.post(`/invoices/${createdInvoiceId}/cash-payment`);
       setBookingStatus("CONFIRMED");
       setPaymentStatus("PAID");
-    }, 2000);
+    } catch (err) {
+      console.error("Error verifying payment:", err);
+      alert("Xác minh thanh toán thất bại: " + (err.response?.data?.message || err.message));
+    } finally {
+      setIsVerifyingPayment(false);
+    }
   };
 
   // Toggle selected service add-ons
@@ -319,7 +435,7 @@ export default function BookingPage() {
             <ArrowLeft className="h-4 w-4 mr-2" /> Quay lại trang chủ
           </Link>
           <span className="text-[10px] bg-primary-100/50 border border-primary-200 text-primary-900 px-3 py-1 font-semibold uppercase tracking-wider">
-            Booking Wizard
+            Trình hỗ trợ đặt lịch
           </span>
         </div>
 
@@ -403,7 +519,7 @@ export default function BookingPage() {
                   Phiếu Đặt Lịch Trị Liệu & Nghỉ Dưỡng
                 </span>
                 <span className="font-mono text-primary-800 font-bold">
-                  CODE: BK-{Math.floor(100000 + Math.random() * 900000)}
+                  CODE: BK-{createdBookingId}
                 </span>
               </div>
 
@@ -452,6 +568,82 @@ export default function BookingPage() {
                   <span>{formatCurrency(remainingAmount)}</span>
                 </div>
               </div>
+            </div>
+
+            {/* ITINERARY TIMELINE DISPLAY */}
+            <div className="mt-8 mb-8 text-left border-t border-primary-100 pt-6">
+              <h3 className="font-serif text-lg text-sage-900 mb-4 flex items-center gap-2">
+                <Compass className="h-5 w-5 text-primary-800 animate-pulse" />
+                Lịch Trình Trải Nghiệm Dự Kiến
+              </h3>
+              
+              {isLoadingItinerary ? (
+                <div className="flex items-center justify-center py-10 text-sage-500 gap-2.5">
+                  <Loader2 className="h-5.5 w-5.5 animate-spin text-primary-800" />
+                  <span className="text-xs tracking-wider uppercase">Đang tải lịch trình...</span>
+                </div>
+              ) : itineraryTimeline && itineraryTimeline.length > 0 ? (
+                <div className="relative pl-6 border-l border-primary-200 space-y-6 ml-3 my-4">
+                  {itineraryTimeline.map((item, idx) => {
+                    let IconComponent = Sparkles;
+                    let iconBg = "bg-primary-100 text-primary-800";
+                    
+                    if (item.activityType === "ROOM_CHECK_IN") {
+                      IconComponent = CalendarCheck;
+                      iconBg = "bg-green-100 text-green-800";
+                    } else if (item.activityType === "ROOM_CHECK_OUT") {
+                      IconComponent = Calendar;
+                      iconBg = "bg-amber-100 text-amber-800";
+                    } else if (item.activityType === "SPA") {
+                      IconComponent = Sparkles;
+                      iconBg = "bg-purple-100 text-purple-800";
+                    } else if (item.activityType === "DIETARY") {
+                      IconComponent = Utensils;
+                      iconBg = "bg-emerald-100 text-emerald-800";
+                    }
+                    
+                    let timeStr = "";
+                    try {
+                      const dateObj = new Date(item.time);
+                      const hours = String(dateObj.getHours()).padStart(2, '0');
+                      const minutes = String(dateObj.getMinutes()).padStart(2, '0');
+                      const day = String(dateObj.getDate()).padStart(2, '0');
+                      const month = String(dateObj.getMonth() + 1).padStart(2, '0');
+                      timeStr = `${hours}:${minutes} - ${day}/${month}`;
+                    } catch (e) {
+                      timeStr = item.time;
+                    }
+                    
+                    return (
+                      <div key={idx} className="relative group">
+                        {/* Timeline dot */}
+                        <div className={`absolute -left-[32px] top-0.5 p-1.5 rounded-full border border-white shadow-xs transition-transform duration-300 group-hover:scale-110 ${iconBg}`}>
+                          <IconComponent className="h-3.5 w-3.5" />
+                        </div>
+                        
+                        <div className="bg-sage-50/20 hover:bg-sage-50/50 p-4 border border-primary-100/20 transition-all duration-300">
+                          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 mb-1.5">
+                            <span className="font-semibold text-xs sm:text-sm text-sage-900">
+                              {item.title}
+                            </span>
+                            <span className="inline-flex items-center text-[10px] font-semibold text-primary-800 bg-primary-50 px-2 py-0.5 font-mono rounded-none">
+                              <Clock className="h-3 w-3 mr-1" />
+                              {timeStr}
+                            </span>
+                          </div>
+                          <p className="text-[11px] sm:text-xs text-sage-500 font-light leading-relaxed">
+                            {item.description}
+                          </p>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : (
+                <div className="text-center py-6 text-xs text-sage-400 italic bg-sage-50/20 border border-dashed border-sage-200">
+                  Không thể lấy thông tin lịch trình lúc này. Vui lòng liên hệ quầy lễ tân để biết chi tiết.
+                </div>
+              )}
             </div>
 
             <div className="flex flex-col sm:flex-row justify-center gap-4">
@@ -673,156 +865,295 @@ export default function BookingPage() {
               )}
 
               {/* Step 2 Page Content Panel */}
-              {step === 2 && (
-                <div className="space-y-8 text-left animate-fade-in">
-                  <div className="border-b border-primary-50 pb-3 mb-6">
-                    <h2 className="text-resort-section text-sage-950 mb-1">
-                      Bước 2: Chọn Không Gian & Trải Nghiệm
-                    </h2>
-                    <p className="text-resort-desc">
-                      Lựa chọn 1 biệt thự nghỉ dưỡng và tích hợp thêm các dịch vụ trị liệu cao cấp đi kèm.
-                    </p>
-                  </div>
-
-                  {/* Villa Selection Row */}
-                  <div className="space-y-4">
-                    <h3 className="font-serif text-lg font-bold text-sage-900 border-l-2 border-primary-700 pl-3">
-                      Hạng Phòng & Biệt Thự Nghỉ Dưỡng
-                    </h3>
+              {step === 2 && (() => {
+                const vipVillas = villasList.filter((v) => v.id === "zen-villa" || v.id === "lotus-family-villa");
+                const standardVillas = villasList.filter((v) => v.id === "wood-bungalow" || v.id === "pebble-bungalow");
+                return (
+                  <div className="space-y-12 text-left animate-fade-in">
                     
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                      {villasList.map((villa) => {
-                        const isSelected = selectedVillaId === villa.id;
-                        return (
-                          <div
-                            key={villa.id}
-                            onClick={() => setSelectedVillaId(villa.id)}
-                            className={`border transition-all duration-300 cursor-pointer overflow-hidden flex flex-col justify-between ${
-                              isSelected
-                                ? "border-primary-800 ring-2 ring-primary-800/10 bg-primary-50/10"
-                                : "border-primary-100 hover:border-primary-300 bg-white"
-                            }`}
-                          >
-                            <div className="relative h-44 overflow-hidden">
-                              <img
-                                src={villa.image}
-                                alt={villa.title}
-                                className="w-full h-full object-cover"
-                              />
-                              <div className="absolute top-3 right-3 bg-white/95 px-3 py-1 font-mono text-xs font-bold text-primary-950 border border-primary-200">
-                                {formatCurrency(villa.price)}/đêm
-                              </div>
-                            </div>
-                            
-                            <div className="p-5 flex-grow space-y-2.5">
-                              <div className="flex justify-between items-center">
-                                <span className="text-[9px] font-bold text-primary-700 uppercase tracking-wider bg-primary-100/50 px-2 py-0.5">
-                                  {villa.view}
-                                </span>
-                                <span className="text-[10px] text-sage-400 font-mono font-medium">
-                                  {villa.size} | {villa.capacity}
-                                </span>
-                              </div>
-                              <h4 className="font-serif text-base font-bold text-sage-950">
-                                {villa.title}
+                    {/* Section 1: Villa Selection */}
+                    <section className="bg-[#fbf9f8] border border-[#c4c7cc]/35 rounded-none overflow-hidden shadow-[0_4px_25px_rgba(0,0,0,0.015)]">
+                      <div className="p-6 sm:p-8">
+                        <div className="mb-8 border-b border-[#c4c7cc]/20 pb-4">
+                          <h2 className="bg-[#000812] text-white px-5 py-2 inline-block font-serif text-[18px] mb-2 font-semibold">
+                            Bước 2: Chọn Không Gian Nghỉ Dưỡng
+                          </h2>
+                          <p className="text-[#43474c] text-xs sm:text-sm italic font-light mt-1">
+                            Lựa chọn biệt thự mang phong cách kiến trúc đặc trưng phù hợp với tâm hồn bạn.
+                          </p>
+                        </div>
+                        
+                        <div className="mb-4">
+                          <h3 className="border-l-4 border-[#775a19] pl-4 font-serif text-[20px] text-[#000812] mb-8 font-semibold">
+                            Hạng Phòng & Biệt Thự Nghỉ Dưỡng
+                          </h3>
+                          
+                          <div className="space-y-10">
+                            {/* Hạng VIP */}
+                            <div>
+                              <h4 className="font-sans text-[12px] text-[#775a19] tracking-[0.2em] uppercase mb-6 flex items-center gap-3 font-semibold">
+                                <span className="h-px w-8 bg-[#775a19]"></span> Hạng VIP
                               </h4>
-                              <p className="text-xs text-sage-600 font-light leading-relaxed">
-                                {villa.description}
-                              </p>
+                              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                {vipVillas.map((villa) => {
+                                  const isSelected = selectedVillaId === villa.id;
+                                  return (
+                                    <div key={villa.id} className="bg-white border border-[#c4c7cc]/40 overflow-hidden group shadow-sm hover:shadow-md transition-shadow duration-300 flex flex-col justify-between">
+                                      <div className="relative aspect-[4/3] overflow-hidden bg-stone-100">
+                                        <img 
+                                          alt={villa.title} 
+                                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" 
+                                          src={villa.image} 
+                                        />
+                                        <div className="absolute top-4 right-4 bg-[#775a19] text-white px-3 py-1 font-sans text-[11px] shadow-lg font-semibold tracking-wider">
+                                          {formatCurrency(villa.price)}/đêm
+                                        </div>
+                                      </div>
+                                      
+                                      <div className="p-6 flex-grow flex flex-col justify-between">
+                                        <div>
+                                          <div className="flex flex-wrap items-center gap-4 text-[10px] text-[#43474c] mb-3 font-semibold tracking-wider uppercase">
+                                            <span className="flex items-center gap-1 uppercase bg-[#efeded] px-2 py-0.5 text-[#000812]">
+                                              {villa.view}
+                                            </span>
+                                            <span className="flex items-center gap-1">
+                                              <span className="material-symbols-outlined text-[14px]">square_foot</span> {villa.size}
+                                            </span>
+                                            <span className="flex items-center gap-1">
+                                              <span className="material-symbols-outlined text-[14px]">person</span> {villa.capacity}
+                                            </span>
+                                          </div>
+                                          
+                                          <h4 className="font-serif text-[18px] sm:text-[20px] text-[#000812] mb-3 font-semibold">
+                                            {villa.title}
+                                          </h4>
+                                          <p className="text-[#43474c] text-xs line-clamp-2 mb-6 leading-relaxed font-light">
+                                            {villa.description}
+                                          </p>
+                                        </div>
+                                        
+                                        <button
+                                          type="button"
+                                          onClick={() => setSelectedVillaId(villa.id)}
+                                          className={`w-full border-2 py-3 font-sans text-[12px] uppercase transition-all tracking-widest cursor-pointer ${
+                                            isSelected
+                                              ? "bg-[#000812] text-white border-[#000812] font-semibold"
+                                              : "border-[#000812] text-[#000812] hover:bg-[#000812] hover:text-white"
+                                          }`}
+                                        >
+                                          {isSelected ? "✓ Đã Chọn" : "Chọn Phòng Này"}
+                                        </button>
+                                      </div>
+                                    </div>
+                                  );
+                                })}
+                              </div>
                             </div>
                             
-                            <div className="px-5 pb-5 pt-1 flex justify-end">
-                              <span
-                                className={`text-[10px] font-bold uppercase tracking-wider px-4 py-1.5 ${
-                                  isSelected
-                                    ? "bg-primary-800 text-white"
-                                    : "bg-white border border-primary-200 text-sage-600 hover:bg-primary-50"
-                                }`}
-                              >
-                                {isSelected ? "✓ Đang chọn" : "Chọn phòng"}
-                              </span>
+                            {/* Hạng Thường */}
+                            <div>
+                              <h4 className="font-sans text-[12px] text-[#43474c]/70 tracking-[0.2em] uppercase mb-6 flex items-center gap-3 font-semibold">
+                                <span className="h-px w-8 bg-[#c4c7cc]"></span> Hạng Thường
+                              </h4>
+                              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                {standardVillas.map((villa) => {
+                                  const isSelected = selectedVillaId === villa.id;
+                                  return (
+                                    <div key={villa.id} className="bg-white border border-[#c4c7cc]/40 overflow-hidden group shadow-sm hover:shadow-md transition-shadow duration-300 flex flex-col justify-between">
+                                      <div className="relative aspect-[4/3] overflow-hidden bg-stone-100">
+                                        <img 
+                                          alt={villa.title} 
+                                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" 
+                                          src={villa.image} 
+                                        />
+                                        <div className="absolute top-4 right-4 bg-[#775a19] text-white px-3 py-1 font-sans text-[11px] shadow-lg font-semibold tracking-wider">
+                                          {formatCurrency(villa.price)}/đêm
+                                        </div>
+                                      </div>
+                                      
+                                      <div className="p-6 flex-grow flex flex-col justify-between">
+                                        <div>
+                                          <div className="flex flex-wrap items-center gap-4 text-[10px] text-[#43474c] mb-3 font-semibold tracking-wider uppercase">
+                                            <span className="flex items-center gap-1 uppercase bg-[#efeded] px-2 py-0.5 text-[#000812]">
+                                              {villa.view}
+                                            </span>
+                                            <span className="flex items-center gap-1">
+                                              <span className="material-symbols-outlined text-[14px]">square_foot</span> {villa.size}
+                                            </span>
+                                            <span className="flex items-center gap-1">
+                                              <span className="material-symbols-outlined text-[14px]">person</span> {villa.capacity}
+                                            </span>
+                                          </div>
+                                          
+                                          <h4 className="font-serif text-[18px] sm:text-[20px] text-[#000812] mb-3 font-semibold">
+                                            {villa.title}
+                                          </h4>
+                                          <p className="text-[#43474c] text-xs line-clamp-2 mb-6 leading-relaxed font-light">
+                                            {villa.description}
+                                          </p>
+                                        </div>
+                                        
+                                        <button
+                                          type="button"
+                                          onClick={() => setSelectedVillaId(villa.id)}
+                                          className={`w-full border-2 py-3 font-sans text-[12px] uppercase transition-all tracking-widest cursor-pointer ${
+                                            isSelected
+                                              ? "bg-[#000812] text-white border-[#000812] font-semibold"
+                                              : "border-[#000812] text-[#000812] hover:bg-[#000812] hover:text-white"
+                                          }`}
+                                        >
+                                          {isSelected ? "✓ Đã Chọn" : "Chọn Phòng Này"}
+                                        </button>
+                                      </div>
+                                    </div>
+                                  );
+                                })}
+                              </div>
                             </div>
                           </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  {/* Addon Services Selection Row */}
-                  <div className="space-y-4 pt-6 border-t border-primary-50">
-                    <h3 className="font-serif text-lg font-bold text-sage-900 border-l-2 border-primary-700 pl-3">
-                      Dịch Vụ Chăm Sóc Sức Khỏe & Tiện Ích
-                    </h3>
+                        </div>
+                      </div>
+                    </section>
                     
-                    <div className="space-y-3">
-                      {servicesList.map((service) => {
-                        const isSelected = selectedServiceIds.includes(service.id);
-                        return (
-                          <div
-                            key={service.id}
-                            onClick={() => handleToggleService(service.id)}
-                            className={`border p-4 sm:p-5 flex items-center justify-between gap-4 cursor-pointer transition-all duration-300 ${
-                              isSelected
-                                ? "border-primary-800 bg-primary-50/20"
-                                : "border-primary-100 bg-white hover:border-primary-200"
-                            }`}
-                          >
-                            <div className="flex items-start space-x-3 text-left">
-                              <div
-                                className={`h-5 w-5 mt-0.5 border flex items-center justify-center flex-shrink-0 ${
-                                  isSelected ? "bg-primary-800 border-primary-800 text-white" : "border-primary-300"
-                                }`}
-                              >
-                                {isSelected && <Check className="h-3.5 w-3.5" />}
-                              </div>
-                              <div>
-                                <h4 className="font-serif text-sm sm:text-base font-bold text-sage-950">
-                                  {service.title}
-                                </h4>
-                                <p className="text-xs text-sage-500 font-light mt-0.5">
-                                  {service.description}
-                                </p>
-                              </div>
-                            </div>
-
-                            <div className="text-right flex-shrink-0">
-                              <span className="font-serif text-xs sm:text-sm font-bold text-primary-950 block">
-                                {formatCurrency(service.price)}
-                              </span>
-                              <span className="text-[9px] text-sage-400 block font-medium">
-                                {service.type === "per-guest"
-                                  ? "/khách"
-                                  : service.type === "per-guest-per-night"
-                                  ? "/khách/đêm"
-                                  : "/lượt"}
-                              </span>
-                            </div>
+                    <div className="py-8 flex items-center justify-center">
+                      <div className="h-px bg-[#c4c7cc]/30 flex-1"></div>
+                      <Flower2 className="mx-6 h-6 w-6 text-[#775a19]" />
+                      <div className="h-px bg-[#c4c7cc]/30 flex-1"></div>
+                    </div>
+                    
+                    {/* Section 2: Wellness Services */}
+                    <section className="bg-white border border-[#c4c7cc]/20 rounded-none overflow-hidden">
+                      <div className="p-6 sm:p-8">
+                        <div className="mb-8 border-b border-[#c4c7cc]/25 pb-4">
+                          <h2 className="bg-[#efeded] px-5 py-2 inline-block font-serif text-[18px] text-[#000812] mb-2 font-semibold">
+                            Trải Nghiệm & Trị Liệu Đi Kèm
+                          </h2>
+                          <p className="text-[#43474c] text-xs sm:text-sm italic font-light mt-1">
+                            Nâng tầm kỳ nghỉ với những liệu trình phục hồi sức khỏe chuyên sâu.
+                          </p>
+                        </div>
+                        
+                        <div className="space-y-6">
+                          <h3 className="border-l-4 border-[#000812] pl-4 font-serif text-[20px] text-[#000812] mb-8 font-semibold">
+                            Dịch Vụ Chăm Sóc Sức Khỏe & Tiện Ích
+                          </h3>
+                          
+                          <div className="space-y-6">
+                            {servicesList.map((service) => {
+                              const isSelected = selectedServiceIds.includes(service.id);
+                              return (
+                                <div key={service.id} className="border border-[#c4c7cc]/30 bg-white overflow-hidden group hover:border-[#775a19] transition-colors duration-300 flex flex-col md:flex-row">
+                                  <div className="md:w-1/3 aspect-[4/3] md:aspect-auto overflow-hidden bg-stone-100">
+                                    <img 
+                                      alt={service.title} 
+                                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" 
+                                      src={service.image} 
+                                    />
+                                  </div>
+                                  
+                                  <div className="p-6 flex-grow flex flex-col justify-between">
+                                    <div>
+                                      <div className="flex justify-between items-start mb-2 gap-4">
+                                        <h5 className="font-serif text-[18px] text-[#000812] font-semibold">
+                                          {service.title}
+                                        </h5>
+                                        <div className="text-right flex-shrink-0">
+                                          <div className="font-serif text-[16px] text-[#775a19] font-bold">
+                                            {formatCurrency(service.price)}
+                                          </div>
+                                          <div className="text-[10px] text-[#43474c] font-semibold uppercase tracking-wider">
+                                            {service.type === "per-guest"
+                                              ? "/ Khách"
+                                              : service.type === "per-guest-per-night"
+                                              ? "/ Người / Ngày"
+                                              : "/ Lượt"}
+                                          </div>
+                                        </div>
+                                      </div>
+                                      <p className="text-[#43474c] text-xs sm:text-sm italic mb-6 font-light">
+                                        {service.description}
+                                      </p>
+                                    </div>
+                                    
+                                    <div>
+                                      <div className="grid grid-cols-2 gap-4">
+                                        <div className="space-y-1">
+                                          <label className="block text-[10px] font-semibold uppercase tracking-wider text-[#43474c]">Số lượng người</label>
+                                          <input 
+                                            className="w-full border border-[#c4c7cc] px-3 py-1.5 text-xs bg-stone-50/50 outline-none" 
+                                            min="1" 
+                                            type="number" 
+                                            value={serviceGuestCounts[service.id] || 1}
+                                            onChange={(e) => {
+                                              const val = Math.max(1, parseInt(e.target.value) || 1);
+                                              setServiceGuestCounts(prev => ({ ...prev, [service.id]: val }));
+                                            }}
+                                          />
+                                        </div>
+                                        <div className="space-y-1">
+                                          <label className="block text-[10px] font-semibold uppercase tracking-wider text-[#43474c]">
+                                            {service.type === "per-guest-per-night" ? "Số ngày dùng" : "Thời gian"}
+                                          </label>
+                                          <select className="w-full border border-[#c4c7cc] px-3 py-1.5 text-xs bg-transparent outline-none">
+                                            {service.type === "per-guest-per-night" ? (
+                                              <>
+                                                <option>1 ngày</option>
+                                                <option>2 ngày</option>
+                                                <option>3 ngày</option>
+                                              </>
+                                            ) : (
+                                              <>
+                                                <option>60 phút</option>
+                                                <option>90 phút</option>
+                                                <option>120 phút</option>
+                                              </>
+                                            )}
+                                          </select>
+                                        </div>
+                                      </div>
+                                      
+                                      <button
+                                        type="button"
+                                        onClick={() => handleToggleService(service.id)}
+                                        className={`mt-6 w-full border-2 py-2.5 font-sans text-[12px] uppercase transition-all tracking-wider font-semibold cursor-pointer ${
+                                          isSelected
+                                            ? "bg-[#000812] text-white border-[#000812]"
+                                            : "border-[#000812] text-[#000812] hover:bg-[#000812] hover:text-white"
+                                        }`}
+                                      >
+                                        {isSelected ? "✓ Đã Thêm Vào Đơn" : "Thêm Vào Đơn Đặt"}
+                                      </button>
+                                    </div>
+                                  </div>
+                                </div>
+                              );
+                            })}
                           </div>
-                        );
-                      })}
+                        </div>
+                      </div>
+                    </section>
+                    
+                    {/* Navigation actions */}
+                    <div className="pt-6 border-t border-[#c4c7cc]/30 flex justify-between gap-4">
+                      <button
+                        type="button"
+                        onClick={handlePrevStep}
+                        className="px-8 py-3.5 border border-[#43474c] text-[#43474c] text-resort-button tracking-wider hover:bg-stone-100 transition-all uppercase rounded-none flex items-center cursor-pointer font-semibold"
+                      >
+                        <ArrowLeft className="h-4 w-4 mr-1.5" /> Quay lại
+                      </button>
+                      
+                      <button
+                        type="button"
+                        onClick={handleNextStep}
+                        className="px-10 py-3.5 bg-[#000812] hover:bg-[#000812]/90 text-white text-resort-button tracking-[0.15em] transition-all uppercase rounded-none flex items-center cursor-pointer font-semibold shadow-md"
+                      >
+                        Kiểm tra đơn đặt <ChevronRight className="h-4 w-4 ml-1.5" />
+                      </button>
                     </div>
                   </div>
-
-                  {/* Navigation actions */}
-                  <div className="pt-6 border-t border-primary-50 flex justify-between gap-4">
-                    <button
-                      type="button"
-                      onClick={handlePrevStep}
-                      className="px-8 py-3.5 border border-sage-800 text-sage-800 text-resort-button tracking-wider hover:bg-sage-50 transition-all uppercase rounded-none flex items-center"
-                    >
-                      <ArrowLeft className="h-4 w-4 mr-1.5" /> Quay lại
-                    </button>
-                    
-                    <button
-                      type="button"
-                      onClick={handleNextStep}
-                      className="px-8 py-3.5 bg-primary-800 hover:bg-primary-900 text-white text-resort-button tracking-wider hover:bg-primary-950 transition-all uppercase rounded-none flex items-center cursor-pointer"
-                    >
-                      Kiểm tra đơn đặt <ChevronRight className="h-4 w-4 ml-1.5" />
-                    </button>
-                  </div>
-                </div>
-              )}
+                );
+              })()}
 
               {/* Step 3 Page Content Panel */}
               {step === 3 && (
@@ -1139,7 +1470,12 @@ export default function BookingPage() {
 
                   {/* Billing status flags */}
                   <div className="pt-4 border-t border-primary-100 space-y-2.5">
-                    <div className="flex justify-between font-serif text-base text-sage-950">
+                    <div className="flex justify-between text-xs text-sage-800">
+                      <span>Phí VAT (10%):</span>
+                      <span className="font-mono">{formatCurrency(vatAmount)}</span>
+                    </div>
+
+                    <div className="flex justify-between font-serif text-base text-sage-950 border-t border-primary-100 pt-2">
                       <span>Tổng chi phí:</span>
                       <span className="font-bold">{formatCurrency(totalAmount)}</span>
                     </div>
@@ -1158,15 +1494,15 @@ export default function BookingPage() {
                   {/* Technical statuses details */}
                   <div className="pt-4 border-t border-primary-50 space-y-2 text-[10px] font-mono font-medium text-sage-400 bg-primary-50/30 p-3">
                     <div className="flex justify-between">
-                      <span>BOOKING STATUS:</span>
+                      <span>TRẠNG THÁI ĐẶT PHÒNG:</span>
                       <span className={`font-bold ${bookingStatus === "CONFIRMED" ? "text-green-700" : bookingStatus === "PENDING_PAYMENT" ? "text-amber-700" : "text-sage-500"}`}>
-                        {bookingStatus}
+                        {bookingStatus === "CONFIRMED" ? "ĐÃ XÁC NHẬN" : bookingStatus === "PENDING_PAYMENT" ? "CHỜ THANH TOÁN" : "BẢN NHÁP"}
                       </span>
                     </div>
                     <div className="flex justify-between">
-                      <span>PAYMENT STATUS:</span>
+                      <span>TRẠNG THÁI THANH TOÁN:</span>
                       <span className={`font-bold ${paymentStatus === "PAID" ? "text-green-700" : paymentStatus === "PENDING" ? "text-amber-700" : "text-sage-500"}`}>
-                        {paymentStatus}
+                        {paymentStatus === "PAID" ? "ĐÃ THANH TOÁN" : paymentStatus === "PENDING" ? "CHỜ XÁC MINH" : "CHƯA THANH TOÁN"}
                       </span>
                     </div>
                   </div>
