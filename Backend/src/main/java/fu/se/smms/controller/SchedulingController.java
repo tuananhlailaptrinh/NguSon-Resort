@@ -11,7 +11,7 @@ import java.time.LocalDate;
 import java.util.List;
 
 @RestController
-@RequestMapping("/api/scheduling")
+@RequestMapping("/scheduling")
 @CrossOrigin(origins = "http://localhost:5173")
 public class SchedulingController {
 

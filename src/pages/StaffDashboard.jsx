@@ -19,6 +19,7 @@ import StaffOverview from '../components/staff/StaffOverview';
 import ManageBookings from '../components/staff/ManageBookings';
 import ManageRooms from '../components/staff/ManageRooms';
 import ManageServices from '../components/staff/ManageServices';
+import ManageSpaBooking from '../components/staff/ManageSpaBooking';
 import ManageSupport from '../components/staff/ManageSupport';
 import ManagePayments from '../components/staff/ManagePayments';
 import ManageShifts from '../components/staff/ManageShifts';
@@ -282,11 +283,14 @@ export default function StaffDashboard() {
           )}
 
           {activeTab === 'services' && (
-            <ManageServices
-              services={services}
-              setServices={setServices}
-              rooms={rooms}
-            />
+            <>
+              <ManageSpaBooking />
+              <ManageServices
+                services={services}
+                setServices={setServices}
+                rooms={rooms}
+              />
+            </>
           )}
 
           {activeTab === 'support' && (

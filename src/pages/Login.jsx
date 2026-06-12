@@ -23,45 +23,83 @@ export default function Login() {
 
     // Xóa phân quyền cũ trước khi đăng nhập mới
     localStorage.removeItem("specialistRole");
+    localStorage.removeItem("userEmail");
+    localStorage.removeItem("userRole");
 
-    if (normalizedEmail === "admin@nguson.com" || normalizedEmail === "admin") {
+    // Seed roles and emails matching resort_spa_db.sql
+    let finalEmail = normalizedEmail;
+    let finalRole = "CUSTOMER";
+
+    if (normalizedEmail === "admin@nguson.com" || normalizedEmail === "admin" || normalizedEmail === "manager@nguson.vn") {
       alert("Đăng nhập thành công với vai trò Quản lý!");
+      finalEmail = "manager@nguson.vn";
+      finalRole = "MANAGER";
+      localStorage.setItem("userEmail", finalEmail);
+      localStorage.setItem("userRole", finalRole);
       navigate("/admin");
     } else if (
       normalizedEmail === "staff@nguson.com" ||
-      normalizedEmail === "staff"
+      normalizedEmail === "staff" ||
+      normalizedEmail === "reception@nguson.vn"
     ) {
       alert("Đăng nhập thành công với vai trò Nhân viên lễ tân/dọn dẹp!");
+      finalEmail = "reception@nguson.vn";
+      finalRole = "RECEPTIONIST";
+      localStorage.setItem("userEmail", finalEmail);
+      localStorage.setItem("userRole", finalRole);
       navigate("/staff");
     } else if (
       normalizedEmail === "chef@nguson.com" ||
-      normalizedEmail === "chef"
+      normalizedEmail === "chef" ||
+      normalizedEmail === "chef@nguson.vn"
     ) {
       alert("Đăng nhập thành công với vai trò Bếp Trưởng!");
+      finalEmail = "chef@nguson.vn";
+      finalRole = "CHEF";
+      localStorage.setItem("userEmail", finalEmail);
+      localStorage.setItem("userRole", finalRole);
       navigate("/chef");
     } else if (
       normalizedEmail === "spa@nguson.com" ||
-      normalizedEmail === "spa"
+      normalizedEmail === "spa" ||
+      normalizedEmail === "therapist1@nguson.vn"
     ) {
-      alert("Đăng nhập thành công với vai trò Nhân viên Spa!");
+      alert("Đăng nhập thành công với vai trò Nhân viên Spa / Trị liệu!");
+      finalEmail = "therapist1@nguson.vn";
+      finalRole = "THERAPIST";
       localStorage.setItem("specialistRole", "spa");
+      localStorage.setItem("userEmail", finalEmail);
+      localStorage.setItem("userRole", finalRole);
       navigate("/specialist");
     } else if (
       normalizedEmail === "yoga@nguson.com" ||
       normalizedEmail === "yoga"
     ) {
       alert("Đăng nhập thành công với vai trò Huấn luyện viên Yoga!");
+      finalEmail = "therapist1@nguson.vn"; // Map to therapist1 for API consistency
+      finalRole = "THERAPIST";
       localStorage.setItem("specialistRole", "yoga");
+      localStorage.setItem("userEmail", finalEmail);
+      localStorage.setItem("userRole", finalRole);
       navigate("/specialist");
     } else if (
       normalizedEmail === "physio@nguson.com" ||
       normalizedEmail === "physio"
     ) {
       alert("Đăng nhập thành công với vai trò Chuyên viên Vật lý trị liệu!");
+      finalEmail = "therapist1@nguson.vn";
+      finalRole = "THERAPIST";
       localStorage.setItem("specialistRole", "physio");
+      localStorage.setItem("userEmail", finalEmail);
+      localStorage.setItem("userRole", finalRole);
       navigate("/specialist");
     } else {
       alert("Đăng nhập thành công! Chào mừng bạn quay trở lại Ngũ Sơn Resort.");
+      // Default customer email from DB
+      finalEmail = normalizedEmail.includes("@") ? normalizedEmail : "guest1@gmail.com";
+      finalRole = "CUSTOMER";
+      localStorage.setItem("userEmail", finalEmail);
+      localStorage.setItem("userRole", finalRole);
       navigate("/");
     }
   };

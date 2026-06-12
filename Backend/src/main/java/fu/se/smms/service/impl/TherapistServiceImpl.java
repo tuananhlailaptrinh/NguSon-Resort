@@ -51,18 +51,23 @@ public class TherapistServiceImpl implements TherapistService {
     }
 
     @Override
-    public MedicalProfileDTO getGuestMedicalProfile(Long guestId) {
-        MedicalProfile profile = medicalProfileRepository.findByUser_UserId(guestId)
+    public MedicalProfileDTO getGuestMedicalProfile(Long userId) {
+        MedicalProfile profile = medicalProfileRepository.findByUser_UserId(userId)
                 .orElseThrow(() -> new RuntimeException("Medical profile not found"));
 
         MedicalProfileDTO dto = new MedicalProfileDTO();
         dto.setUserId(profile.getUser().getUserId());
         dto.setFullName(profile.getUser().getFullName());
-        dto.setPhysicalConditionEncrypted(profile.getPhysicalConditionEncrypted());
-        dto.setFoodAllergiesEncrypted(profile.getFoodAllergiesEncrypted());
+        dto.setHealthNote(decrypt(profile.getPhysicalConditionEncrypted()));
+        dto.setFoodAllergies(decrypt(profile.getFoodAllergiesEncrypted()));
         dto.setExplicitConsentSigned(profile.getExplicitConsentSigned());
 
         return dto;
+    }
+
+    private String decrypt(String encrypted) {
+        if (encrypted == null || encrypted.isBlank()) return null;
+        return encrypted;
     }
 
     @Override

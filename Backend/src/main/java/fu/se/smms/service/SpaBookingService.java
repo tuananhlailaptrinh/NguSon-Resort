@@ -1,19 +1,23 @@
 package fu.se.smms.service;
 
-import fu.se.smms.dto.ExtraSpaBookingRequestDTO;
+import fu.se.smms.dto.AutoMatchResponseDTO;
 import fu.se.smms.dto.SpaBookingRequestDTO;
 import fu.se.smms.dto.SpaBookingResponseDTO;
 import fu.se.smms.dto.TherapistAppointmentDTO;
+import fu.se.smms.dto.TherapistScheduleResponseDTO;
 import fu.se.smms.entity.SpaBooking;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 public interface SpaBookingService {
-    SpaBookingResponseDTO bookSpa(SpaBookingRequestDTO request);
-
-    SpaBookingResponseDTO bookExtraSpa(ExtraSpaBookingRequestDTO request);
-
+    SpaBookingResponseDTO bookSpaSession(SpaBookingRequestDTO request, String userEmail);
+    SpaBookingResponseDTO bookExtraSpaService(SpaBookingRequestDTO request, String userEmail);
+    AutoMatchResponseDTO getAutoMatchRecommendation(Long spaId, LocalDateTime startDateTime);
+    List<TherapistScheduleResponseDTO> getTherapistSchedule(String therapistEmail);
     List<TherapistAppointmentDTO> getTherapistAppointments(Long therapistId);
-
-    SpaBooking updateStatus(Long bookingId, String status);
+    SpaBooking updateStatus(Long spaBookingId, String status);
+    SpaBookingResponseDTO updateBookingStatus(Long spaBookingId, String status, String userEmail);
+    List<SpaBookingResponseDTO> getCustomerBookings(String customerEmail);
+    List<SpaBookingResponseDTO> getAllBookings();
 }

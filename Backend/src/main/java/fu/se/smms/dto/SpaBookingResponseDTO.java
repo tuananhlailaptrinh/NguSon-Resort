@@ -1,28 +1,26 @@
 package fu.se.smms.dto;
 
-import lombok.Data;
-
-import java.time.LocalDate;
-import java.time.LocalTime;
+import lombok.*;
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
 
 @Data
+@NoArgsConstructor
+@AllArgsConstructor
+@Builder
 public class SpaBookingResponseDTO {
-    private Long bookingId;
-    private Long guestId;
+    private Long spaBookingId;
+    private Long userId;
     private String guestName;
-
-    private Long serviceId;
+    private Long spaId;
     private String serviceName;
-
     private Long therapistId;
     private String therapistName;
-
-    private Long roomId;
+    private Long treatmentRoomId;
     private String roomName;
-
-    private LocalDate bookingDate;
-    private LocalTime startTime;
-    private LocalTime endTime;
-
+    private LocalDateTime startDateTime;
+    private LocalDateTime endDateTime;
     private String status;
+    private BigDecimal priceAtBooking;
+    private Boolean isPackageIncluded;
 }

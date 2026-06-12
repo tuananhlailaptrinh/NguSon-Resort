@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import axios from "axios";
+import { getTherapistSchedule, updateSpaBookingStatus } from "../../api/spaApi";
 import {
     Users,
     Clock,
@@ -16,14 +16,16 @@ export default function ManageAppointments({
                                                therapistId,
                                            }) {
     const [openMenuId, setOpenMenuId] = useState(null);
-
+    const [profiles, setProfiles] = useState({});
     useEffect(() => {
-        if (!therapistId) return;
-
-        axios
-            .get(`http://localhost:8080/api/therapist/${therapistId}/appointments`)
+            getTherapistSchedule()
             .then((res) => {
-                setSpaAppointments(res.data);
+                // Map spaBookingId from DTO to bookingId expected by the UI
+                const mapped = res.data.map(app => ({
+                    ...app,
+                    bookingId: app.spaBookingId
+                }));
+                setSpaAppointments(mapped);
             })
             .catch((err) => {
                 console.error("Load appointments error:", err);
@@ -31,10 +33,7 @@ export default function ManageAppointments({
     }, [therapistId, setSpaAppointments]);
 
     const handleUpdateSpaStatus = (bookingId, status) => {
-        axios
-            .patch(`http://localhost:8080/api/therapist/booking/${bookingId}/status`, {
-                status,
-            })
+        updateSpaBookingStatus(bookingId, status)
             .then((res) => {
                 setSpaAppointments((prev) =>
                     prev.map((app) =>
@@ -54,9 +53,14 @@ export default function ManageAppointments({
             badge: "bg-blue-50 text-blue-800 border border-blue-150",
         },
         CONFIRMED: {
-            label: "Đã xác nhận",
+            label: "Đã đặt lịch",
             card: "border-amber-350 ring-2 ring-amber-50",
-            badge: "bg-amber-50 text-amber-800 border border-amber-150 animate-pulse",
+            badge: "bg-amber-50 text-amber-800 border border-amber-150",
+        },
+        IN_PROGRESS: {
+            label: "Đang tiến hành",
+            card: "border-blue-300 ring-2 ring-blue-50",
+            badge: "bg-blue-50 text-blue-800 border border-blue-150 animate-pulse",
         },
         COMPLETED: {
             label: "Đã hoàn thành",
@@ -134,6 +138,7 @@ export default function ManageAppointments({
                           ? new Date(app.startDateTime).toLocaleString("vi-VN")
                           : ""}
                     </span>
+
                                     </p>
 
                                     <p className="flex items-center">
@@ -143,9 +148,9 @@ export default function ManageAppointments({
                                     </p>
                                 </div>
 
-                                {app.note && (
+                                {app.physicalCondition && (
                                     <div className="bg-amber-50/50 border-l-2 border-amber-500 text-amber-800 p-2.5 text-[10px] font-light leading-relaxed mt-2.5">
-                                        Yêu cầu: {app.note}
+                                        Lịch sử sức khỏe: {app.physicalCondition}
                                     </div>
                                 )}
                             </div>
@@ -162,11 +167,21 @@ export default function ManageAppointments({
                                             className="px-4 py-2 bg-amber-500 hover:bg-amber-600 text-white text-[10px] font-bold uppercase tracking-wider cursor-pointer flex items-center space-x-1"
                                         >
                                             <Play className="h-3 w-3 fill-white" />
-                                            <span>Xác nhận</span>
+                                            <span>Xác nhận lịch</span>
                                         </button>
                                     )}
 
                                     {app.status === "CONFIRMED" && (
+                                        <button
+                                            onClick={() => handleUpdateSpaStatus(app.bookingId, "IN_PROGRESS")}
+                                            className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-[10px] font-bold uppercase tracking-wider cursor-pointer flex items-center space-x-1"
+                                        >
+                                            <Play className="h-3 w-3 fill-white" />
+                                            <span>Bắt đầu trị liệu</span>
+                                        </button>
+                                    )}
+
+                                    {app.status === "IN_PROGRESS" && (
                                         <>
                                             <button
                                                 onClick={() =>

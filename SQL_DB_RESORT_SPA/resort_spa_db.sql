@@ -222,7 +222,7 @@ CREATE TABLE dbo.spa_booking (
     is_package_included BIT NOT NULL DEFAULT 0, -- 1 if cost is absorbed by retreat package
     
     CONSTRAINT CK_spa_booking_Dates CHECK (end_datetime > start_datetime),
-    CONSTRAINT CK_spa_booking_Status CHECK (status IN ('PENDING', 'CONFIRMED', 'COMPLETED', 'CANCELLED', 'NOSHOW')),
+    CONSTRAINT CK_spa_booking_Status CHECK (status IN ('PENDING', 'CONFIRMED', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED', 'NOSHOW')),
     CONSTRAINT CK_spa_booking_Price CHECK (price_at_booking >= 0),
     CONSTRAINT FK_spa_booking_User FOREIGN KEY (user_id) REFERENCES dbo.[User](user_id) ON DELETE NO ACTION,
     CONSTRAINT FK_spa_booking_room_booking FOREIGN KEY (room_booking_id) REFERENCES dbo.room_booking(booking_id) ON DELETE NO ACTION,

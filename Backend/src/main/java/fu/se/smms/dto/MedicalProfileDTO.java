@@ -6,7 +6,7 @@ import lombok.Data;
 public class MedicalProfileDTO {
     private Long userId;
     private String fullName;
-    private String physicalConditionEncrypted;
-    private String foodAllergiesEncrypted;
+    private String healthNote;
+    private String foodAllergies;
     private Boolean explicitConsentSigned;
 }
