@@ -22,8 +22,8 @@ public class Feedback {
     private User user;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "room_booking_id", nullable = false)
-    private RoomBooking roomBooking;
+    @JoinColumn(name = "booking_id", nullable = false)
+    private Booking booking;
 
     @Column(name = "rating", nullable = false)
     private Integer rating;
@@ -61,12 +61,12 @@ public class Feedback {
         this.user = user;
     }
 
-    public RoomBooking getRoomBooking() {
-        return roomBooking;
+    public Booking getBooking() {
+        return booking;
     }
 
-    public void setRoomBooking(RoomBooking roomBooking) {
-        this.roomBooking = roomBooking;
+    public void setBooking(Booking booking) {
+        this.booking = booking;
     }
 
     public Integer getRating() {

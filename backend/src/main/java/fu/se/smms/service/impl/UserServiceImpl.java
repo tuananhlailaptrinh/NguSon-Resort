@@ -2,10 +2,11 @@ package fu.se.smms.service.impl;
 
 import fu.se.smms.config.JwtUtils;
 import fu.se.smms.dto.*;
-import fu.se.smms.entity.RoomBooking;
+import fu.se.smms.entity.Booking;
 import fu.se.smms.entity.SpaBooking;
 import fu.se.smms.entity.User;
-import fu.se.smms.repository.RoomBookingRepository;
+import java.math.BigDecimal;
+import fu.se.smms.repository.BookingRepository;
 import fu.se.smms.repository.SpaBookingRepository;
 import fu.se.smms.repository.UserRepository;
 import fu.se.smms.service.UserService;
@@ -29,7 +30,7 @@ public class UserServiceImpl implements UserService {
     private JwtUtils jwtUtils;
 
     @Autowired
-    private RoomBookingRepository roomBookingRepository;
+    private BookingRepository bookingRepository;
 
     @Autowired
     private SpaBookingRepository spaBookingRepository;
@@ -45,7 +46,7 @@ public class UserServiceImpl implements UserService {
                 .passwordHash(passwordEncoder.encode(request.getPassword()))
                 .fullName(request.getFullName())
                 .phone(request.getPhone())
-                .idPassportEncrypted(request.getIdPassport()) // Automatically encrypted by AesEncryptor
+                .idPassportEncrypted(request.getIdPassport())
                 .role("GUEST")
                 .status("ACTIVE")
                 .build();
@@ -76,17 +77,15 @@ public class UserServiceImpl implements UserService {
         User user = userRepository.findByEmail(request.getEmail()).orElse(null);
 
         if (user == null) {
-            // Tự động đăng ký tài khoản mới cho user đăng nhập qua Google
             user = User.builder()
                     .email(request.getEmail())
                     .passwordHash(passwordEncoder.encode(java.util.UUID.randomUUID().toString()))
                     .fullName(request.getFullName())
-                    .role("GUEST") // Role mặc định
+                    .role("GUEST")
                     .status("ACTIVE")
                     .build();
             user = userRepository.save(user);
         } else {
-            // Cập nhật lại fullName nếu tên từ Google có thay đổi (hoặc để sửa lỗi font chữ cũ)
             if (request.getFullName() != null && !request.getFullName().equals(user.getFullName())) {
                 user.setFullName(request.getFullName());
                 user = userRepository.save(user);
@@ -116,7 +115,7 @@ public class UserServiceImpl implements UserService {
 
         user.setFullName(request.getFullName());
         user.setPhone(request.getPhone());
-        user.setIdPassportEncrypted(request.getIdPassport()); // Automatically encrypted by AesEncryptor
+        user.setIdPassportEncrypted(request.getIdPassport());
 
         User updatedUser = userRepository.save(user);
         return mapToProfileDTO(updatedUser);
@@ -128,7 +127,7 @@ public class UserServiceImpl implements UserService {
                 .email(user.getEmail())
                 .fullName(user.getFullName())
                 .phone(user.getPhone())
-                .idPassport(user.getIdPassportEncrypted()) // Automatically decrypted by AesEncryptor
+                .idPassport(user.getIdPassportEncrypted())
                 .role(user.getRole())
                 .status(user.getStatus())
                 .createdAt(user.getCreatedAt())
@@ -138,7 +137,6 @@ public class UserServiceImpl implements UserService {
     @Override
     @Transactional(readOnly = true)
     public java.util.List<UserProfileDTO> getAllStaffUsers() {
-        // Return all non-GUEST users for Admin management
         return userRepository.findByRoleNot("GUEST")
                 .stream()
                 .map(this::mapToProfileDTO)
@@ -183,16 +181,12 @@ public class UserServiceImpl implements UserService {
         return mapToProfileDTO(userRepository.save(user));
     }
 
-    // ---------------------------------------------------------------
-    // Profile – Booking history
-    // ---------------------------------------------------------------
-
     @Override
     @Transactional(readOnly = true)
     public java.util.List<BookingHistoryDTO> getMyRoomBookings(String email) {
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new RuntimeException("User not found"));
-        return roomBookingRepository.findAllByUserIdWithDetails(user.getUserId())
+        return bookingRepository.findAllByUserIdWithDetails(user.getUserId())
                 .stream()
                 .map(this::mapToBookingHistoryDTO)
                 .collect(Collectors.toList());
@@ -220,11 +214,7 @@ public class UserServiceImpl implements UserService {
         userRepository.save(user);
     }
 
-    // ---------------------------------------------------------------
-    // Private mappers for new DTOs
-    // ---------------------------------------------------------------
-
-    private BookingHistoryDTO mapToBookingHistoryDTO(RoomBooking rb) {
+    private BookingHistoryDTO mapToBookingHistoryDTO(Booking rb) {
         java.util.List<BookingHistoryDTO.RoomDetailDTO> roomDetails = rb.getDetails() == null
                 ? java.util.Collections.emptyList()
                 : rb.getDetails().stream().map(d -> new BookingHistoryDTO.RoomDetailDTO(
@@ -238,7 +228,7 @@ public class UserServiceImpl implements UserService {
                 .checkInDate(rb.getCheckInDate())
                 .checkOutDate(rb.getCheckOutDate())
                 .status(rb.getStatus())
-                .totalDeposit(rb.getTotalDeposit())
+                .totalDeposit(BigDecimal.ZERO) // Deposit amount is handled in payment/invoice now
                 .createdAt(rb.getCreatedAt())
                 .packageName(rb.getRetreatPackage() != null ? rb.getRetreatPackage().getName() : null)
                 .rooms(roomDetails)

@@ -21,7 +21,7 @@ import {
   CreditCard
 } from "lucide-react";
 import { colors, radius, shadows } from "../styles/designSystem";
-import { paymentApi } from "../api";
+import { paymentApi, bookingApi } from "../api";
 
 // Mock data list for Villas (matching room items from mockData.js or rooms page)
 const villasList = [
@@ -218,7 +218,7 @@ export default function BookingPage() {
   };
 
   const handlePrevStep = () => {
-    if (step > 1 && step < 4) {
+    if (step > 1) {
       setStep(step - 1);
     }
   };
@@ -226,10 +226,45 @@ export default function BookingPage() {
   // Submit Draft and go to Payment
   const handleConfirmBooking = () => {
     setIsConfirming(true);
-    setTimeout(() => {
-      setIsConfirming(false);
-      navigate("/payment?invoiceId=1");
-    }, 1800);
+
+    // Map mock villa ID to database room_type_id
+    // wood-bungalow -> 1, zen-villa -> 2, lotus-family-villa -> 3, pebble-bungalow -> 1
+    let roomTypeId = 1;
+    if (selectedVillaId === "wood-bungalow") {
+      roomTypeId = 1;
+    } else if (selectedVillaId === "zen-villa") {
+      roomTypeId = 2;
+    } else if (selectedVillaId === "lotus-family-villa") {
+      roomTypeId = 3;
+    } else if (selectedVillaId === "pebble-bungalow") {
+      roomTypeId = 1;
+    }
+
+    const dto = {
+      checkInDate: guestInfo.checkInDate,
+      checkOutDate: guestInfo.checkOutDate,
+      roomTypeId: roomTypeId,
+      guestsCount: parseInt(guestInfo.guestsCount, 10),
+      fullName: guestInfo.fullName,
+      phone: guestInfo.phone,
+      email: guestInfo.email,
+      healthNote: guestInfo.healthNote,
+      specialRequest: guestInfo.specialRequest
+    };
+
+    bookingApi.createBooking(dto)
+      .then((data) => {
+        setIsConfirming(false);
+        if (data && data.invoiceId) {
+          navigate(`/payment?invoiceId=${data.invoiceId}&paymentType=DEPOSIT`);
+        } else {
+          alert("Không nhận được thông tin hóa đơn từ Resort. Vui lòng thử lại.");
+        }
+      })
+      .catch((err) => {
+        setIsConfirming(false);
+        alert(err.message || "Không thể khởi tạo đặt phòng. Vui lòng kiểm tra lại thông tin.");
+      });
   };
 
   // Handle VNPay Payment redirect
@@ -365,7 +400,7 @@ export default function BookingPage() {
               <div className="absolute left-0 right-0 top-1/2 -translate-y-1/2 h-[2px] bg-primary-100 z-0" />
               <div
                 className="absolute left-0 top-1/2 -translate-y-1/2 h-[2px] bg-primary-600 transition-all duration-500 z-0"
-                style={{ width: `${((step - 1) / 3) * 100}%` }}
+                style={{ width: `${((step - 1) / 2) * 100}%` }}
               />
 
               {/* Step indicator node points */}
@@ -373,7 +408,6 @@ export default function BookingPage() {
                 { number: 1, label: "Thông tin khách" },
                 { number: 2, label: "Chọn Villa & Dịch vụ" },
                 { number: 3, label: "Xác nhận đơn" },
-                { number: 4, label: "Thanh toán cọc" },
               ].map((s) => {
                 const isActive = step >= s.number;
                 const isCurrent = step === s.number;
@@ -988,245 +1022,6 @@ export default function BookingPage() {
                       )}
                     </button>
                   </div>
-                </div>
-              )}
-
-              {/* Step 4 Page Content Panel */}
-              {step === 4 && (
-                <div className="space-y-6 text-left animate-fade-in">
-                  <div className="border-b border-primary-50 pb-3 mb-6">
-                    <h2 className="text-resort-section text-sage-950 mb-1">
-                      Bước 4: Thanh Toán Đặt Cọc
-                    </h2>
-                    <p className="text-resort-desc">
-                      Vui lòng lựa chọn phương thức thanh toán khoản cọc 30% để kích hoạt trạng thái xác nhận đặt phòng tự động.
-                    </p>
-                  </div>
-
-                  {/* Payment Method Selector Tabs */}
-                  <div className="grid grid-cols-2 border border-primary-100 rounded-none overflow-hidden">
-                    <button
-                      type="button"
-                      onClick={() => setPaymentMethod("vnpay")}
-                      className={`py-3.5 px-2 text-center text-xs font-semibold tracking-wider uppercase border-b-2 flex flex-col sm:flex-row items-center justify-center gap-2 transition-all cursor-pointer ${
-                        paymentMethod === "vnpay"
-                          ? "border-primary-800 text-primary-900 bg-primary-50/20 font-bold"
-                          : "border-transparent text-sage-400 hover:text-sage-700 bg-white"
-                      }`}
-                    >
-                      <QrCode className="h-4 w-4 text-primary-800" />
-                      <span>Cổng VNPay Sandbox</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setPaymentMethod("bank")}
-                      className={`py-3.5 px-2 text-center text-xs font-semibold tracking-wider uppercase border-b-2 flex flex-col sm:flex-row items-center justify-center gap-2 transition-all cursor-pointer ${
-                        paymentMethod === "bank"
-                          ? "border-primary-800 text-primary-900 bg-primary-50/20 font-bold"
-                          : "border-transparent text-sage-400 hover:text-sage-700 bg-white"
-                      }`}
-                    >
-                      <Building className="h-4 w-4 text-primary-800" />
-                      <span>Chuyển khoản Ngân hàng</span>
-                    </button>
-                  </div>
-
-                  {paymentMethod === "vnpay" ? (
-                    /* 1. VNPAY SANDBOX OPTION */
-                    <div className="space-y-6 animate-fade-in">
-                      <p className="text-xs sm:text-sm font-light text-sage-600 leading-relaxed">
-                        Quý khách sẽ được chuyển hướng an toàn sang cổng **VNPay Sandbox** để thanh toán khoản đặt cọc.
-                      </p>
-
-                      <div className="bg-[#f3f7f5] border border-primary-100 p-5 space-y-4">
-                        <h4 className="font-serif text-sm font-bold text-sage-900 flex items-center space-x-1.5">
-                          <ShieldCheck className="h-4.5 w-4.5 text-primary-800" />
-                          <span>Thông tin thẻ test VNPay Sandbox (NCB)</span>
-                        </h4>
-                        
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-                          <div className="bg-white p-3 border border-primary-100">
-                            <span className="text-sage-400 block text-[9px] uppercase tracking-wider mb-1">Ngân hàng</span>
-                            <span className="font-bold text-sage-900">NCB (Ngân hàng Quốc Dân)</span>
-                          </div>
-                          
-                          <div className="bg-white p-3 border border-primary-100">
-                            <span className="text-sage-400 block text-[9px] uppercase tracking-wider mb-1">Số thẻ ATM test</span>
-                            <div className="flex items-center justify-between">
-                              <span className="font-mono font-bold text-primary-900 tracking-wider">9704198526191432198</span>
-                              <button 
-                                type="button" 
-                                onClick={() => handleCopyText("9704198526191432198", "card")}
-                                className="text-sage-400 hover:text-primary-850 p-0.5"
-                              >
-                                {copiedField === "card" ? <Check className="h-3.5 w-3.5 text-green-700" /> : <Copy className="h-3.5 w-3.5" />}
-                              </button>
-                            </div>
-                          </div>
-
-                          <div className="bg-white p-3 border border-primary-100">
-                            <span className="text-sage-400 block text-[9px] uppercase tracking-wider mb-1">Tên chủ thẻ</span>
-                            <span className="font-bold text-sage-900 uppercase">NGUYEN VAN A</span>
-                          </div>
-
-                          <div className="bg-white p-3 border border-primary-100">
-                            <span className="text-sage-400 block text-[9px] uppercase tracking-wider mb-1">Ngày phát hành</span>
-                            <span className="font-bold text-sage-900 font-mono">07/15</span>
-                          </div>
-                        </div>
-
-                        <div className="bg-yellow-50 border border-yellow-250 p-3.5 text-xs text-yellow-850 leading-relaxed font-light">
-                          <strong>Mã OTP giả lập:</strong> Dùng mã <code>123456</code> để hoàn tất giao dịch trên trang thanh toán thử nghiệm NCB của VNPay.
-                        </div>
-                      </div>
-
-                      {/* VNPay Submit Action */}
-                      <div className="pt-4 border-t border-primary-50 flex flex-col sm:flex-row justify-between items-center gap-4">
-                        <span className="text-xs text-sage-500 font-light flex items-center">
-                          <ShieldCheck className="h-4.5 w-4.5 text-primary-600 mr-1.5" />
-                          Giao dịch được bảo mật bởi VNPay
-                        </span>
-                        
-                        <button
-                          type="button"
-                          disabled={isProcessing}
-                          onClick={handleVNPayPayment}
-                          className="w-full sm:w-auto px-8 py-3.5 bg-primary-800 hover:bg-primary-900 text-white text-resort-button tracking-widest uppercase rounded-none transition-all duration-300 flex items-center justify-center cursor-pointer font-bold disabled:opacity-75"
-                        >
-                          {isProcessing ? (
-                            <>
-                              <Loader2 className="animate-spin mr-2 h-4 w-4" /> Đang chuyển hướng sang VNPay...
-                            </>
-                          ) : (
-                            "Thanh toán cọc qua VNPay"
-                          )}
-                        </button>
-                      </div>
-                    </div>
-                  ) : (
-                    /* 2. BANK TRANSFER MOCK QR CODE OPTION */
-                    <div className="space-y-6 animate-fade-in">
-                      <div className="flex flex-col md:flex-row items-center gap-8 bg-primary-50/15 border border-primary-100 p-6">
-                        {/* Left: QR Frame */}
-                        <div className="w-44 h-44 bg-white p-3 border border-primary-100 flex-shrink-0 flex items-center justify-center shadow-xs">
-                          {qrCodeSvg}
-                        </div>
-
-                        {/* Right: Bank Transfer Values details */}
-                        <div className="w-full space-y-3.5 text-xs sm:text-sm font-medium">
-                          <div>
-                            <span className="text-[10px] text-sage-400 uppercase tracking-wider block leading-none mb-1">
-                              Ngân hàng thụ hưởng
-                            </span>
-                            <span className="text-sage-900 font-bold">MB BANK (NGÂN HÀNG QUÂN ĐỘI)</span>
-                          </div>
-
-                          <div>
-                            <span className="text-[10px] text-sage-400 uppercase tracking-wider block leading-none mb-1">
-                              Số tài khoản
-                            </span>
-                            <div className="flex items-center space-x-2">
-                              <span className="text-primary-900 font-mono font-bold tracking-wider">
-                                190520269999
-                              </span>
-                              <button
-                                type="button"
-                                onClick={() => handleCopyText("190520269999", "stk")}
-                                className="text-sage-450 hover:text-primary-850 transition-colors p-1"
-                              >
-                                {copiedField === "stk" ? (
-                                  <Check className="h-4 w-4 text-green-700" />
-                                ) : (
-                                  <Copy className="h-4 w-4" />
-                                )}
-                              </button>
-                            </div>
-                          </div>
-
-                          <div>
-                            <span className="text-[10px] text-sage-400 uppercase tracking-wider block leading-none mb-1">
-                              Chủ tài khoản
-                            </span>
-                            <span className="text-sage-900 uppercase font-bold">CONG TY CO PHAN NGU SON RETREAT</span>
-                          </div>
-
-                          <div>
-                            <span className="text-[10px] text-sage-400 uppercase tracking-wider block leading-none mb-1">
-                              Số tiền đặt cọc (30%)
-                            </span>
-                            <div className="flex items-center space-x-2">
-                              <span className="text-primary-900 font-bold text-base font-serif">
-                                {formatCurrency(depositAmount)}
-                              </span>
-                              <button
-                                type="button"
-                                onClick={() => handleCopyText(depositAmount.toString(), "amount")}
-                                className="text-sage-450 hover:text-primary-850 transition-colors p-1"
-                              >
-                                {copiedField === "amount" ? (
-                                  <Check className="h-4 w-4 text-green-700" />
-                                ) : (
-                                  <Copy className="h-4 w-4" />
-                                )}
-                              </button>
-                            </div>
-                          </div>
-
-                          <div>
-                            <span className="text-[10px] text-sage-400 uppercase tracking-wider block leading-none mb-1">
-                              Nội dung chuyển khoản
-                            </span>
-                            <div className="flex items-center space-x-2 bg-yellow-50 border border-yellow-250 px-3 py-1.5 self-start">
-                              <span className="text-sage-900 font-mono font-bold tracking-wide">
-                                NS ${guestInfo.phone} ${guestInfo.checkInDate.replace(/-/g, "")}
-                              </span>
-                              <button
-                                type="button"
-                                onClick={() => handleCopyText(`NS ${guestInfo.phone} ${guestInfo.checkInDate.replace(/-/g, "")}`, "memo")}
-                                className="text-sage-450 hover:text-primary-850 transition-colors p-1"
-                              >
-                                {copiedField === "memo" ? (
-                                  <Check className="h-4 w-4 text-green-700" />
-                                ) : (
-                                  <Copy className="h-4 w-4" />
-                                )}
-                              </button>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-
-                      <div className="p-4 bg-primary-50/50 border border-primary-100/50 flex items-start space-x-2 text-[10px] text-sage-600 leading-relaxed font-light">
-                        <Info className="h-4 w-4 text-primary-600 mt-0.5 flex-shrink-0" />
-                        <span>
-                          Sau khi chuyển khoản cọc thành công, hệ thống robot đối soát của Ngũ Sơn sẽ ghi nhận và kích hoạt mã Booking trong 1 phút. Nhấn nút xác thực bên dưới để thử nghiệm giả lập thanh toán.
-                        </span>
-                      </div>
-
-                      {/* Mock Submit Action */}
-                      <div className="pt-6 border-t border-primary-50 flex flex-col sm:flex-row justify-between items-center gap-4">
-                        <span className="text-xs text-sage-500 font-light flex items-center">
-                          <ShieldCheck className="h-4.5 w-4.5 text-primary-600 mr-1.5" />
-                          Hệ thống thanh toán bảo mật tự động
-                        </span>
-                        
-                        <button
-                          type="button"
-                          disabled={isVerifyingPayment}
-                          onClick={handleVerifyPayment}
-                          className="w-full sm:w-auto px-8 py-3.5 bg-primary-800 hover:bg-primary-900 text-white text-resort-button tracking-widest uppercase rounded-none transition-all duration-300 flex items-center justify-center cursor-pointer disabled:opacity-70"
-                        >
-                          {isVerifyingPayment ? (
-                            <>
-                              <Loader2 className="animate-spin mr-2 h-4 w-4" /> Đang kiểm tra đối soát...
-                            </>
-                          ) : (
-                            "Tôi đã chuyển khoản thành công"
-                          )}
-                        </button>
-                      </div>
-                    </div>
-                  )}
                 </div>
               )}
             </div>{/* Right 4 Columns: Dynamic Booking Bill Summary Stick Widget */}

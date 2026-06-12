@@ -182,6 +182,14 @@ export const masterDataApi = {
     apiRequest(`/admin/room-types/${id}`, { method: "DELETE" }),
 };
 
+export const bookingApi = {
+  createBooking: (dto) =>
+    apiRequest("/bookings", {
+      method: "POST",
+      body: JSON.stringify(dto),
+    }),
+};
+
 // ============================================================
 // MODULE 5 APIs (Consolidated Checkout & Analytics - UC21-25)
 // ============================================================
@@ -198,21 +206,32 @@ export const paymentApi = {
   getPaymentUrl: (invoiceId) => 
     apiRequest(`/invoices/${invoiceId}/payment-url`, { method: "POST" }),
 
+  createPaymentUrl: (invoiceId, paymentType, paymentMethod = "VNPAY") =>
+    apiRequest("/payments/vnpay/create", {
+      method: "POST",
+      body: JSON.stringify({ invoiceId, paymentType, paymentMethod }),
+    }),
+
   markCashPayment: (invoiceId) => 
     apiRequest(`/invoices/${invoiceId}/cash-payment`, { method: "POST" }),
+
+  addInvoiceItem: (invoiceId, itemType, description, quantity, unitPrice) =>
+    apiRequest(`/invoices/${invoiceId}/items?itemType=${encodeURIComponent(itemType)}&description=${encodeURIComponent(description)}&quantity=${quantity}&unitPrice=${unitPrice}`, {
+      method: "POST"
+    }),
 
   verifyVNPayCallback: (params) => {
     const query = Object.keys(params)
       .map(k => `${encodeURIComponent(k)}=${encodeURIComponent(params[k])}`)
       .join("&");
-    return apiRequest(`/invoices/vnpay-callback?${query}`);
+    return apiRequest(`/payments/vnpay/verify?${query}`);
   },
 
   validateCheckout: (bookingId) => 
     apiRequest(`/invoices/booking/${bookingId}/validate-checkout`),
 
   performCheckout: (invoiceId) => 
-    apiRequest(`/invoices/${invoiceId}/perform-checkout`, { method: "POST" }),
+    apiRequest(`/invoices/${invoiceId}/checkout`, { method: "POST" }),
 
   // Feedback Submission (UC23)
   submitFeedback: (bookingId, userId, rating, comment) => 

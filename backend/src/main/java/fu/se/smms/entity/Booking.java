@@ -1,25 +1,20 @@
 package fu.se.smms.entity;
 
 import jakarta.persistence.*;
-import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 
-/**
- * Entity mapping the room_booking table.
- * One booking can include multiple rooms (via RoomBookingDetail).
- */
 @Entity
-@Table(name = "room_booking")
-public class RoomBooking {
+@Table(name = "booking")
+public class Booking {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "booking_id")
+    @Column(name = "id")
     private Integer bookingId;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "user_id", referencedColumnName = "user_id")
+    @JoinColumn(name = "customer_id", referencedColumnName = "id")
     private User user;
 
     @ManyToOne(fetch = FetchType.LAZY)
@@ -33,25 +28,29 @@ public class RoomBooking {
     private LocalDateTime checkOutDate;
 
     @Column(name = "status", nullable = false, length = 20)
-    private String status; // PENDING, CONFIRMED, CHECKED_IN, CHECKED_OUT, CANCELLED
-
-    @Column(name = "total_deposit", precision = 12, scale = 2, nullable = false)
-    private BigDecimal totalDeposit = BigDecimal.ZERO;
+    private String status; // PENDING, CONFIRMED, CHECKED_IN, COMPLETED, CANCELLED
 
     @Column(name = "created_at")
     private LocalDateTime createdAt;
 
-    @OneToMany(mappedBy = "roomBooking", fetch = FetchType.LAZY, cascade = CascadeType.ALL)
+    @Column(name = "updated_at")
+    private LocalDateTime updatedAt;
+
+    @OneToMany(mappedBy = "booking", fetch = FetchType.LAZY, cascade = CascadeType.ALL)
     private List<RoomBookingDetail> details;
 
     @PrePersist
     protected void onCreate() {
         if (createdAt == null) createdAt = LocalDateTime.now();
         if (status == null) status = "PENDING";
-        if (totalDeposit == null) totalDeposit = BigDecimal.ZERO;
     }
 
-    public RoomBooking() {}
+    @PreUpdate
+    protected void onUpdate() {
+        updatedAt = LocalDateTime.now();
+    }
+
+    public Booking() {}
 
     // Getters and Setters
     public Integer getBookingId() { return bookingId; }
@@ -72,11 +71,11 @@ public class RoomBooking {
     public String getStatus() { return status; }
     public void setStatus(String status) { this.status = status; }
 
-    public BigDecimal getTotalDeposit() { return totalDeposit; }
-    public void setTotalDeposit(BigDecimal totalDeposit) { this.totalDeposit = totalDeposit; }
-
     public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
+
+    public LocalDateTime getUpdatedAt() { return updatedAt; }
+    public void setUpdatedAt(LocalDateTime updatedAt) { this.updatedAt = updatedAt; }
 
     public List<RoomBookingDetail> getDetails() { return details; }
     public void setDetails(List<RoomBookingDetail> details) { this.details = details; }

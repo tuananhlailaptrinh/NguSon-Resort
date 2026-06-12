@@ -2,11 +2,11 @@ package fu.se.smms.service.impl;
 
 import fu.se.smms.dto.FeedbackDTO;
 import fu.se.smms.entity.Feedback;
-import fu.se.smms.entity.RoomBooking;
+import fu.se.smms.entity.Booking;
 import fu.se.smms.entity.User;
 import fu.se.smms.exception.BusinessException;
 import fu.se.smms.repository.FeedbackRepository;
-import fu.se.smms.repository.RoomBookingRepository;
+import fu.se.smms.repository.BookingRepository;
 import fu.se.smms.repository.UserRepository;
 import fu.se.smms.service.FeedbackService;
 import org.springframework.http.HttpStatus;
@@ -16,24 +16,18 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 import java.util.stream.Collectors;
 
-/**
- * Implementation of FeedbackService.
- * Enforces UC23 business rules:
- * - BR-18: Only CHECKED_OUT bookings can submit feedback
- * - BR-19: One review per booking (enforced at DB level via unique query)
- */
 @Service
 public class FeedbackServiceImpl implements FeedbackService {
 
     private final FeedbackRepository feedbackRepository;
-    private final RoomBookingRepository roomBookingRepository;
+    private final BookingRepository bookingRepository;
     private final UserRepository userRepository;
 
     public FeedbackServiceImpl(FeedbackRepository feedbackRepository,
-                               RoomBookingRepository roomBookingRepository,
+                               BookingRepository bookingRepository,
                                UserRepository userRepository) {
         this.feedbackRepository = feedbackRepository;
-        this.roomBookingRepository = roomBookingRepository;
+        this.bookingRepository = bookingRepository;
         this.userRepository = userRepository;
     }
 
@@ -47,14 +41,14 @@ public class FeedbackServiceImpl implements FeedbackService {
         }
 
         // Find booking and validate ownership
-        RoomBooking booking = roomBookingRepository.findById(bookingId)
+        Booking booking = bookingRepository.findById(bookingId)
                 .orElseThrow(() -> new BusinessException("PAY-404", HttpStatus.NOT_FOUND,
                         "Không tìm thấy đặt phòng với ID: " + bookingId));
 
-        // BR-18: Only CHECKED_OUT bookings can submit feedback
-        if (!"CHECKED_OUT".equals(booking.getStatus())) {
+        // BR-18: Only CHECKED_OUT/COMPLETED bookings can submit feedback
+        if (!"CHECKED_OUT".equals(booking.getStatus()) && !"COMPLETED".equals(booking.getStatus())) {
             throw new BusinessException("PAY-409", HttpStatus.CONFLICT,
-                    "Chỉ có thể gửi đánh giá sau khi đã hoàn tất thủ tục trả phòng (CHECKED_OUT). " +
+                    "Chỉ có thể gửi đánh giá sau khi đã hoàn tất thủ tục trả phòng (CHECKED_OUT/COMPLETED). " +
                     "Trạng thái đặt phòng hiện tại: " + booking.getStatus());
         }
 
@@ -65,7 +59,7 @@ public class FeedbackServiceImpl implements FeedbackService {
         }
 
         // BR-19: Only one review per booking
-        if (feedbackRepository.existsByRoomBooking_BookingId(bookingId)) {
+        if (feedbackRepository.existsByBooking_BookingId(bookingId)) {
             throw new BusinessException("PAY-409", HttpStatus.CONFLICT,
                     "Đặt phòng này đã có đánh giá. Mỗi lượt đặt phòng chỉ được gửi một đánh giá duy nhất.");
         }
@@ -74,12 +68,12 @@ public class FeedbackServiceImpl implements FeedbackService {
                 .orElseThrow(() -> new BusinessException("PAY-404", HttpStatus.NOT_FOUND,
                         "Không tìm thấy người dùng: " + userId));
 
-        // Basic toxicity check (simple keyword filter - in production use NLP service)
+        // Basic toxicity check
         boolean isToxic = detectToxicity(comment);
 
         Feedback feedback = new Feedback();
         feedback.setUser(user);
-        feedback.setRoomBooking(booking);
+        feedback.setBooking(booking);
         feedback.setRating(rating);
         feedback.setComment(comment);
         feedback.setIsToxic(isToxic);
@@ -90,7 +84,7 @@ public class FeedbackServiceImpl implements FeedbackService {
     @Override
     @Transactional(readOnly = true)
     public FeedbackDTO getFeedbackByBookingId(Integer bookingId) {
-        return feedbackRepository.findByRoomBooking_BookingId(bookingId)
+        return feedbackRepository.findByBooking_BookingId(bookingId)
                 .map(this::toDto)
                 .orElseThrow(() -> new BusinessException("PAY-404", HttpStatus.NOT_FOUND,
                         "Chưa có đánh giá cho đặt phòng: " + bookingId));
@@ -132,7 +126,7 @@ public class FeedbackServiceImpl implements FeedbackService {
         dto.setFeedbackId(feedback.getFeedbackId());
         dto.setUserId(feedback.getUser() == null ? null : feedback.getUser().getUserId());
         dto.setUserFullName(feedback.getUser() == null ? null : feedback.getUser().getFullName());
-        dto.setBookingId(feedback.getRoomBooking() == null ? null : feedback.getRoomBooking().getBookingId());
+        dto.setBookingId(feedback.getBooking() == null ? null : feedback.getBooking().getBookingId());
         dto.setRating(feedback.getRating());
         dto.setComment(feedback.getComment());
         dto.setIsToxic(feedback.getIsToxic());
@@ -140,15 +134,10 @@ public class FeedbackServiceImpl implements FeedbackService {
         return dto;
     }
 
-    /**
-     * Simple toxicity heuristic - flags keywords.
-     * In production, replace with an NLP/AI content moderation service.
-     */
     private boolean detectToxicity(String comment) {
         if (comment == null || comment.isBlank()) {
             return false;
         }
-        // Basic blacklist (expand as needed)
         String[] toxicKeywords = { "chửi", "tệ hại", "lừa đảo", "scam", "fake", "tào lao" };
         String lowerComment = comment.toLowerCase();
         for (String keyword : toxicKeywords) {

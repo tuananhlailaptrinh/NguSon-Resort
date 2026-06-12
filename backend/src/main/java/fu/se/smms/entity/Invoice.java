@@ -3,43 +3,75 @@ package fu.se.smms.entity;
 import jakarta.persistence.*;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Entity
 @Table(name = "invoice")
 public class Invoice {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "invoice_id")
+    @Column(name = "id")
     private Integer invoiceId;
 
-    @ManyToOne
-    @JoinColumn(name = "user_id")
-    private User user;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "booking_id", referencedColumnName = "id", nullable = false)
+    private Booking booking;
 
-    @ManyToOne
-    @JoinColumn(name = "room_booking_id")
-    private RoomBooking roomBooking;
+    @Column(name = "status", nullable = false)
+    private String status = "OPEN"; // OPEN, DEPOSIT_PAID, PARTIALLY_PAID, PAID, CANCELLED
 
-    @Column(name = "room_subtotal")
-    private BigDecimal roomSubtotal;
-    @Column(name = "spa_subtotal")
-    private BigDecimal spaSubtotal;
-    @Column(name = "food_subtotal")
-    private BigDecimal foodSubtotal;
-    @Column(name = "tax_and_fees")
-    private BigDecimal taxAndFees;
-    @Column(name = "final_amount")
-    private BigDecimal finalAmount;
-    @Column(name = "deposit_amount")
-    private BigDecimal depositAmount;
-    @Column(name = "amount_due")
-    private BigDecimal amountDue;
-    @Column(name = "status")
-    private String status;
-    @Column(name = "vnpay_tran_id")
-    private String vnpayTranId;
-    @Column(name = "payment_time")
-    private LocalDateTime paymentTime;
+    @Column(name = "deposit_status", nullable = false)
+    private String depositStatus = "UNPAID"; // UNPAID, PAID
+
+    @Column(name = "total_amount", nullable = false, precision = 15, scale = 2)
+    private BigDecimal totalAmount = BigDecimal.ZERO;
+
+    @Column(name = "paid_amount", nullable = false, precision = 15, scale = 2)
+    private BigDecimal paidAmount = BigDecimal.ZERO;
+
+    @Column(name = "remaining_amount", nullable = false, precision = 15, scale = 2)
+    private BigDecimal remainingAmount = BigDecimal.ZERO;
+
+    @Column(name = "created_at", nullable = false, updatable = false)
+    private LocalDateTime createdAt;
+
+    @Column(name = "updated_at")
+    private LocalDateTime updatedAt;
+
+    @OneToMany(mappedBy = "invoice", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
+    private List<InvoiceItem> invoiceItems;
+
+    @OneToMany(mappedBy = "invoice", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
+    private List<Payment> payments;
+
+    @PrePersist
+    protected void onCreate() {
+        if (createdAt == null) {
+            createdAt = LocalDateTime.now();
+        }
+        if (status == null) {
+            status = "OPEN";
+        }
+        if (depositStatus == null) {
+            depositStatus = "UNPAID";
+        }
+        if (totalAmount == null) {
+            totalAmount = BigDecimal.ZERO;
+        }
+        if (paidAmount == null) {
+            paidAmount = BigDecimal.ZERO;
+        }
+        if (remainingAmount == null) {
+            remainingAmount = BigDecimal.ZERO;
+        }
+    }
+
+    @PreUpdate
+    protected void onUpdate() {
+        updatedAt = LocalDateTime.now();
+    }
+
+    public Invoice() {}
 
     public Integer getInvoiceId() {
         return invoiceId;
@@ -49,76 +81,12 @@ public class Invoice {
         this.invoiceId = invoiceId;
     }
 
-    public User getUser() {
-        return user;
+    public Booking getBooking() {
+        return booking;
     }
 
-    public void setUser(User user) {
-        this.user = user;
-    }
-
-    public RoomBooking getRoomBooking() {
-        return roomBooking;
-    }
-
-    public void setRoomBooking(RoomBooking roomBooking) {
-        this.roomBooking = roomBooking;
-    }
-
-    public BigDecimal getRoomSubtotal() {
-        return roomSubtotal;
-    }
-
-    public void setRoomSubtotal(BigDecimal roomSubtotal) {
-        this.roomSubtotal = roomSubtotal;
-    }
-
-    public BigDecimal getSpaSubtotal() {
-        return spaSubtotal;
-    }
-
-    public void setSpaSubtotal(BigDecimal spaSubtotal) {
-        this.spaSubtotal = spaSubtotal;
-    }
-
-    public BigDecimal getFoodSubtotal() {
-        return foodSubtotal;
-    }
-
-    public void setFoodSubtotal(BigDecimal foodSubtotal) {
-        this.foodSubtotal = foodSubtotal;
-    }
-
-    public BigDecimal getTaxAndFees() {
-        return taxAndFees;
-    }
-
-    public void setTaxAndFees(BigDecimal taxAndFees) {
-        this.taxAndFees = taxAndFees;
-    }
-
-    public BigDecimal getFinalAmount() {
-        return finalAmount;
-    }
-
-    public void setFinalAmount(BigDecimal finalAmount) {
-        this.finalAmount = finalAmount;
-    }
-
-    public BigDecimal getDepositAmount() {
-        return depositAmount;
-    }
-
-    public void setDepositAmount(BigDecimal depositAmount) {
-        this.depositAmount = depositAmount;
-    }
-
-    public BigDecimal getAmountDue() {
-        return amountDue;
-    }
-
-    public void setAmountDue(BigDecimal amountDue) {
-        this.amountDue = amountDue;
+    public void setBooking(Booking booking) {
+        this.booking = booking;
     }
 
     public String getStatus() {
@@ -129,19 +97,67 @@ public class Invoice {
         this.status = status;
     }
 
-    public String getVnpayTranId() {
-        return vnpayTranId;
+    public String getDepositStatus() {
+        return depositStatus;
     }
 
-    public void setVnpayTranId(String vnpayTranId) {
-        this.vnpayTranId = vnpayTranId;
+    public void setDepositStatus(String depositStatus) {
+        this.depositStatus = depositStatus;
     }
 
-    public LocalDateTime getPaymentTime() {
-        return paymentTime;
+    public BigDecimal getTotalAmount() {
+        return totalAmount;
     }
 
-    public void setPaymentTime(LocalDateTime paymentTime) {
-        this.paymentTime = paymentTime;
+    public void setTotalAmount(BigDecimal totalAmount) {
+        this.totalAmount = totalAmount;
+    }
+
+    public BigDecimal getPaidAmount() {
+        return paidAmount;
+    }
+
+    public void setPaidAmount(BigDecimal paidAmount) {
+        this.paidAmount = paidAmount;
+    }
+
+    public BigDecimal getRemainingAmount() {
+        return remainingAmount;
+    }
+
+    public void setRemainingAmount(BigDecimal remainingAmount) {
+        this.remainingAmount = remainingAmount;
+    }
+
+    public LocalDateTime getCreatedAt() {
+        return createdAt;
+    }
+
+    public void setCreatedAt(LocalDateTime createdAt) {
+        this.createdAt = createdAt;
+    }
+
+    public LocalDateTime getUpdatedAt() {
+        return updatedAt;
+    }
+
+    public void setUpdatedAt(LocalDateTime updatedAt) {
+        this.updatedAt = updatedAt;
+    }
+
+    public List<InvoiceItem> getInvoiceItems() {
+        return invoiceItems;
+    }
+
+    public void setInvoiceItems(List<InvoiceItem> invoiceItems) {
+        this.invoiceItems = invoiceItems;
+    }
+
+    public List<Payment> getPayments() {
+        return payments;
+    }
+
+    public void setPayments(List<Payment> payments) {
+        this.payments = payments;
     }
 }

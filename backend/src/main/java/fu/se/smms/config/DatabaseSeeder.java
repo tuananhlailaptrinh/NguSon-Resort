@@ -32,6 +32,7 @@ public class DatabaseSeeder implements CommandLineRunner {
             System.err.println("[DB Seeder] Warning: Could not alter database columns. Reason: " + e.getMessage());
         }
 
+        seedUser("guest1@gmail.com", "Trần Khách Hàng", "0933333333", "GUEST");
         seedUser("admin@nguson.com", "Administrator", "0900000000", "ADMIN");
         seedUser("staff@nguson.com", "Staff Member", "0900000001", "STAFF");
         seedUser("chef@nguson.com", "Chef Specialist", "0900000002", "CHEF");

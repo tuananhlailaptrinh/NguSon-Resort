@@ -1,327 +1,313 @@
-import React, { useEffect, useState } from "react";
-import { useLocation, Link } from "react-router-dom";
+import React, { useEffect, useMemo, useState } from "react";
+import { Link, useLocation } from "react-router-dom";
 import {
+  ArrowLeft,
   CheckCircle2,
-  XCircle,
+  CircleDollarSign,
+  Download,
+  Home,
   Loader2,
   Printer,
-  Home,
-  MessageSquare,
-  Star,
-  ShieldAlert,
-  Info,
-  Calendar,
-  DollarSign
+  ReceiptText,
+  ShieldCheck,
+  XCircle,
 } from "lucide-react";
 import { paymentApi } from "../api";
+
+const SUCCESS_STATUSES = ["PAID", "DEPOSIT_PAID"];
 
 export default function PaymentResult() {
   const location = useLocation();
   const [loading, setLoading] = useState(true);
   const [invoice, setInvoice] = useState(null);
   const [errorMsg, setErrorMsg] = useState(null);
-
-  // Feedback Form States
-  const [rating, setRating] = useState(5);
-  const [hoverRating, setHoverRating] = useState(0);
-  const [comment, setComment] = useState("");
-  const [submittingFeedback, setSubmittingFeedback] = useState(false);
-  const [feedbackSuccess, setFeedbackSuccess] = useState(false);
-  const [feedbackError, setFeedbackError] = useState(null);
+  const [rawParams, setRawParams] = useState({});
 
   useEffect(() => {
-    // Parse query string parameters from VNPay redirect
-    const queryParams = {};
+    const params = {};
     const searchParams = new URLSearchParams(location.search);
     for (const [key, value] of searchParams.entries()) {
-      queryParams[key] = value;
+      params[key] = value;
     }
+    setRawParams(params);
 
-    if (Object.keys(queryParams).length === 0) {
+    if (Object.keys(params).length === 0) {
       setLoading(false);
-      setErrorMsg("Không tìm thấy dữ liệu giao dịch từ VNPay.");
+      setErrorMsg("Kh?ng t?m th?y d? li?u giao d?ch t? VNPay.");
       return;
     }
 
-    // Call backend to verify callback parameters and update database state
-    paymentApi.verifyVNPayCallback(queryParams)
+    paymentApi
+      .verifyVNPayCallback(params)
       .then((data) => {
         setInvoice(data);
         setLoading(false);
-        
-        // Trigger perform-checkout asynchronously so the room status updates to DIRTY immediately
-        if (data.status === "PAID") {
-          paymentApi.performCheckout(data.invoiceId)
-            .catch((err) => {
-              console.warn("Auto-checkout warning: ", err.message);
-            });
-        }
       })
       .catch((err) => {
         setLoading(false);
-        setErrorMsg(err.message || "Xác thực chữ ký thanh toán thất bại.");
+        setErrorMsg(err.message || "Kh?ng th? x?c th?c giao d?ch VNPay.");
       });
   }, [location.search]);
 
-  // Handle Feedback Submission
-  const handleFeedbackSubmit = (e) => {
-    e.preventDefault();
-    if (!invoice) return;
+  const isSuccess = invoice && SUCCESS_STATUSES.includes(invoice.status);
+  const paidLabel = invoice?.status === "DEPOSIT_PAID" ? "?? thanh to?n c?c" : "?? thanh to?n";
+  const transactionNo = invoice?.vnpayTranId || rawParams.vnp_TransactionNo || "?ang c?p nh?t";
+  const payDate = invoice?.paymentTime || formatVnpayDate(rawParams.vnp_PayDate);
+  const responseCode = rawParams.vnp_ResponseCode || "-";
 
-    setSubmittingFeedback(true);
-    setFeedbackError(null);
-
-    // Call submit feedback API
-    paymentApi.submitFeedback(invoice.bookingId, invoice.userId, rating, comment)
-      .then(() => {
-        setSubmittingFeedback(false);
-        setFeedbackSuccess(true);
-        setComment("");
-      })
-      .catch((err) => {
-        setSubmittingFeedback(false);
-        setFeedbackError(err.message || "Không thể gửi đánh giá.");
-      });
-  };
-
-  const formatCurrency = (val) => {
-    return new Intl.NumberFormat("vi-VN", {
-      style: "currency",
-      currency: "VND",
-    }).format(val || 0);
-  };
+  const billRows = useMemo(() => {
+    if (!invoice) return [];
+    const items = Array.isArray(invoice.items) ? invoice.items : [];
+    return items.map((item) => ({
+      id: item.id,
+      label: item.description || item.itemType,
+      quantity: item.quantity || 1,
+      unitPrice: Number(item.unitPrice || 0),
+      totalPrice: Number(item.totalPrice || 0),
+    }));
+  }, [invoice]);
 
   if (loading) {
     return (
-      <div className="bg-[#fafbfa] min-h-screen pt-36 pb-20 flex flex-col items-center justify-center font-sans text-sage-950">
-        <div className="p-8 bg-white border border-primary-100 text-center shadow-md max-w-md w-full space-y-4">
-          <Loader2 className="h-12 w-12 text-primary-800 animate-spin mx-auto" />
-          <h3 className="font-serif text-lg font-bold text-sage-900">Đang xác thực giao dịch...</h3>
-          <p className="text-xs text-sage-500 font-light leading-relaxed">
-            Hệ thống đang kết nối và xác minh chữ ký bảo mật với cổng thanh toán VNPay. Vui lòng không đóng trình duyệt hoặc tải lại trang.
+      <ReturnShell>
+        <div className="mx-auto max-w-lg border border-primary-100 bg-white p-8 text-center shadow-md">
+          <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-full bg-primary-100 text-primary-850">
+            <Loader2 className="h-8 w-8 animate-spin" />
+          </div>
+          <h1 className="font-serif text-2xl font-normal text-sage-900">?ang x?c th?c giao d?ch</h1>
+          <p className="mt-3 text-sm font-light leading-6 text-sage-600">
+            H? th?ng ?ang ki?m tra ch? k? b?o m?t t? VNPay. Vui l?ng gi? nguy?n trang trong v?i gi?y.
           </p>
         </div>
-      </div>
+      </ReturnShell>
     );
   }
 
-  if (errorMsg || (invoice && invoice.status !== "PAID")) {
+  if (errorMsg || !isSuccess) {
     return (
-      <div className="bg-[#fafbfa] min-h-screen pt-36 pb-20 font-sans text-sage-950">
-        <div className="max-w-xl mx-auto px-6">
-          <div className="bg-white border border-red-100 p-8 sm:p-10 text-center shadow-md relative overflow-hidden">
-            <div className="absolute top-0 left-0 right-0 h-1.5 bg-red-500" />
-            <div className="inline-flex p-4 bg-red-50 text-red-700 rounded-full mb-6">
-              <XCircle className="h-12 w-12" />
-            </div>
-
-            <h1 className="font-serif text-xl sm:text-2xl font-normal text-red-700 mb-2">
-              Thanh Toán Không Thành Công
-            </h1>
-            <p className="text-xs sm:text-sm text-sage-600 font-light max-w-md mx-auto mb-8 leading-relaxed">
-              {errorMsg || "Giao dịch thanh toán đã bị hủy hoặc gặp sự cố từ cổng thanh toán VNPay. Quý khách vui lòng thử lại hoặc liên hệ với bộ phận hỗ trợ."}
-            </p>
-
-            <div className="flex flex-col sm:flex-row justify-center gap-4">
-              <Link
-                to="/"
-                className="inline-flex items-center justify-center px-8 py-3 bg-sage-800 text-white text-xs font-semibold uppercase tracking-wider hover:bg-sage-900 transition-all rounded-none cursor-pointer"
-              >
-                <Home className="h-4 w-4 mr-2" /> Về trang chủ
-              </Link>
-              <Link
-                to="/phong-o"
-                className="inline-flex items-center justify-center px-8 py-3 border border-red-600 text-red-600 text-xs font-semibold uppercase tracking-wider hover:bg-red-50/50 transition-all rounded-none"
-              >
-                Thử thanh toán lại
-              </Link>
-            </div>
+      <ReturnShell>
+        <div className="mx-auto max-w-2xl border border-red-100 bg-white p-8 text-center shadow-md">
+          <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-full bg-red-50 text-red-700">
+            <XCircle className="h-9 w-9" />
+          </div>
+          <p className="text-[10px] font-bold uppercase tracking-widest text-red-600">VNPay return</p>
+          <h1 className="mt-3 font-serif text-3xl font-normal text-red-700">Thanh to?n ch?a ho?n t?t</h1>
+          <p className="mx-auto mt-4 max-w-xl text-sm font-light leading-6 text-sage-600">
+            {errorMsg || "Giao d?ch b? h?y ho?c ch?a ???c VNPay x?c nh?n th?nh c?ng. B?n c? th? quay l?i trang thanh to?n ?? th? l?i."}
+          </p>
+          <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
+            <Link
+              to="/phong-o"
+              className="inline-flex items-center justify-center bg-primary-800 px-6 py-3 text-xs font-semibold uppercase tracking-wider text-white transition hover:bg-primary-900 active:translate-y-px"
+            >
+              Th? l?i
+            </Link>
+            <Link
+              to="/"
+              className="inline-flex items-center justify-center border border-sage-800 px-6 py-3 text-xs font-semibold uppercase tracking-wider text-sage-800 transition hover:bg-sage-50 active:translate-y-px"
+            >
+              <Home className="mr-2 h-4 w-4" /> V? trang ch?
+            </Link>
           </div>
         </div>
-      </div>
+      </ReturnShell>
     );
   }
 
   return (
-    <div className="bg-[#fafbfa] min-h-screen pt-36 pb-20 font-sans text-sage-950">
-      <div className="max-w-4xl mx-auto px-6">
-        
-        {/* Main success panel */}
-        <div className="bg-white border border-primary-100 p-8 sm:p-10 shadow-md relative overflow-hidden mb-8">
-          <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-primary-400 via-primary-600 to-primary-400" />
-          
-          <div className="text-center space-y-3 mb-8">
-            <div className="inline-flex p-4 bg-primary-100 text-primary-850 rounded-full mb-2">
-              <CheckCircle2 className="h-12 w-12" />
-            </div>
-            <h1 className="font-serif text-2xl sm:text-3xl font-normal text-sage-900">
-              Thanh Toán Thành Công!
-            </h1>
-            <p className="text-xs sm:text-sm text-sage-500 font-light max-w-lg mx-auto leading-relaxed">
-              Cảm ơn quý khách đã sử dụng dịch vụ tại Ngũ Sơn Resort & Spa. Giao dịch đã được ghi nhận và đồng bộ trực tiếp vào hệ thống phòng lưu trú của bạn.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-8 items-start">
-            
-            {/* Left: Folio transaction breakdown details */}
-            <div className="md:col-span-7 border border-primary-100 bg-primary-50/10 p-6 space-y-4 text-xs sm:text-sm">
-              <div className="flex justify-between pb-3 border-b border-primary-100/50">
-                <span className="font-bold uppercase tracking-wider text-sage-400 text-[10px]">Chi tiết hóa đơn tổng hợp</span>
-                <span className="font-mono text-primary-800 font-bold">HĐ ID: #NS-{invoice?.invoiceId}</span>
-              </div>
-
-              <div className="grid grid-cols-2 gap-y-3 font-light text-sage-700">
-                <span>Chi phí lưu trú (Villa):</span>
-                <span className="font-semibold text-sage-950 text-right">{formatCurrency(invoice?.roomSubtotal)}</span>
-
-                <span>Dịch vụ trị liệu Spa phụ trợ:</span>
-                <span className="font-semibold text-sage-950 text-right">{formatCurrency(invoice?.spaSubtotal)}</span>
-
-                <span>Dịch vụ ẩm thực F&B phát sinh:</span>
-                <span className="font-semibold text-sage-950 text-right">{formatCurrency(invoice?.foodSubtotal)}</span>
-
-                <span>Thuế giá trị gia tăng & phí (10%):</span>
-                <span className="font-semibold text-sage-950 text-right">{formatCurrency(invoice?.taxAndFees)}</span>
-
-                <div className="col-span-2 border-t border-primary-100/50 my-1"></div>
-
-                <span className="font-medium text-sage-900">Tổng cộng hóa đơn:</span>
-                <span className="font-bold text-sage-950 text-right">{formatCurrency(invoice?.finalAmount)}</span>
-
-                <span className="font-medium text-sage-900">Khấu trừ tiền đặt cọc (30%):</span>
-                <span className="font-bold text-green-700 text-right">-{formatCurrency(invoice?.depositAmount)}</span>
-              </div>
-
-              <div className="pt-3.5 border-t border-primary-100 flex justify-between items-center text-sm sm:text-base font-serif">
-                <span className="font-normal text-sage-900">Đã thanh toán (VNPay):</span>
-                <span className="font-bold text-primary-900">{formatCurrency(invoice?.amountDue)}</span>
-              </div>
-
-              {invoice?.vnpayTranId && (
-                <div className="pt-3 text-[10px] text-sage-400 border-t border-dashed border-primary-100 flex justify-between">
-                  <span>Mã giao dịch cổng VNPay:</span>
-                  <span className="font-mono">{invoice.vnpayTranId}</span>
+    <ReturnShell>
+      <div className="mx-auto max-w-6xl">
+        <section className="overflow-hidden border border-primary-100 bg-white shadow-md print:border-0 print:shadow-none">
+          <div className="relative bg-[radial-gradient(circle_at_15%_10%,rgba(72,111,92,0.16),transparent_34%),linear-gradient(135deg,#fbfdfb,#f3f8f5_46%,#ffffff)] px-6 py-8 sm:px-10">
+            <div className="absolute right-8 top-8 hidden h-28 w-28 rounded-full border border-primary-100 bg-white/40 blur-sm md:block" />
+            <div className="relative grid gap-8 md:grid-cols-[1.1fr_0.9fr] md:items-end">
+              <div>
+                <div className="inline-flex items-center border border-primary-200 bg-white/80 px-4 py-2 text-[10px] font-bold uppercase tracking-widest text-primary-850 shadow-sm">
+                  <ShieldCheck className="mr-2 h-4 w-4" /> Giao d?ch ?? ???c x?c th?c
                 </div>
-              )}
-            </div>
-
-            {/* Right: Actions and prints */}
-            <div className="md:col-span-5 space-y-6">
-              <div className="bg-sage-50/50 border border-primary-200/30 p-5 space-y-3 leading-relaxed text-xs font-light text-sage-600">
-                <div className="flex items-center space-x-1.5 text-primary-850 font-bold">
-                  <Info className="h-4 w-4" />
-                  <span className="uppercase text-[9px] tracking-wider">Thông báo dọn phòng</span>
-                </div>
-                <p>
-                  Theo quy định trả phòng <strong>BR-14</strong>, phòng nghỉ của quý khách đã được chuyển sang trạng thái <strong>DIRTY (Đang dọn dẹp)</strong> để bộ phận buồng phòng tiến hành vệ sinh và khử trùng bằng thảo dược chuẩn bị cho lượt khách tiếp theo.
+                <h1 className="mt-5 max-w-2xl font-serif text-4xl font-normal text-sage-950 sm:text-5xl">
+                  Thanh to?n VNPay th?nh c?ng
+                </h1>
+                <p className="mt-4 max-w-xl text-sm font-light leading-6 text-sage-600 sm:text-base">
+                  C?m ?n qu? kh?ch. H? th?ng ?? ghi nh?n giao d?ch v? c?p nh?t h?a ??n ??t ph?ng.
                 </p>
               </div>
 
-              <div className="flex flex-col gap-3">
+              <div className="border border-primary-100 bg-white/85 p-5 shadow-sm backdrop-blur">
+                <div className="flex items-start justify-between gap-4">
+                  <div>
+                    <p className="text-[10px] font-bold uppercase tracking-widest text-sage-400">S? ti?n ?? tr?</p>
+                    <p className="mt-2 font-mono text-3xl font-bold text-primary-900">{formatCurrency(invoice.paidAmount)}</p>
+                    <p className="mt-1 text-sm font-light text-sage-500">{paidLabel}</p>
+                  </div>
+                  <div className="flex h-12 w-12 items-center justify-center rounded-full bg-primary-800 text-white">
+                    <CheckCircle2 className="h-7 w-7" />
+                  </div>
+                </div>
+                <div className="mt-5 grid grid-cols-2 gap-3 text-sm">
+                  <InfoTile label="M? h?a ??n" value={`#${invoice.invoiceId}`} />
+                  <InfoTile label="M? booking" value={`#${invoice.bookingId}`} />
+                  <InfoTile label="M? VNPay" value={transactionNo} wide />
+                  <InfoTile label="M? ph?n h?i" value={responseCode} />
+                  <InfoTile label="Th?i gian" value={payDate || "?ang c?p nh?t"} />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="grid gap-8 px-6 py-8 sm:px-10 lg:grid-cols-[1fr_360px]">
+            <div className="min-w-0">
+              <div className="mb-5 flex items-center justify-between gap-4">
+                <div>
+                  <h2 className="flex items-center font-serif text-2xl font-normal text-sage-950">
+                    <ReceiptText className="mr-2 h-5 w-5 text-primary-800" /> Chi ti?t h?a ??n
+                  </h2>
+                  <p className="mt-1 text-sm font-light text-sage-500">B?n c? th? ki?m tra l?i bill tr??c khi in h?a ??n.</p>
+                </div>
                 <button
                   onClick={() => window.print()}
-                  className="w-full inline-flex items-center justify-center px-6 py-3 border border-sage-800 text-sage-800 text-xs font-semibold uppercase tracking-wider hover:bg-sage-50 transition-all rounded-none cursor-pointer"
+                  className="hidden items-center bg-primary-800 px-5 py-3 text-xs font-semibold uppercase tracking-wider text-white transition hover:bg-primary-900 active:translate-y-px print:hidden sm:inline-flex"
                 >
-                  <Printer className="h-4 w-4 mr-2" /> In hóa đơn điện tử
+                  <Printer className="mr-2 h-4 w-4" /> In h?a ??n
                 </button>
-                <Link
-                  to="/"
-                  className="w-full inline-flex items-center justify-center px-6 py-3 bg-primary-800 text-white text-xs font-semibold uppercase tracking-wider hover:bg-primary-900 transition-all rounded-none cursor-pointer"
-                >
-                  <Home className="h-4 w-4 mr-2" /> Quay về trang chủ
-                </Link>
+              </div>
+
+              <div className="overflow-hidden border border-primary-100 bg-white print:rounded-none">
+                <div className="grid grid-cols-[1fr_80px_130px] gap-4 bg-primary-50/40 px-5 py-4 text-[10px] font-bold uppercase tracking-widest text-sage-500 sm:grid-cols-[1fr_90px_140px_150px]">
+                  <span>D?ch v?</span>
+                  <span className="text-right">SL</span>
+                  <span className="hidden text-right sm:block">??n gi?</span>
+                  <span className="text-right">Th?nh ti?n</span>
+                </div>
+                {billRows.map((row) => (
+                  <div
+                    key={row.id || row.label}
+                    className="grid grid-cols-[1fr_80px_130px] gap-4 border-t border-primary-50 px-5 py-4 text-sm text-sage-700 sm:grid-cols-[1fr_90px_140px_150px]"
+                  >
+                    <span className="font-semibold text-sage-900">{row.label}</span>
+                    <span className="text-right font-light">{row.quantity}</span>
+                    <span className="hidden text-right font-mono font-semibold sm:block">{formatCurrency(row.unitPrice)}</span>
+                    <span className="text-right font-mono font-bold text-sage-950">{formatCurrency(row.totalPrice)}</span>
+                  </div>
+                ))}
               </div>
             </div>
 
-          </div>
-        </div>
-
-        {/* Feedback Section (UC23) */}
-        <div className="bg-white border border-primary-100 p-8 sm:p-10 shadow-md text-left">
-          <div className="flex items-center space-x-2.5 border-b border-primary-50 pb-4 mb-6">
-            <MessageSquare className="h-5 w-5 text-primary-800" />
-            <h3 className="font-serif text-lg font-normal text-sage-955">Đánh Giá & Phản Hồi Dịch Vụ (UC23)</h3>
-          </div>
-
-          {feedbackSuccess ? (
-            <div className="p-6 bg-green-50 border border-green-200 text-center space-y-2 text-xs sm:text-sm">
-              <CheckCircle2 className="h-10 w-10 text-green-700 mx-auto" />
-              <h4 className="font-bold text-green-900">Gửi đánh giá thành công!</h4>
-              <p className="text-sage-500 font-light max-w-md mx-auto">
-                Cảm ơn đóng góp ý kiến của quý khách. Phản hồi của bạn sẽ giúp Ngũ Sơn Resort nâng cao chất lượng dịch vụ trị liệu và nghỉ dưỡng ngày một tốt hơn.
-              </p>
-            </div>
-          ) : (
-            <form onSubmit={handleFeedbackSubmit} className="space-y-6 text-xs sm:text-sm">
-              <p className="text-sage-500 font-light leading-relaxed">
-                Đánh giá chất lượng gói trị liệu, phòng nghỉ, món ăn dinh dưỡng và thái độ phục vụ của nhân viên trị liệu sau kỳ lưu trú của bạn:
-              </p>
-
-              {/* Star Rating Select */}
-              <div className="space-y-2">
-                <span className="block text-[10px] text-sage-400 uppercase tracking-wider font-semibold">Chấm điểm chất lượng</span>
-                <div className="flex items-center space-x-1">
-                  {[1, 2, 3, 4, 5].map((star) => (
-                    <button
-                      key={star}
-                      type="button"
-                      onClick={() => setRating(star)}
-                      onMouseEnter={() => setHoverRating(star)}
-                      onMouseLeave={() => setHoverRating(0)}
-                      className="text-sage-300 hover:text-yellow-400 transition-colors p-1 cursor-pointer"
-                    >
-                      <Star
-                        className={`h-7 w-7 ${
-                          star <= (hoverRating || rating)
-                            ? "fill-yellow-400 text-yellow-400"
-                            : "text-sage-300"
-                        }`}
-                      />
-                    </button>
-                  ))}
-                  <span className="text-xs text-sage-500 font-bold ml-2">
-                    {rating === 5 && "5 sao (Rất tốt)"}
-                    {rating === 4 && "4 sao (Tốt)"}
-                    {rating === 3 && "3 sao (Trung bình)"}
-                    {rating === 2 && "2 sao (Kém)"}
-                    {rating === 1 && "1 sao (Rất tệ)"}
-                  </span>
-                </div>
+            <aside className="space-y-4">
+              <SummaryCard invoice={invoice} />
+              <div className="border border-primary-100 bg-primary-50/30 p-5 print:hidden">
+                <p className="flex items-center text-sm font-semibold text-sage-950">
+                  <CircleDollarSign className="mr-2 h-5 w-5 text-primary-800" /> B??c ti?p theo
+                </p>
+                <p className="mt-2 text-sm font-light leading-6 text-sage-600">
+                  N?u ??y l? thanh to?n c?c, ph?n c?n l?i s? ???c thanh to?n khi ho?n t?t k? l?u tr? ho?c checkout.
+                </p>
               </div>
+            </aside>
+          </div>
 
-              {/* Comment Input */}
-              <div className="space-y-2">
-                <label className="block text-[10px] text-sage-400 uppercase tracking-wider font-semibold">Nhận xét chi tiết</label>
-                <textarea
-                  rows="4"
-                  required
-                  placeholder="Quý khách có hài lòng với các buổi trị liệu spa, chế độ dinh dưỡng dưỡng sinh và thái độ của kỹ thuật viên không?..."
-                  value={comment}
-                  onChange={(e) => setComment(e.target.value)}
-                  className="w-full px-4 py-3 bg-sage-50/30 border border-primary-200/50 rounded-none focus:outline-none focus:ring-1 focus:ring-primary-400 text-sage-950 font-light"
-                />
-              </div>
-
-              {feedbackError && (
-                <div className="p-4 bg-red-50 border border-red-200 text-red-700 text-xs flex items-center space-x-2">
-                  <ShieldAlert className="h-4.5 w-4.5 flex-shrink-0" />
-                  <span>{feedbackError}</span>
-                </div>
-              )}
-
+          <div className="flex flex-col gap-3 border-t border-primary-50 bg-[#f3f7f5] px-6 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-10 print:hidden">
+            <Link
+              to="/"
+              className="inline-flex items-center justify-center border border-sage-800 bg-white px-5 py-3 text-xs font-semibold uppercase tracking-wider text-sage-800 transition hover:bg-sage-50 active:translate-y-px"
+            >
+              <Home className="mr-2 h-4 w-4" /> V? trang ch?
+            </Link>
+            <div className="flex flex-col gap-3 sm:flex-row">
               <button
-                type="submit"
-                disabled={submittingFeedback || !comment.trim()}
-                className="inline-flex justify-center px-8 py-3 bg-primary-800 hover:bg-primary-900 text-white text-xs font-semibold uppercase tracking-wider transition-all rounded-none disabled:opacity-70 cursor-pointer"
+                onClick={() => window.print()}
+                className="inline-flex items-center justify-center bg-primary-800 px-5 py-3 text-xs font-semibold uppercase tracking-wider text-white transition hover:bg-primary-900 active:translate-y-px"
               >
-                {submittingFeedback ? "Đang gửi..." : "Gửi đánh giá dịch vụ"}
+                <Printer className="mr-2 h-4 w-4" /> In h?a ??n
               </button>
-            </form>
-          )}
-        </div>
+              <Link
+                to="/tai-khoan/lich-su-thanh-toan"
+                className="inline-flex items-center justify-center bg-primary-950 px-5 py-3 text-xs font-semibold uppercase tracking-wider text-white transition hover:bg-black active:translate-y-px"
+              >
+                <Download className="mr-2 h-4 w-4" /> Xem l?ch s?
+              </Link>
+            </div>
+          </div>
+        </section>
 
+        <Link
+          to="/phong-o"
+          className="mt-6 inline-flex items-center text-sm font-semibold text-sage-600 transition hover:text-primary-800 print:hidden"
+        >
+          <ArrowLeft className="mr-2 h-4 w-4" /> Quay l?i danh s?ch ph?ng
+        </Link>
+      </div>
+    </ReturnShell>
+  );
+}
+
+function ReturnShell({ children }) {
+  return (
+    <main className="min-h-[100dvh] bg-[#fafbfa] px-4 pb-16 pt-28 font-sans text-sage-950 sm:px-6 lg:px-8 print:bg-white print:px-0 print:py-0">
+      <div className="pointer-events-none fixed inset-0 bg-[radial-gradient(circle_at_top_left,rgba(72,111,92,0.10),transparent_34%),radial-gradient(circle_at_bottom_right,rgba(120,113,108,0.10),transparent_30%)] print:hidden" />
+      <div className="relative">{children}</div>
+    </main>
+  );
+}
+
+function InfoTile({ label, value, wide = false }) {
+  return (
+    <div className={`${wide ? "col-span-2" : ""} border border-primary-50 bg-white px-4 py-3`}>
+      <p className="text-[10px] font-bold uppercase tracking-widest text-sage-400">{label}</p>
+      <p className="mt-1 break-words text-sm font-semibold text-sage-900">{value}</p>
+    </div>
+  );
+}
+
+function SummaryCard({ invoice }) {
+  const remaining = Number(invoice.remainingAmount || 0);
+  return (
+    <div className="border border-primary-100 bg-white p-5 shadow-sm">
+      <h3 className="font-serif text-xl font-normal text-sage-950">T?ng k?t thanh to?n</h3>
+      <div className="mt-5 space-y-3 text-sm">
+        <SummaryLine label="T?ng h?a ??n" value={formatCurrency(invoice.totalAmount)} />
+        <SummaryLine label="?? thanh to?n" value={formatCurrency(invoice.paidAmount)} strong positive />
+        <SummaryLine label="C?n l?i" value={formatCurrency(remaining)} strong />
+      </div>
+      <div className="mt-5 bg-primary-50/60 p-4 text-sm text-primary-950">
+        <p className="font-semibold">Tr?ng th?i: {statusText(invoice.status)}</p>
+        <p className="mt-1 font-light text-primary-850">H?a ??n ?? ???c ??ng b? v?i h? th?ng resort.</p>
       </div>
     </div>
   );
+}
+
+function SummaryLine({ label, value, strong = false, positive = false }) {
+  return (
+    <div className="flex items-center justify-between gap-4 border-b border-primary-50 pb-3 last:border-0 last:pb-0">
+      <span className="font-light text-sage-500">{label}</span>
+      <span className={`${strong ? "text-lg font-bold" : "font-semibold"} font-mono ${positive ? "text-green-700" : "text-sage-950"}`}>
+        {value}
+      </span>
+    </div>
+  );
+}
+
+function statusText(status) {
+  if (status === "DEPOSIT_PAID") return "?? thanh to?n c?c";
+  if (status === "PAID") return "?? thanh to?n ??";
+  return status || "?ang c?p nh?t";
+}
+
+function formatCurrency(value) {
+  return new Intl.NumberFormat("vi-VN", {
+    style: "currency",
+    currency: "VND",
+    maximumFractionDigits: 0,
+  }).format(Number(value || 0));
+}
+
+function formatVnpayDate(value) {
+  if (!value || value.length !== 14) return null;
+  const year = value.slice(0, 4);
+  const month = value.slice(4, 6);
+  const day = value.slice(6, 8);
+  const hour = value.slice(8, 10);
+  const minute = value.slice(10, 12);
+  return `${day}/${month}/${year} ${hour}:${minute}`;
 }
