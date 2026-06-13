@@ -138,7 +138,7 @@ cho [4/6] Kiem tra Maven backend...
 
 
 
-if not exist "Backend\apache-maven-3.9.6\bin\mvn.cmd" (
+if not exist "05-Development\backend\apache-maven-3.9.6\bin\mvn.cmd" (
 
 
 
@@ -146,7 +146,7 @@ if not exist "Backend\apache-maven-3.9.6\bin\mvn.cmd" (
 
 
 
-    echo [ERROR] Khong tim thay Backend\apache-maven-3.9.6\bin\mvn.cmd
+    echo [ERROR] Khong tim thay 05-Development\backend\apache-maven-3.9.6\bin\mvn.cmd
 
 
 
@@ -178,7 +178,7 @@ echo [5/6] Clean compile backend de dam bao code moi nhat...
 
 
 
-pushd Backend
+pushd 05-Development\backend
 
 
 
@@ -238,11 +238,11 @@ echo [6/6] Dang mo backend va frontend trong 2 cua so rieng...
 
 
 
-start "Backend - VNPAY CLEAN (Port 8080)" cmd /k "cd /d %CD%\Backend && set FRONTEND_PAYMENT_RESULT_URL=http://localhost:5173/payment-result && .\apache-maven-3.9.6\bin\mvn.cmd spring-boot:run"
+start "Backend - VNPAY CLEAN (Port 8080)" cmd /k "cd /d %CD%\05-Development\backend && set FRONTEND_PAYMENT_RESULT_URL=http://localhost:5173/payment-result && .\apache-maven-3.9.6\bin\mvn.cmd spring-boot:run"
 
 
 
-start "Frontend - Vite (Port 5173)" cmd /k "cd /d %CD%\frontend && npm run dev"
+start "Frontend - Vite (Port 5173)" cmd /k "cd /d %CD%\05-Development\frontend && npm run dev"
 
 
 

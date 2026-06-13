@@ -37,11 +37,11 @@ echo.
 
 :: 3. Khoi dong Backend
 echo [+] Dang bat Backend (Spring Boot)...
-start "Backend - Spring Boot (Port 8080)" cmd /k "cd backend && .\apache-maven-3.9.6\bin\mvn.cmd spring-boot:run"
+start "Backend - Spring Boot (Port 8080)" cmd /k "cd 05-Development\backend && set JAVA_HOME=C:\Users\Administrator\.vscode\extensions\redhat.java-1.54.0-win32-x64\jre\21.0.10-win32-x86_64&& .\apache-maven-3.9.6\bin\mvn.cmd spring-boot:run -Dmaven.test.skip=true"
 
 :: 4. Khoi dong Frontend
 echo [+] Dang bat Frontend (Vite - React)...
-start "Frontend - Vite (Port 5173)" cmd /k "cd frontend && npm run dev"
+start "Frontend - Vite (Port 5173)" cmd /k "cd 05-Development\frontend && npm run dev"
 
 echo.
 echo ==========================================================
