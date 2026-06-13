@@ -17,10 +17,10 @@ import java.util.Optional;
 public interface FeedbackRepository extends JpaRepository<Feedback, Integer> {
 
     /** Find feedback by booking - used to enforce BR-19 (one review per booking) */
-    Optional<Feedback> findByRoomBooking_BookingId(Integer bookingId);
+    Optional<Feedback> findByBooking_BookingId(Integer bookingId);
 
     /** Check if feedback already exists for a booking */
-    boolean existsByRoomBooking_BookingId(Integer bookingId);
+    boolean existsByBooking_BookingId(Integer bookingId);
 
     /** Get all feedbacks by user */
     List<Feedback> findByUser_UserId(Integer userId);

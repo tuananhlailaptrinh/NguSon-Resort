@@ -13,6 +13,7 @@ public class BookingRequestDTO {
     private Integer guestsCount;
 
     private Integer villaId;
+    private Integer roomTypeId;
     private Integer packageId;
     private List<Integer> serviceIds;
 
@@ -23,6 +24,9 @@ public class BookingRequestDTO {
     // Meal selections
     // Structure: Date (YYYY-MM-DD) -> Period (Breakfast, Lunch, Dinner) -> FoodId -> Quantity
     private Map<String, Map<String, Map<Integer, Integer>>> mealSelections;
+
+    private String healthNote;
+    private String specialRequest;
 
     public BookingRequestDTO() {}
 
@@ -47,6 +51,9 @@ public class BookingRequestDTO {
     public Integer getVillaId() { return villaId; }
     public void setVillaId(Integer villaId) { this.villaId = villaId; }
 
+    public Integer getRoomTypeId() { return roomTypeId; }
+    public void setRoomTypeId(Integer roomTypeId) { this.roomTypeId = roomTypeId; }
+
     public Integer getPackageId() { return packageId; }
     public void setPackageId(Integer packageId) { this.packageId = packageId; }
 
@@ -61,4 +68,10 @@ public class BookingRequestDTO {
 
     public Map<String, Map<String, Map<Integer, Integer>>> getMealSelections() { return mealSelections; }
     public void setMealSelections(Map<String, Map<String, Map<Integer, Integer>>> mealSelections) { this.mealSelections = mealSelections; }
+
+    public String getHealthNote() { return healthNote; }
+    public void setHealthNote(String healthNote) { this.healthNote = healthNote; }
+
+    public String getSpecialRequest() { return specialRequest; }
+    public void setSpecialRequest(String specialRequest) { this.specialRequest = specialRequest; }
 }

@@ -16,8 +16,8 @@ public class RoomBookingDetail {
     private Integer detailId;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "booking_id", referencedColumnName = "booking_id")
-    private RoomBooking roomBooking;
+    @JoinColumn(name = "booking_id", referencedColumnName = "id")
+    private Booking booking;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "room_id", referencedColumnName = "room_id")
@@ -31,8 +31,8 @@ public class RoomBookingDetail {
     public Integer getDetailId() { return detailId; }
     public void setDetailId(Integer detailId) { this.detailId = detailId; }
 
-    public RoomBooking getRoomBooking() { return roomBooking; }
-    public void setRoomBooking(RoomBooking roomBooking) { this.roomBooking = roomBooking; }
+    public Booking getBooking() { return booking; }
+    public void setBooking(Booking booking) { this.booking = booking; }
 
     public Room getRoom() { return room; }
     public void setRoom(Room room) { this.room = room; }

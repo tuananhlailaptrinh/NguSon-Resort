@@ -26,9 +26,13 @@ import {
   Minus,
   AlertTriangle,
   ShieldAlert,
+  QrCode,
+  Building,
+  CreditCard
 } from "lucide-react";
 import { colors, radius, shadows } from "../styles/designSystem";
 import axiosClient from "../api/axiosClient";
+import { bookingApi, paymentApi } from "../api";
 
 // Food allergy options matching SRS
 const ALLERGY_OPTIONS = [
@@ -251,6 +255,8 @@ export default function BookingPage() {
   // Loading States
   const [isConfirming, setIsConfirming] = useState(false);
   const [isVerifyingPayment, setIsVerifyingPayment] = useState(false);
+  const [paymentMethod, setPaymentMethod] = useState("vnpay"); // 'vnpay', 'bank'
+  const [isProcessing, setIsProcessing] = useState(false);
 
   // Calculates nights between check-in and check-out
   const [nightsCount, setNightsCount] = useState(2);
@@ -383,7 +389,7 @@ export default function BookingPage() {
     return true;
   };
 
-    // Navigations between steps (6-step wizard)
+    // Navigations between steps (5-step wizard)
     const handleNextStep = () => {
       if (step === 1) {
         if (validateStep1()) setStep(2);
@@ -405,12 +411,69 @@ export default function BookingPage() {
     // Submit Draft and go to Payment
     const handleConfirmBooking = () => {
       setIsConfirming(true);
-      setTimeout(() => {
-        setIsConfirming(false);
-        setBookingStatus("PENDING_PAYMENT");
-        setPaymentStatus("PENDING");
-        setStep(6);
-      }, 1800);
+
+      // Map mock villa ID to database room_type_id
+      // wood-bungalow -> 1, zen-villa -> 2, lotus-family-villa -> 3, pebble-bungalow -> 1
+      let roomTypeId = 1;
+      if (selectedVillaId === "wood-bungalow") {
+        roomTypeId = 1;
+      } else if (selectedVillaId === "zen-villa") {
+        roomTypeId = 2;
+      } else if (selectedVillaId === "lotus-family-villa") {
+        roomTypeId = 3;
+      } else if (selectedVillaId === "pebble-bungalow") {
+        roomTypeId = 1;
+      }
+
+      const payload = {
+        fullName: guestInfo.fullName,
+        email: guestInfo.email,
+        phone: guestInfo.phone,
+        checkInDate: guestInfo.checkInDate,
+        checkOutDate: guestInfo.checkOutDate,
+        guestsCount: parseInt(guestInfo.guestsCount, 10),
+        villaId: selectedVillaId,
+        roomTypeId: roomTypeId,
+        packageId: packageDuration === 3 ? 1 : 2,
+        serviceIds: selectedServiceIds,
+        allergies: selectedAllergies.join(", ") + (otherAllergy ? ", " + otherAllergy : ""),
+        explicitConsentSigned: consentDataProcessing && consentSharing,
+        mealSelections: mealSelections,
+        healthNote: guestInfo.healthNote || physicalCondition || "",
+        specialRequest: guestInfo.specialRequest || ""
+      };
+
+      bookingApi.createBooking(payload)
+        .then((data) => {
+          setIsConfirming(false);
+          if (data && data.invoiceId) {
+            navigate(`/payment?invoiceId=${data.invoiceId}&paymentType=DEPOSIT`);
+          } else {
+            alert("Không nhận được thông tin hóa đơn từ Resort. Vui lòng thử lại.");
+          }
+        })
+        .catch((err) => {
+          setIsConfirming(false);
+          alert(err.message || "Không thể khởi tạo đặt phòng. Vui lòng kiểm tra lại thông tin.");
+        });
+    };
+
+    // Handle VNPay Payment redirect
+    const handleVNPayPayment = () => {
+      setIsProcessing(true);
+      paymentApi.getPaymentUrl(1)
+        .then((data) => {
+          setIsProcessing(false);
+          if (data && data.paymentUrl) {
+            window.location.href = data.paymentUrl;
+          } else {
+            alert("Gặp lỗi khi tạo link thanh toán VNPay. Không tìm thấy URL.");
+          }
+        })
+        .catch((err) => {
+          setIsProcessing(false);
+          alert(err.message || "Gặp lỗi khi tạo link thanh toán VNPay. Vui lòng thử lại.");
+        });
     };
 
     // Verify deposit payment QR code and create booking via API
@@ -519,17 +582,75 @@ export default function BookingPage() {
       <div className="bg-[#fafbfa] min-h-screen pt-28 pb-20 font-sans text-sage-950">
         <div className="max-w-6xl mx-auto px-6 sm:px-8">
 
-          {/* Navigation Breadcrumbs */}
-          <div className="mb-8 flex items-center justify-between">
-            <Link
-              to="/"
-              className="inline-flex items-center text-xs font-semibold tracking-wider text-sage-600 hover:text-primary-800 transition-colors uppercase"
-            >
-              <ArrowLeft className="h-4 w-4 mr-2" /> Quay lại trang chủ
-            </Link>
-            <span className="text-[10px] bg-primary-100/50 border border-primary-200 text-primary-900 px-3 py-1 font-semibold uppercase tracking-wider">
-              Booking Wizard
-            </span>
+  // Copy bank field text helper
+  const handleCopyText = (text, field) => {
+    navigator.clipboard.writeText(text);
+    setCopiedField(field);
+    setTimeout(() => setCopiedField(null), 2000);
+  };
+
+  // Mock QR Code SVG
+  const qrCodeSvg = (
+    <svg className="w-full h-full text-sage-900" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <rect width="100" height="100" rx="4" fill="white" />
+      <rect x="6" y="6" width="22" height="22" stroke="currentColor" strokeWidth="4" fill="none" />
+      <rect x="11" y="11" width="12" height="12" fill="currentColor" />
+      <rect x="72" y="6" width="22" height="22" stroke="currentColor" strokeWidth="4" fill="none" />
+      <rect x="77" y="11" width="12" height="12" fill="currentColor" />
+      <rect x="6" y="72" width="22" height="22" stroke="currentColor" strokeWidth="4" fill="none" />
+      <rect x="11" y="77" width="12" height="12" fill="currentColor" />
+      
+      <rect x="34" y="6" width="8" height="8" fill="currentColor" />
+      <rect x="48" y="6" width="12" height="4" fill="currentColor" />
+      <rect x="34" y="18" width="16" height="4" fill="currentColor" />
+      <rect x="54" y="14" width="8" height="12" fill="currentColor" />
+      
+      <rect x="6" y="34" width="8" height="4" fill="currentColor" />
+      <rect x="20" y="34" width="18" height="4" fill="currentColor" />
+      <rect x="44" y="30" width="12" height="12" fill="currentColor" />
+      <rect x="60" y="34" width="6" height="18" fill="currentColor" />
+      <rect x="72" y="34" width="22" height="4" fill="currentColor" />
+      
+      <rect x="6" y="44" width="12" height="12" fill="currentColor" />
+      <rect x="22" y="44" width="4" height="20" fill="currentColor" />
+      <rect x="30" y="48" width="10" height="4" fill="currentColor" />
+      <rect x="72" y="44" width="10" height="20" fill="currentColor" />
+      <rect x="86" y="44" width="8" height="8" fill="currentColor" />
+      
+      <rect x="6" y="60" width="4" height="8" fill="currentColor" />
+      <rect x="14" y="60" width="14" height="4" fill="currentColor" />
+      <rect x="34" y="60" width="14" height="14" fill="currentColor" />
+      <rect x="52" y="60" width="12" height="4" fill="currentColor" />
+      
+      <rect x="34" y="78" width="18" height="4" fill="currentColor" />
+      <rect x="56" y="70" width="12" height="18" fill="currentColor" />
+      <rect x="72" y="72" width="22" height="4" fill="currentColor" />
+      <rect x="72" y="80" width="10" height="14" fill="currentColor" />
+      <rect x="86" y="80" width="8" height="8" fill="currentColor" />
+      <rect x="6" y="90" width="24" height="4" fill="currentColor" />
+      
+      {/* Center Icon */}
+      <rect x="42" y="42" width="16" height="16" rx="3" fill="white" stroke="currentColor" strokeWidth="2" />
+      <path d="M46 50 C46 47, 54 47, 54 50 C54 53, 46 51, 46 54" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" fill="none" />
+    </svg>
+  );
+
+  return (
+    <div className="bg-[#fafbfa] min-h-screen pt-28 pb-20 font-sans text-sage-950">
+      <div className="max-w-6xl mx-auto px-6 sm:px-8">
+        
+        {/* Navigation Breadcrumbs */}
+        <div className="mb-8 flex items-center justify-between">
+          <Link
+            to="/"
+            className="inline-flex items-center text-xs font-semibold tracking-wider text-sage-600 hover:text-primary-800 transition-colors uppercase"
+          >
+            <ArrowLeft className="h-4 w-4 mr-2" /> Quay lại trang chủ
+          </Link>
+          <span className="text-[10px] bg-primary-100/50 border border-primary-200 text-primary-900 px-3 py-1 font-semibold uppercase tracking-wider">
+            Booking Wizard
+          </span>
+        </div>
           </div>
 
           {/* Page Header Title */}
@@ -1100,6 +1221,7 @@ export default function BookingPage() {
                       </div>
                     </div>
 
+<<<<<<< HEAD
                     {/* Addon Services Selection Row */}
                     <div className="space-y-4 pt-6 border-t border-primary-50">
                       <h3 className="font-serif text-lg font-bold text-sage-900 border-l-2 border-primary-700 pl-3">
@@ -1185,6 +1307,51 @@ export default function BookingPage() {
                         Lựa chọn các bữa ăn dinh dưỡng đi kèm trong gói dịch vụ nghỉ dưỡng. Món trong gói miễn phí (1 phần/ngày).
                       </p>
                     </div>
+=======
+                  {/* Navigation actions */}
+                  <div className="pt-6 border-t border-primary-50 flex justify-between gap-4">
+                    <button
+                      type="button"
+                      disabled={isConfirming}
+                      onClick={handlePrevStep}
+                      className="px-6 py-3.5 border border-sage-800 text-sage-800 text-resort-button tracking-widest uppercase rounded-none hover:bg-sage-50 transition-all flex items-center disabled:opacity-50"
+                    >
+                      <ArrowLeft className="h-4 w-4 mr-1.5" /> Quay lại
+                    </button>
+                    
+                    <button
+                      type="button"
+                      disabled={isConfirming}
+                      onClick={handleConfirmBooking}
+                      className="px-8 py-3.5 bg-primary-800 hover:bg-primary-900 text-white text-resort-button tracking-widest uppercase rounded-none transition-all duration-300 flex items-center cursor-pointer disabled:opacity-70"
+                    >
+                      {isConfirming ? (
+                        <>
+                          <Loader2 className="animate-spin mr-2 h-4 w-4" /> Đang tạo đơn đặt...
+                        </>
+                      ) : (
+                        <>
+                          Xác nhận & Thanh toán cọc <ChevronRight className="h-4 w-4 ml-1.5" />
+                        </>
+                      )}
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>{/* Right 4 Columns: Dynamic Booking Bill Summary Stick Widget */}
+            <div className="lg:col-span-4 space-y-6">
+              <div className={`bg-white border border-primary-100 p-6 shadow-xs text-left sticky top-28 ${radius.card}`}>
+                <h3 className="font-serif text-lg font-bold text-sage-950 border-b border-primary-100 pb-3 mb-4">
+                  Chi Tiết Thanh Toán
+                </h3>
+                
+                {/* Villa total display */}
+                <div className="space-y-3.5 text-xs sm:text-sm">
+                  <div className="flex justify-between font-medium">
+                    <span className="text-sage-800">Biệt thự ({nightsCount} đêm):</span>
+                    <span className="text-sage-950 font-mono">{formatCurrency(villaTotal)}</span>
+                  </div>
+>>>>>>> origin/feature/module5
 
                     {/* Date Selection Bar */}
                     <div className="flex items-center space-x-3 overflow-x-auto pb-4 mb-4 border-b border-primary-100/50">

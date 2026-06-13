@@ -43,6 +43,8 @@ public class SecurityConfig {
                 .requestMatchers("/", "/index.html", "/static/**", "/css/**", "/js/**", "/favicon.ico").permitAll()
                 // Auth endpoints – Public (UC01)
                 .requestMatchers("/auth/**").permitAll()
+                // Module 5 (Payment, Feedback, Revenue, Bookings) public endpoints
+                .requestMatchers("/invoices/**", "/feedback/**", "/revenue/**", "/payments/**", "/bookings/**").permitAll()
                 // Public read-only Master Data endpoints (Guest can browse)
                 .requestMatchers(HttpMethod.GET, "/spa-services", "/retreat-packages", "/room-types").permitAll()
                 // Chef and Kitchen Hub endpoints

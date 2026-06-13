@@ -12,72 +12,30 @@ import java.util.Optional;
 
 @Repository
 public interface InvoiceRepository extends JpaRepository<Invoice, Integer> {
-    List<Invoice> findByUser_UserId(Integer userId);
-    List<Invoice> findByRoomBooking_BookingId(Integer bookingId);
-    Optional<Invoice> findFirstByRoomBooking_BookingId(Integer bookingId);
-
-    // ─── Aggregation queries for recalculate() ──────────────────────────────
-
-    @Query(value = """
-            SELECT COALESCE(
-                CASE
-                    WHEN b.package_id IS NOT NULL THEN p.base_price
-                    ELSE room_charge.room_subtotal
-                END,
-                0
-            )
-            FROM dbo.room_booking b
-            LEFT JOIN dbo.retreat_packages p ON p.package_id = b.package_id
-            OUTER APPLY (
-                SELECT SUM(d.price_at_booking) * DATEDIFF(day, b.check_in_date, b.check_out_date) AS room_subtotal
-                FROM dbo.room_booking_detail d
-                WHERE d.booking_id = b.booking_id
-            ) room_charge
-            WHERE b.booking_id = :bookingId
-            """, nativeQuery = true)
-    BigDecimal sumRoomSubtotal(@Param("bookingId") Integer bookingId);
-
-    @Query(value = """
-            SELECT COALESCE(SUM(price_at_booking), 0)
-            FROM dbo.spa_booking
-            WHERE room_booking_id = :bookingId
-              AND is_package_included = 0
-              AND status IN ('CONFIRMED', 'COMPLETED')
-            """, nativeQuery = true)
-    BigDecimal sumSpaSubtotal(@Param("bookingId") Integer bookingId);
-
-    @Query(value = """
-            SELECT COALESCE(SUM(d.quantity * d.price_at_order), 0)
-            FROM dbo.food_order_detail d
-            INNER JOIN dbo.food_order o ON o.order_id = d.order_id
-            WHERE o.room_booking_id = :bookingId
-              AND d.is_package_included = 0
-              AND o.status IN ('READY', 'DELIVERED')
-            """, nativeQuery = true)
-    BigDecimal sumFoodSubtotal(@Param("bookingId") Integer bookingId);
+    List<Invoice> findByBooking_User_UserId(Integer userId);
+    List<Invoice> findByBooking_BookingId(Integer bookingId);
+    Optional<Invoice> findFirstByBooking_BookingId(Integer bookingId);
 
     // ─── Checkout lock guard - BR-15: block checkout if pending orders exist ──
 
     /**
      * Returns count of spa_bookings that are NOT completed/cancelled/noshow for this booking.
-     * If count > 0, receptionist cannot proceed with checkout.
      */
     @Query(value = """
             SELECT COUNT(*)
             FROM dbo.spa_booking
-            WHERE room_booking_id = :bookingId
+            WHERE booking_id = :bookingId
               AND status IN ('PENDING', 'CONFIRMED')
             """, nativeQuery = true)
     Long countPendingSpaSessions(@Param("bookingId") Integer bookingId);
 
     /**
      * Returns count of food_orders that are NOT in terminal states for this booking.
-     * If count > 0, receptionist cannot proceed with checkout.
      */
     @Query(value = """
             SELECT COUNT(*)
             FROM dbo.food_order
-            WHERE room_booking_id = :bookingId
+            WHERE booking_id = :bookingId
               AND status IN ('PENDING', 'PREPARING')
             """, nativeQuery = true)
     Long countPendingFoodOrders(@Param("bookingId") Integer bookingId);
@@ -88,38 +46,46 @@ public interface InvoiceRepository extends JpaRepository<Invoice, Integer> {
      * Sum of room subtotals from PAID invoices in a given year (optionally filtered by month).
      */
     @Query(value = """
-            SELECT COALESCE(SUM(i.room_subtotal), 0)
-            FROM dbo.invoice i
+            SELECT COALESCE(SUM(ii.total_price), 0)
+            FROM dbo.invoice_item ii
+            INNER JOIN dbo.invoice i ON ii.invoice_id = i.id
             WHERE i.status = 'PAID'
-              AND YEAR(i.payment_time) = :year
-              AND (:month IS NULL OR MONTH(i.payment_time) = :month)
+              AND ii.item_type = 'ROOM'
+              AND YEAR(i.updated_at) = :year
+              AND (:month IS NULL OR MONTH(i.updated_at) = :month)
             """, nativeQuery = true)
     BigDecimal sumRoomRevenueByPeriod(@Param("year") Integer year, @Param("month") Integer month);
 
     @Query(value = """
-            SELECT COALESCE(SUM(i.spa_subtotal), 0)
-            FROM dbo.invoice i
+            SELECT COALESCE(SUM(ii.total_price), 0)
+            FROM dbo.invoice_item ii
+            INNER JOIN dbo.invoice i ON ii.invoice_id = i.id
             WHERE i.status = 'PAID'
-              AND YEAR(i.payment_time) = :year
-              AND (:month IS NULL OR MONTH(i.payment_time) = :month)
+              AND ii.item_type = 'SPA'
+              AND YEAR(i.updated_at) = :year
+              AND (:month IS NULL OR MONTH(i.updated_at) = :month)
             """, nativeQuery = true)
     BigDecimal sumSpaRevenueByPeriod(@Param("year") Integer year, @Param("month") Integer month);
 
     @Query(value = """
-            SELECT COALESCE(SUM(i.food_subtotal), 0)
-            FROM dbo.invoice i
+            SELECT COALESCE(SUM(ii.total_price), 0)
+            FROM dbo.invoice_item ii
+            INNER JOIN dbo.invoice i ON ii.invoice_id = i.id
             WHERE i.status = 'PAID'
-              AND YEAR(i.payment_time) = :year
-              AND (:month IS NULL OR MONTH(i.payment_time) = :month)
+              AND ii.item_type = 'FOOD_BEVERAGE'
+              AND YEAR(i.updated_at) = :year
+              AND (:month IS NULL OR MONTH(i.updated_at) = :month)
             """, nativeQuery = true)
     BigDecimal sumFoodRevenueByPeriod(@Param("year") Integer year, @Param("month") Integer month);
 
     @Query(value = """
-            SELECT COALESCE(SUM(i.tax_and_fees), 0)
-            FROM dbo.invoice i
+            SELECT COALESCE(SUM(ii.total_price), 0)
+            FROM dbo.invoice_item ii
+            INNER JOIN dbo.invoice i ON ii.invoice_id = i.id
             WHERE i.status = 'PAID'
-              AND YEAR(i.payment_time) = :year
-              AND (:month IS NULL OR MONTH(i.payment_time) = :month)
+              AND ii.item_type IN ('VAT', 'SERVICE_FEE')
+              AND YEAR(i.updated_at) = :year
+              AND (:month IS NULL OR MONTH(i.updated_at) = :month)
             """, nativeQuery = true)
     BigDecimal sumTaxRevenueByPeriod(@Param("year") Integer year, @Param("month") Integer month);
 
@@ -128,36 +94,36 @@ public interface InvoiceRepository extends JpaRepository<Invoice, Integer> {
             SELECT COUNT(*)
             FROM dbo.invoice i
             WHERE i.status = 'PAID'
-              AND YEAR(i.payment_time) = :year
-              AND (:month IS NULL OR MONTH(i.payment_time) = :month)
+              AND YEAR(i.updated_at) = :year
+              AND (:month IS NULL OR MONTH(i.updated_at) = :month)
             """, nativeQuery = true)
     Long countPaidInvoicesByPeriod(@Param("year") Integer year, @Param("month") Integer month);
 
-    /** Count CHECKED_OUT bookings in period */
+    /** Count CHECKED_OUT/COMPLETED bookings in period */
     @Query(value = """
             SELECT COUNT(*)
-            FROM dbo.room_booking rb
-            WHERE rb.status = 'CHECKED_OUT'
-              AND YEAR(rb.check_out_date) = :year
-              AND (:month IS NULL OR MONTH(rb.check_out_date) = :month)
+            FROM dbo.booking b
+            WHERE b.status IN ('COMPLETED', 'CHECKED_OUT')
+              AND YEAR(b.check_out_date) = :year
+              AND (:month IS NULL OR MONTH(b.check_out_date) = :month)
             """, nativeQuery = true)
     Long countCheckedOutBookingsByPeriod(@Param("year") Integer year, @Param("month") Integer month);
 
     /**
      * Monthly breakdown of revenue for chart rendering.
-     * Returns [month_num, room_revenue, spa_revenue, food_revenue] for each month in a year.
      */
     @Query(value = """
             SELECT
-                MONTH(i.payment_time)   AS month_num,
-                SUM(i.room_subtotal)    AS room_rev,
-                SUM(i.spa_subtotal)     AS spa_rev,
-                SUM(i.food_subtotal)    AS food_rev
-            FROM dbo.invoice i
+                MONTH(i.updated_at) AS month_num,
+                SUM(CASE WHEN ii.item_type = 'ROOM' THEN ii.total_price ELSE 0 END) AS room_rev,
+                SUM(CASE WHEN ii.item_type = 'SPA' THEN ii.total_price ELSE 0 END) AS spa_rev,
+                SUM(CASE WHEN ii.item_type = 'FOOD_BEVERAGE' THEN ii.total_price ELSE 0 END) AS food_rev
+            FROM dbo.invoice_item ii
+            INNER JOIN dbo.invoice i ON ii.invoice_id = i.id
             WHERE i.status = 'PAID'
-              AND YEAR(i.payment_time) = :year
-            GROUP BY MONTH(i.payment_time)
-            ORDER BY MONTH(i.payment_time)
+              AND YEAR(i.updated_at) = :year
+            GROUP BY MONTH(i.updated_at)
+            ORDER BY MONTH(i.updated_at)
             """, nativeQuery = true)
     List<Object[]> findMonthlyRevenueBreakdown(@Param("year") Integer year);
 
@@ -165,27 +131,25 @@ public interface InvoiceRepository extends JpaRepository<Invoice, Integer> {
 
     /**
      * Therapist session summary for utilization report.
-     * Returns [therapist_id, full_name, session_count, total_minutes_worked].
      */
     @Query(value = """
             SELECT
-                u.user_id,
-                u.full_name,
-                COUNT(sb.spa_booking_id)            AS session_count,
+                c.id AS user_id,
+                c.full_name,
+                COUNT(sb.spa_booking_id) AS session_count,
                 SUM(DATEDIFF(minute, sb.start_datetime, sb.end_datetime)) AS total_minutes
             FROM dbo.spa_booking sb
-            INNER JOIN dbo.users u ON u.user_id = sb.therapist_id
+            INNER JOIN dbo.customer c ON c.id = sb.therapist_id
             WHERE sb.status = 'COMPLETED'
               AND YEAR(sb.end_datetime) = :year
               AND (:month IS NULL OR MONTH(sb.end_datetime) = :month)
-            GROUP BY u.user_id, u.full_name
+            GROUP BY c.id, c.full_name
             ORDER BY total_minutes DESC
             """, nativeQuery = true)
     List<Object[]> findTherapistSessionSummary(@Param("year") Integer year, @Param("month") Integer month);
 
     /**
      * Scheduled working minutes per therapist from work_schedule.
-     * Returns [staff_id, scheduled_minutes].
      */
     @Query(value = """
             SELECT

@@ -1,405 +1,271 @@
 package fu.se.smms.service.impl;
 
-import fu.se.smms.config.VNPayProperties;
 import fu.se.smms.dto.InvoiceDTO;
-import fu.se.smms.dto.VNPayPaymentDTO;
-import fu.se.smms.entity.Invoice;
-import fu.se.smms.entity.RoomBooking;
-import fu.se.smms.entity.User;
+import fu.se.smms.entity.*;
 import fu.se.smms.exception.BusinessException;
-import fu.se.smms.repository.InvoiceRepository;
-import fu.se.smms.repository.PaymentTransactionLogRepository;
-import fu.se.smms.repository.RoomBookingRepository;
-import fu.se.smms.repository.RoomRepository;
+import fu.se.smms.repository.*;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpStatus;
 
-import javax.crypto.Mac;
-import javax.crypto.spec.SecretKeySpec;
 import java.math.BigDecimal;
-import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
-import java.util.LinkedHashMap;
+import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
-import java.util.TreeMap;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
-/**
- * Unit tests for InvoiceServiceImpl - Module 5 (UC21-UC22).
- * Tests: invoice creation, VNPay URL generation, VNPay callback processing,
- *        checkout lock validation, performCheckout (BR-14), and audit trail (BR-26).
- */
 class InvoiceServiceImplTest {
+
     private InvoiceRepository invoiceRepository;
-    private RoomBookingRepository roomBookingRepository;
+    private BookingRepository bookingRepository;
     private RoomRepository roomRepository;
-    private PaymentTransactionLogRepository transactionLogRepository;
+    private PaymentRepository paymentRepository;
+    private InvoiceItemRepository invoiceItemRepository;
     private InvoiceServiceImpl service;
-    private VNPayProperties vnPayProperties;
 
     @BeforeEach
     void setUp() {
         invoiceRepository = mock(InvoiceRepository.class);
-        roomBookingRepository = mock(RoomBookingRepository.class);
+        bookingRepository = mock(BookingRepository.class);
         roomRepository = mock(RoomRepository.class);
-        transactionLogRepository = mock(PaymentTransactionLogRepository.class);
-
-        vnPayProperties = new VNPayProperties();
-        vnPayProperties.setPayUrl("https://sandbox.vnpayment.vn/paymentv2/vpcpay.html");
-        vnPayProperties.setReturnUrl("http://localhost:8080/api/invoices/vnpay-callback");
-        vnPayProperties.setTmnCode("TEST");
-        vnPayProperties.setHashSecret("test-secret");
+        paymentRepository = mock(PaymentRepository.class);
+        invoiceItemRepository = mock(InvoiceItemRepository.class);
 
         service = new InvoiceServiceImpl(
-                invoiceRepository, roomBookingRepository,
-                roomRepository, transactionLogRepository,
-                vnPayProperties
+                invoiceRepository,
+                bookingRepository,
+                roomRepository,
+                paymentRepository,
+                invoiceItemRepository
         );
     }
 
-    // ─── UC21: Consolidated Invoice Creation ─────────────────────────────────
+    // ─── Retrieve Invoice Tests ──────────────────────────────────────────────
 
     @Test
-    @DisplayName("UC21-TC01: createInvoice aggregates room, spa, food and applies 10% tax correctly")
-    void createInvoiceAggregatesRoomSpaFoodAndTax() {
-        User user = new User();
-        user.setUserId(5);
-        RoomBooking booking = new RoomBooking();
-        booking.setBookingId(1);
-        booking.setUser(user);
-        booking.setTotalDeposit(new BigDecimal("3750000.00"));
+    @DisplayName("Retrieve Invoice by ID - Success")
+    void getInvoiceById_success() {
+        Invoice invoice = buildTestInvoice(1, "OPEN", "UNPAID");
+        when(invoiceRepository.findById(1)).thenReturn(Optional.of(invoice));
+        when(invoiceItemRepository.findByInvoice_InvoiceId(1)).thenReturn(new ArrayList<>());
 
-        when(invoiceRepository.findFirstByRoomBooking_BookingId(1)).thenReturn(Optional.empty());
-        when(roomBookingRepository.findById(1)).thenReturn(Optional.of(booking));
-        when(invoiceRepository.sumRoomSubtotal(1)).thenReturn(new BigDecimal("12500000.00"));
-        when(invoiceRepository.sumSpaSubtotal(1)).thenReturn(new BigDecimal("0.00"));
-        when(invoiceRepository.sumFoodSubtotal(1)).thenReturn(new BigDecimal("320000.00"));
-        when(invoiceRepository.save(any(Invoice.class))).thenAnswer(invocation -> {
-            Invoice invoice = invocation.getArgument(0);
-            invoice.setInvoiceId(1);
-            return invoice;
-        });
+        InvoiceDTO dto = service.getInvoiceById(1);
 
-        InvoiceDTO dto = service.createInvoice(1);
-
+        assertNotNull(dto);
         assertEquals(1, dto.getInvoiceId());
-        assertEquals(5, dto.getUserId());
-        assertEquals(1, dto.getBookingId());
-        assertEquals(new BigDecimal("12500000.00"), dto.getRoomSubtotal());
-        assertEquals(new BigDecimal("0.00"), dto.getSpaSubtotal());
-        assertEquals(new BigDecimal("320000.00"), dto.getFoodSubtotal());
-        assertEquals(new BigDecimal("1282000.00"), dto.getTaxAndFees()); // (12500000 + 320000) * 10%
-        assertEquals(new BigDecimal("14102000.00"), dto.getFinalAmount());
-        assertEquals(new BigDecimal("3750000.00"), dto.getDepositAmount());
-        assertEquals(new BigDecimal("10352000.00"), dto.getAmountDue());
-        assertEquals("UNPAID", dto.getStatus());
+        assertEquals("OPEN", dto.getStatus());
+        assertEquals("UNPAID", dto.getDepositStatus());
     }
 
     @Test
-    @DisplayName("UC21-TC02: Deposit cannot exceed final amount - throws conflict")
-    void createInvoice_depositExceedsFinal_throwsConflict() {
-        User user = new User();
-        user.setUserId(5);
-        RoomBooking booking = new RoomBooking();
-        booking.setBookingId(1);
-        booking.setUser(user);
-        booking.setTotalDeposit(new BigDecimal("99999999.00")); // Way too high deposit
+    @DisplayName("Retrieve Invoice by ID - Not Found")
+    void getInvoiceById_notFound_throwsException() {
+        when(invoiceRepository.findById(99)).thenReturn(Optional.empty());
 
-        when(invoiceRepository.findFirstByRoomBooking_BookingId(1)).thenReturn(Optional.empty());
-        when(roomBookingRepository.findById(1)).thenReturn(Optional.of(booking));
-        when(invoiceRepository.sumRoomSubtotal(1)).thenReturn(new BigDecimal("1000000.00"));
-        when(invoiceRepository.sumSpaSubtotal(1)).thenReturn(BigDecimal.ZERO);
-        when(invoiceRepository.sumFoodSubtotal(1)).thenReturn(BigDecimal.ZERO);
-
-        assertThrows(BusinessException.class, () -> service.createInvoice(1));
+        BusinessException ex = assertThrows(BusinessException.class, () -> service.getInvoiceById(99));
+        assertEquals("INV-404", ex.getCode());
+        assertEquals(HttpStatus.NOT_FOUND, ex.getStatus());
     }
 
-    // ─── UC22: VNPay Payment URL ──────────────────────────────────────────────
+    // ─── Cash Payment Tests ──────────────────────────────────────────────────
 
     @Test
-    @DisplayName("UC22-TC01: createPaymentUrl generates valid VNPay signed URL")
-    void createPaymentUrlSignsVNPayRequest() {
-        Invoice invoice = unpaidInvoice();
+    @DisplayName("Mark Cash Payment for DEPOSIT - Success")
+    void markCashPayment_deposit_success() {
+        Invoice invoice = buildTestInvoice(1, "OPEN", "UNPAID");
+        invoice.setTotalAmount(new BigDecimal("10000000.00"));
+        invoice.setRemainingAmount(new BigDecimal("10000000.00"));
+
         when(invoiceRepository.findById(1)).thenReturn(Optional.of(invoice));
-
-        VNPayPaymentDTO dto = service.createPaymentUrl(1);
-
-        assertEquals("1", dto.getOrderId());
-        assertEquals(10352000L, dto.getAmount());
-        assertTrue(dto.getPaymentUrl().startsWith(vnPayProperties.getPayUrl()));
-        assertTrue(dto.getPaymentUrl().contains("vnp_Amount=1035200000"));
-        assertTrue(dto.getPaymentUrl().contains("vnp_TxnRef=1"));
-        assertTrue(dto.getPaymentUrl().contains("vnp_SecureHash="));
-    }
-
-    @Test
-    @DisplayName("UC22-TC02: Cannot create payment URL for already PAID invoice")
-    void createPaymentUrl_alreadyPaid_throwsConflict() {
-        Invoice invoice = unpaidInvoice();
-        invoice.setStatus("PAID");
-        when(invoiceRepository.findById(1)).thenReturn(Optional.of(invoice));
-
-        BusinessException ex = assertThrows(BusinessException.class,
-                () -> service.createPaymentUrl(1));
-        assertEquals("INV-409", ex.getCode());
-    }
-
-    @Test
-    @DisplayName("UC22-TC03: Cannot create payment URL for CANCELLED invoice")
-    void createPaymentUrl_cancelled_throwsConflict() {
-        Invoice invoice = unpaidInvoice();
-        invoice.setStatus("CANCELLED");
-        when(invoiceRepository.findById(1)).thenReturn(Optional.of(invoice));
-
-        BusinessException ex = assertThrows(BusinessException.class,
-                () -> service.createPaymentUrl(1));
-        assertEquals("INV-409", ex.getCode());
-    }
-
-    // ─── UC22: VNPay Callback ─────────────────────────────────────────────────
-
-    @Test
-    @DisplayName("UC22-TC04: Valid VNPay callback marks invoice PAID and logs audit trail")
-    void validVNPayCallbackMarksInvoicePaidAndLogsAuditTrail() {
-        Invoice invoice = unpaidInvoice();
-        when(invoiceRepository.findById(1)).thenReturn(Optional.of(invoice));
-        when(invoiceRepository.save(any(Invoice.class))).thenAnswer(invocation -> invocation.getArgument(0));
-
-        Map<String, String> params = new LinkedHashMap<>();
-        params.put("vnp_Amount", "1035200000");
-        params.put("vnp_ResponseCode", "00");
-        params.put("vnp_TransactionNo", "VNP123456");
-        params.put("vnp_TransactionStatus", "00");
-        params.put("vnp_TxnRef", "1");
-        params.put("vnp_SecureHash", sign(params, vnPayProperties.getHashSecret()));
-
-        InvoiceDTO dto = service.processVNPayCallback(params);
-
-        assertEquals("PAID", dto.getStatus());
-        assertEquals("VNP123456", dto.getVnpayTranId());
-        assertNotNull(dto.getPaymentTime());
-
-        // BR-26: Verify audit trail was written
-        verify(transactionLogRepository, atLeastOnce()).save(any());
-    }
-
-    @Test
-    @DisplayName("UC22-TC05: Invalid VNPay hash is rejected with 403")
-    void invalidVNPayCallbackHashIsRejected() {
-        Map<String, String> params = new LinkedHashMap<>();
-        params.put("vnp_ResponseCode", "00");
-        params.put("vnp_TransactionNo", "VNP123456");
-        params.put("vnp_TransactionStatus", "00");
-        params.put("vnp_TxnRef", "1");
-        params.put("vnp_SecureHash", "invalid-hash");
-
-        BusinessException ex = assertThrows(BusinessException.class,
-                () -> service.processVNPayCallback(params));
-
-        assertEquals("INV-403", ex.getCode());
-        verify(invoiceRepository, never()).save(any());
-    }
-
-    @Test
-    @DisplayName("UC22-TC06: Duplicate VNPay callback (idempotent) does not re-process PAID invoice")
-    void duplicateVNPayCallback_alreadyPaid_returnsExistingState() {
-        Invoice invoice = unpaidInvoice();
-        invoice.setStatus("PAID");
-        invoice.setVnpayTranId("VNP123456");
-        when(invoiceRepository.findById(1)).thenReturn(Optional.of(invoice));
-        when(invoiceRepository.save(any(Invoice.class))).thenAnswer(inv -> inv.getArgument(0));
-
-        Map<String, String> params = new LinkedHashMap<>();
-        params.put("vnp_Amount", "1035200000");
-        params.put("vnp_ResponseCode", "00");
-        params.put("vnp_TransactionNo", "VNP123456");
-        params.put("vnp_TransactionStatus", "00");
-        params.put("vnp_TxnRef", "1");
-        params.put("vnp_SecureHash", sign(params, vnPayProperties.getHashSecret()));
-
-        // IPN should handle idempotent: invoice already PAID → return "02 Already confirmed"
-        Map<String, String> response = service.processVNPayIpn(params);
-        assertEquals("02", response.get("RspCode"));
-    }
-
-    // ─── UC22: Cash Payment ───────────────────────────────────────────────────
-
-    @Test
-    @DisplayName("UC22-TC07: Cash payment marks invoice PAID without VNPay transaction")
-    void cashPaymentMarksInvoicePaidWithoutVNPayTransaction() {
-        Invoice invoice = unpaidInvoice();
-        when(invoiceRepository.findById(1)).thenReturn(Optional.of(invoice));
-        when(invoiceRepository.save(any(Invoice.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(invoiceItemRepository.findByInvoice_InvoiceId(1)).thenReturn(new ArrayList<>());
+        when(paymentRepository.findByInvoice_InvoiceIdOrderByCreatedAtAsc(1)).thenReturn(new ArrayList<>());
 
         InvoiceDTO dto = service.markCashPayment(1);
 
-        assertEquals("PAID", dto.getStatus());
-        assertNull(dto.getVnpayTranId());
-        assertNotNull(dto.getPaymentTime());
-        // BR-26: Audit trail should be written
-        verify(transactionLogRepository, atLeastOnce()).save(any());
+        assertNotNull(dto);
+        assertEquals("DEPOSIT_PAID", dto.getStatus());
+        assertEquals("PAID", dto.getDepositStatus());
+        assertEquals("CONFIRMED", invoice.getBooking().getStatus());
+        verify(paymentRepository).save(any(Payment.class));
+        verify(bookingRepository).save(any(Booking.class));
     }
 
     @Test
-    @DisplayName("UC22-TC08: Cannot mark already PAID invoice as cash paid again")
-    void markCashPayment_alreadyPaid_throwsConflict() {
-        Invoice invoice = unpaidInvoice();
-        invoice.setStatus("PAID");
+    @DisplayName("Mark Cash Payment for FINAL - Success")
+    void markCashPayment_final_success() {
+        Invoice invoice = buildTestInvoice(1, "DEPOSIT_PAID", "PAID");
+        invoice.setTotalAmount(new BigDecimal("10000000.00"));
+        invoice.setPaidAmount(new BigDecimal("3000000.00"));
+        invoice.setRemainingAmount(new BigDecimal("7000000.00"));
+
         when(invoiceRepository.findById(1)).thenReturn(Optional.of(invoice));
 
-        assertThrows(BusinessException.class, () -> service.markCashPayment(1));
+        Payment paidDeposit = new Payment();
+        paidDeposit.setAmount(new BigDecimal("3000000.00"));
+        paidDeposit.setStatus("PAID");
+        paidDeposit.setPaymentType("DEPOSIT");
+
+        when(invoiceItemRepository.findByInvoice_InvoiceId(1)).thenReturn(new ArrayList<>());
+        // Mock that payments list now includes the new cash payment which makes paid amount = total
+        when(paymentRepository.findByInvoice_InvoiceIdOrderByCreatedAtAsc(1)).thenAnswer(inv -> {
+            Payment cashFinal = new Payment();
+            cashFinal.setAmount(new BigDecimal("7000000.00"));
+            cashFinal.setStatus("PAID");
+            cashFinal.setPaymentType("FINAL");
+            return List.of(paidDeposit, cashFinal);
+        });
+
+        InvoiceDTO dto = service.markCashPayment(1);
+
+        assertNotNull(dto);
+        assertEquals("PAID", dto.getStatus());
+        assertEquals("COMPLETED", invoice.getBooking().getStatus());
+        verify(roomRepository).markRoomsAsDirtyAfterCheckout(invoice.getBooking().getBookingId());
+        verify(paymentRepository).save(any(Payment.class));
+        verify(bookingRepository).save(any(Booking.class));
     }
 
-    // ─── Module 5: Checkout Lock (Consolidated Billing Constraint) ───────────
-
     @Test
-    @DisplayName("Module5-TC01: validateCheckoutLock passes when no pending orders")
-    void validateCheckoutLock_noPendingOrders_noException() {
-        when(invoiceRepository.countPendingSpaSessions(1)).thenReturn(0L);
-        when(invoiceRepository.countPendingFoodOrders(1)).thenReturn(0L);
+    @DisplayName("Mark Cash Payment - Invoice already PAID throws conflict")
+    void markCashPayment_alreadyPaid_throwsConflict() {
+        Invoice invoice = buildTestInvoice(1, "PAID", "PAID");
+        when(invoiceRepository.findById(1)).thenReturn(Optional.of(invoice));
 
-        assertDoesNotThrow(() -> service.validateCheckoutLock(1));
+        BusinessException ex = assertThrows(BusinessException.class, () -> service.markCashPayment(1));
+        assertEquals("INV-409", ex.getCode());
     }
 
+    // ─── Add Invoice Item Tests ──────────────────────────────────────────────
+
     @Test
-    @DisplayName("Module5-TC02: validateCheckoutLock blocks if pending spa sessions exist")
+    @DisplayName("Add Invoice Item - Success")
+    void addInvoiceItem_success() {
+        Invoice invoice = buildTestInvoice(1, "OPEN", "UNPAID");
+        invoice.setTotalAmount(BigDecimal.ZERO);
+        invoice.setRemainingAmount(BigDecimal.ZERO);
+
+        when(invoiceRepository.findById(1)).thenReturn(Optional.of(invoice));
+        
+        InvoiceItem item = new InvoiceItem();
+        item.setItemType("SPA");
+        item.setUnitPrice(new BigDecimal("500000.00"));
+        item.setQuantity(2);
+        item.setTotalPrice(new BigDecimal("1000000.00"));
+
+        when(invoiceItemRepository.findByInvoice_InvoiceId(1)).thenReturn(List.of(item));
+        when(paymentRepository.findByInvoice_InvoiceIdOrderByCreatedAtAsc(1)).thenReturn(new ArrayList<>());
+
+        InvoiceDTO dto = service.addInvoiceItem(1, "SPA", "Massage", 2, new BigDecimal("500000.00"));
+
+        assertNotNull(dto);
+        assertEquals(new BigDecimal("1000000.00"), dto.getTotalAmount());
+        assertEquals(new BigDecimal("1000000.00"), dto.getRemainingAmount());
+        verify(invoiceItemRepository).save(any(InvoiceItem.class));
+    }
+
+    // ─── Checkout Validation and Checkout Lock Tests ─────────────────────────
+
+    @Test
+    @DisplayName("Validate Checkout Lock - Blocks if pending spa sessions exist")
     void validateCheckoutLock_pendingSpa_throwsConflict() {
         when(invoiceRepository.countPendingSpaSessions(1)).thenReturn(1L);
-        when(invoiceRepository.countPendingFoodOrders(1)).thenReturn(0L);
 
-        BusinessException ex = assertThrows(BusinessException.class,
-                () -> service.validateCheckoutLock(1));
+        BusinessException ex = assertThrows(BusinessException.class, () -> service.validateCheckoutLock(1));
         assertEquals("INV-409", ex.getCode());
         assertTrue(ex.getMessage().contains("Spa"));
     }
 
     @Test
-    @DisplayName("Module5-TC03: validateCheckoutLock blocks if pending food orders exist")
+    @DisplayName("Validate Checkout Lock - Blocks if pending F&B orders exist")
     void validateCheckoutLock_pendingFood_throwsConflict() {
         when(invoiceRepository.countPendingSpaSessions(1)).thenReturn(0L);
         when(invoiceRepository.countPendingFoodOrders(1)).thenReturn(2L);
 
-        BusinessException ex = assertThrows(BusinessException.class,
-                () -> service.validateCheckoutLock(1));
+        BusinessException ex = assertThrows(BusinessException.class, () -> service.validateCheckoutLock(1));
         assertEquals("INV-409", ex.getCode());
         assertTrue(ex.getMessage().contains("F&B"));
     }
 
-    // ─── Module 5: performCheckout (BR-14) ───────────────────────────────────
-
     @Test
-    @DisplayName("Module5-TC04: performCheckout sets booking CHECKED_OUT and rooms DIRTY (BR-14)")
-    void performCheckout_paidInvoice_updatesBookingAndRooms() {
-        Invoice invoice = unpaidInvoice();
-        invoice.setStatus("PAID");
-        RoomBooking booking = invoice.getRoomBooking();
+    @DisplayName("Perform Checkout - Remaining amount = 0 marks as PAID and COMPLETED")
+    void checkout_noRemainingAmount_marksPaid() {
+        Invoice invoice = buildTestInvoice(1, "DEPOSIT_PAID", "PAID");
+        invoice.setTotalAmount(new BigDecimal("3000000.00"));
+        invoice.setPaidAmount(new BigDecimal("3000000.00"));
+        invoice.setRemainingAmount(BigDecimal.ZERO);
 
         when(invoiceRepository.findById(1)).thenReturn(Optional.of(invoice));
-        when(invoiceRepository.countPendingSpaSessions(1)).thenReturn(0L);
-        when(invoiceRepository.countPendingFoodOrders(1)).thenReturn(0L);
-        when(roomBookingRepository.save(any(RoomBooking.class))).thenReturn(booking);
-        when(roomRepository.markRoomsAsDirtyAfterCheckout(1)).thenReturn(1);
+        when(invoiceRepository.countPendingSpaSessions(any())).thenReturn(0L);
+        when(invoiceRepository.countPendingFoodOrders(any())).thenReturn(0L);
+        when(invoiceItemRepository.findByInvoice_InvoiceId(1)).thenReturn(new ArrayList<>());
+        
+        Payment payment = new Payment();
+        payment.setAmount(new BigDecimal("3000000.00"));
+        payment.setStatus("PAID");
+        when(paymentRepository.findByInvoice_InvoiceIdOrderByCreatedAtAsc(1)).thenReturn(List.of(payment));
 
-        InvoiceDTO result = service.performCheckout(1);
+        InvoiceDTO dto = service.checkout(1);
 
-        assertNotNull(result);
-        // Verify booking was updated to CHECKED_OUT
-        verify(roomBookingRepository).save(argThat(b -> "CHECKED_OUT".equals(b.getStatus())));
-        // Verify rooms were marked DIRTY (BR-14)
-        verify(roomRepository).markRoomsAsDirtyAfterCheckout(1);
+        assertNotNull(dto);
+        assertEquals("PAID", dto.getStatus());
+        assertEquals("COMPLETED", invoice.getBooking().getStatus());
+        verify(roomRepository).markRoomsAsDirtyAfterCheckout(invoice.getBooking().getBookingId());
     }
 
     @Test
-    @DisplayName("Module5-TC05: performCheckout fails if invoice is not PAID")
-    void performCheckout_unpaidInvoice_throwsConflict() {
-        Invoice invoice = unpaidInvoice(); // Status = UNPAID
-        when(invoiceRepository.findById(1)).thenReturn(Optional.of(invoice));
-
-        BusinessException ex = assertThrows(BusinessException.class,
-                () -> service.performCheckout(1));
-        assertEquals("INV-409", ex.getCode());
-        assertTrue(ex.getMessage().contains("PAID"));
-    }
-
-    @Test
-    @DisplayName("Module5-TC06: performCheckout fails if there are still pending spa sessions")
-    void performCheckout_paidButPendingSpa_throwsConflict() {
-        Invoice invoice = unpaidInvoice();
-        invoice.setStatus("PAID");
+    @DisplayName("Perform Checkout - With remaining balance creates PENDING final payment")
+    void checkout_withRemainingBalance_createsPendingPayment() {
+        Invoice invoice = buildTestInvoice(1, "DEPOSIT_PAID", "PAID");
+        invoice.setTotalAmount(new BigDecimal("5000000.00"));
+        invoice.setPaidAmount(new BigDecimal("1500000.00"));
+        invoice.setRemainingAmount(new BigDecimal("3500000.00"));
 
         when(invoiceRepository.findById(1)).thenReturn(Optional.of(invoice));
-        when(invoiceRepository.countPendingSpaSessions(1)).thenReturn(1L);
+        when(invoiceRepository.countPendingSpaSessions(any())).thenReturn(0L);
+        when(invoiceRepository.countPendingFoodOrders(any())).thenReturn(0L);
+        
+        InvoiceItem item = new InvoiceItem();
+        item.setUnitPrice(new BigDecimal("5000000.00"));
+        item.setQuantity(1);
+        item.setTotalPrice(new BigDecimal("5000000.00"));
+        when(invoiceItemRepository.findByInvoice_InvoiceId(1)).thenReturn(List.of(item));
+        
+        Payment payment = new Payment();
+        payment.setAmount(new BigDecimal("1500000.00"));
+        payment.setStatus("PAID");
+        when(paymentRepository.findByInvoice_InvoiceIdOrderByCreatedAtAsc(1)).thenReturn(List.of(payment));
 
-        BusinessException ex = assertThrows(BusinessException.class,
-                () -> service.performCheckout(1));
-        assertEquals("INV-409", ex.getCode());
-        verify(roomRepository, never()).markRoomsAsDirtyAfterCheckout(any());
+        InvoiceDTO dto = service.checkout(1);
+
+        assertNotNull(dto);
+        assertEquals("DEPOSIT_PAID", dto.getStatus()); // remains DEPOSIT_PAID until fully paid
+        verify(paymentRepository).save(argThat(p -> "FINAL".equals(p.getPaymentType()) && "PENDING".equals(p.getStatus())));
     }
 
-    // ─── VNPay IPN ───────────────────────────────────────────────────────────
+    // ─── Helper Methods ──────────────────────────────────────────────────────
 
-    @Test
-    @DisplayName("UC22-TC09: VNPay IPN with invalid signature returns error code 97")
-    void ipnWithInvalidSignature_returns97() {
-        Map<String, String> params = Map.of(
-                "vnp_TxnRef", "1",
-                "vnp_SecureHash", "invalid-hash"
-        );
-
-        Map<String, String> response = service.processVNPayIpn(params);
-        assertEquals("97", response.get("RspCode"));
-    }
-
-    // ─── Helper methods ────────────────────────────────────────────────────────
-
-    private Invoice unpaidInvoice() {
+    private Invoice buildTestInvoice(Integer invoiceId, String status, String depositStatus) {
         User user = new User();
         user.setUserId(5);
-        RoomBooking booking = new RoomBooking();
-        booking.setBookingId(1);
+        user.setFullName("Test Customer");
+
+        Booking booking = new Booking();
+        booking.setBookingId(10);
         booking.setUser(user);
-        booking.setTotalDeposit(new BigDecimal("3750000.00"));
+        booking.setStatus("CONFIRMED");
 
         Invoice invoice = new Invoice();
-        invoice.setInvoiceId(1);
-        invoice.setUser(user);
-        invoice.setRoomBooking(booking);
-        invoice.setRoomSubtotal(new BigDecimal("12500000.00"));
-        invoice.setSpaSubtotal(new BigDecimal("0.00"));
-        invoice.setFoodSubtotal(new BigDecimal("320000.00"));
-        invoice.setTaxAndFees(new BigDecimal("1282000.00"));
-        invoice.setFinalAmount(new BigDecimal("14102000.00"));
-        invoice.setDepositAmount(new BigDecimal("3750000.00"));
-        invoice.setAmountDue(new BigDecimal("10352000.00"));
-        invoice.setStatus("UNPAID");
+        invoice.setInvoiceId(invoiceId);
+        invoice.setBooking(booking);
+        invoice.setStatus(status);
+        invoice.setDepositStatus(depositStatus);
+        invoice.setCreatedAt(LocalDateTime.now());
+        invoice.setUpdatedAt(LocalDateTime.now());
         return invoice;
-    }
-
-    private String sign(Map<String, String> params, String secret) {
-        try {
-            Map<String, String> signedParams = new TreeMap<>(params);
-            signedParams.remove("vnp_SecureHash");
-            signedParams.remove("vnp_SecureHashType");
-            String data = signedParams.entrySet().stream()
-                    .map(entry -> entry.getKey() + "=" + entry.getValue())
-                    .reduce((left, right) -> left + "&" + right)
-                    .orElse("");
-            Mac mac = Mac.getInstance("HmacSHA512");
-            mac.init(new SecretKeySpec(secret.getBytes(StandardCharsets.UTF_8), "HmacSHA512"));
-            byte[] bytes = mac.doFinal(data.getBytes(StandardCharsets.UTF_8));
-            StringBuilder hash = new StringBuilder();
-            for (byte b : bytes) {
-                hash.append(String.format("%02x", b));
-            }
-            return hash.toString();
-        } catch (Exception ex) {
-            throw new IllegalStateException(ex);
-        }
     }
 }

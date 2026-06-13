@@ -2,11 +2,11 @@ package fu.se.smms.service.impl;
 
 import fu.se.smms.dto.FeedbackDTO;
 import fu.se.smms.entity.Feedback;
-import fu.se.smms.entity.RoomBooking;
+import fu.se.smms.entity.Booking;
 import fu.se.smms.entity.User;
 import fu.se.smms.exception.BusinessException;
 import fu.se.smms.repository.FeedbackRepository;
-import fu.se.smms.repository.RoomBookingRepository;
+import fu.se.smms.repository.BookingRepository;
 import fu.se.smms.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -28,16 +28,16 @@ import static org.mockito.Mockito.*;
 class FeedbackServiceImplTest {
 
     private FeedbackRepository feedbackRepository;
-    private RoomBookingRepository roomBookingRepository;
+    private BookingRepository bookingRepository;
     private UserRepository userRepository;
     private FeedbackServiceImpl service;
 
     @BeforeEach
     void setUp() {
         feedbackRepository = mock(FeedbackRepository.class);
-        roomBookingRepository = mock(RoomBookingRepository.class);
+        bookingRepository = mock(BookingRepository.class);
         userRepository = mock(UserRepository.class);
-        service = new FeedbackServiceImpl(feedbackRepository, roomBookingRepository, userRepository);
+        service = new FeedbackServiceImpl(feedbackRepository, bookingRepository, userRepository);
     }
 
     // ─── Happy Path Tests ─────────────────────────────────────────────────────
@@ -47,10 +47,10 @@ class FeedbackServiceImplTest {
     void submitFeedback_checkedOutBooking_returnsCreatedFeedback() {
         // Arrange
         User user = buildUser(5, "Trần Khách Hàng");
-        RoomBooking booking = buildBooking(1, user, "CHECKED_OUT");
+        Booking booking = buildBooking(1, user, "CHECKED_OUT");
 
-        when(roomBookingRepository.findById(1)).thenReturn(Optional.of(booking));
-        when(feedbackRepository.existsByRoomBooking_BookingId(1)).thenReturn(false);
+        when(bookingRepository.findById(1)).thenReturn(Optional.of(booking));
+        when(feedbackRepository.existsByBooking_BookingId(1)).thenReturn(false);
         when(userRepository.findById(5)).thenReturn(Optional.of(user));
         when(feedbackRepository.save(any(Feedback.class))).thenAnswer(inv -> {
             Feedback f = inv.getArgument(0);
@@ -77,10 +77,10 @@ class FeedbackServiceImplTest {
     @DisplayName("UC23-TC02: Toxic comment is auto-flagged")
     void submitFeedback_toxicComment_isFlaggedAsToxic() {
         User user = buildUser(5, "Test User");
-        RoomBooking booking = buildBooking(1, user, "CHECKED_OUT");
+        Booking booking = buildBooking(1, user, "CHECKED_OUT");
 
-        when(roomBookingRepository.findById(1)).thenReturn(Optional.of(booking));
-        when(feedbackRepository.existsByRoomBooking_BookingId(1)).thenReturn(false);
+        when(bookingRepository.findById(1)).thenReturn(Optional.of(booking));
+        when(feedbackRepository.existsByBooking_BookingId(1)).thenReturn(false);
         when(userRepository.findById(5)).thenReturn(Optional.of(user));
         when(feedbackRepository.save(any(Feedback.class))).thenAnswer(inv -> {
             Feedback f = inv.getArgument(0);
@@ -100,9 +100,9 @@ class FeedbackServiceImplTest {
     @DisplayName("UC23-TC03 BR-18: Cannot submit feedback if booking is not CHECKED_OUT")
     void submitFeedback_bookingNotCheckedOut_throwsConflict() {
         User user = buildUser(5, "Test User");
-        RoomBooking booking = buildBooking(1, user, "CONFIRMED"); // Still checked in
+        Booking booking = buildBooking(1, user, "CONFIRMED"); // Still checked in
 
-        when(roomBookingRepository.findById(1)).thenReturn(Optional.of(booking));
+        when(bookingRepository.findById(1)).thenReturn(Optional.of(booking));
 
         BusinessException ex = assertThrows(BusinessException.class,
                 () -> service.submitFeedback(1, 5, 4, "Some comment"));
@@ -117,9 +117,9 @@ class FeedbackServiceImplTest {
     @DisplayName("UC23-TC04 BR-18: Cannot submit feedback if booking is CANCELLED")
     void submitFeedback_cancelledBooking_throwsConflict() {
         User user = buildUser(5, "Test User");
-        RoomBooking booking = buildBooking(1, user, "CANCELLED");
+        Booking booking = buildBooking(1, user, "CANCELLED");
 
-        when(roomBookingRepository.findById(1)).thenReturn(Optional.of(booking));
+        when(bookingRepository.findById(1)).thenReturn(Optional.of(booking));
 
         assertThrows(BusinessException.class,
                 () -> service.submitFeedback(1, 5, 3, "Comment"));
@@ -132,10 +132,10 @@ class FeedbackServiceImplTest {
     @DisplayName("UC23-TC05 BR-19: Cannot submit duplicate feedback for same booking")
     void submitFeedback_alreadyExists_throwsConflict() {
         User user = buildUser(5, "Test User");
-        RoomBooking booking = buildBooking(1, user, "CHECKED_OUT");
+        Booking booking = buildBooking(1, user, "CHECKED_OUT");
 
-        when(roomBookingRepository.findById(1)).thenReturn(Optional.of(booking));
-        when(feedbackRepository.existsByRoomBooking_BookingId(1)).thenReturn(true); // Already submitted
+        when(bookingRepository.findById(1)).thenReturn(Optional.of(booking));
+        when(feedbackRepository.existsByBooking_BookingId(1)).thenReturn(true); // Already submitted
 
         BusinessException ex = assertThrows(BusinessException.class,
                 () -> service.submitFeedback(1, 5, 5, "Another review"));
@@ -167,7 +167,7 @@ class FeedbackServiceImplTest {
     @Test
     @DisplayName("UC23-TC08: Booking not found throws NotFound")
     void submitFeedback_bookingNotFound_throwsNotFound() {
-        when(roomBookingRepository.findById(999)).thenReturn(Optional.empty());
+        when(bookingRepository.findById(999)).thenReturn(Optional.empty());
 
         BusinessException ex = assertThrows(BusinessException.class,
                 () -> service.submitFeedback(999, 5, 4, "Comment"));
@@ -179,10 +179,10 @@ class FeedbackServiceImplTest {
     @DisplayName("UC23-TC09: User trying to review someone else's booking throws Forbidden")
     void submitFeedback_wrongUser_throwsForbidden() {
         User owner = buildUser(5, "Owner");
-        RoomBooking booking = buildBooking(1, owner, "CHECKED_OUT");
+        Booking booking = buildBooking(1, owner, "CHECKED_OUT");
 
-        when(roomBookingRepository.findById(1)).thenReturn(Optional.of(booking));
-        when(feedbackRepository.existsByRoomBooking_BookingId(1)).thenReturn(false);
+        when(bookingRepository.findById(1)).thenReturn(Optional.of(booking));
+        when(feedbackRepository.existsByBooking_BookingId(1)).thenReturn(false);
 
         // User 99 trying to review booking owned by user 5
         BusinessException ex = assertThrows(BusinessException.class,
@@ -202,8 +202,8 @@ class FeedbackServiceImplTest {
         return user;
     }
 
-    private RoomBooking buildBooking(Integer bookingId, User user, String status) {
-        RoomBooking booking = new RoomBooking();
+    private Booking buildBooking(Integer bookingId, User user, String status) {
+        Booking booking = new Booking();
         booking.setBookingId(bookingId);
         booking.setUser(user);
         booking.setStatus(status);
