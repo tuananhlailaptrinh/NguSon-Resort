@@ -87,7 +87,7 @@ export default function Hero() {
           Khu Nghỉ Dưỡng Trị Liệu Thiên Nhiên
         </span>
 
-        <h1 className="font-serif text-5xl sm:text-6xl md:text-7xl font-normal tracking-wide mb-8 animate-slide-up leading-tight text-white drop-shadow-sm">
+        <h1 className="font-serif text-5xl sm:text-6xl md:text-7xl font-normal tracking-wider mb-8 animate-slide-up leading-tight hero-glow text-shimmer">
           Ngũ Sơn Resort
         </h1>
 
