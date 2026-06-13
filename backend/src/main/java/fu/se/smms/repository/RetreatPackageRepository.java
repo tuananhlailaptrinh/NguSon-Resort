@@ -8,4 +8,5 @@ import java.util.List;
 @Repository
 public interface RetreatPackageRepository extends JpaRepository<RetreatPackage, Integer> {
     List<RetreatPackage> findByStatus(String status);
+    List<RetreatPackage> findByGoal(String goal);
 }

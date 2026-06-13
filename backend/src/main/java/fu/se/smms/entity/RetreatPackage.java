@@ -1,69 +1,48 @@
 package fu.se.smms.entity;
 
 import jakarta.persistence.*;
+import lombok.*;
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
+import java.util.List;
 
 @Entity
-@Table(name = "retreat_packages")
+@Table(name = "retreat_package")
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
+@Builder
 public class RetreatPackage {
-
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "package_id")
     private Integer packageId;
 
-    @Column(name = "name", nullable = false, columnDefinition = "NVARCHAR(200)")
-    private String name;
+    @Column(name = "package_name", nullable = false)
+    private String packageName;
 
-    @Column(name = "description", columnDefinition = "NVARCHAR(MAX)")
+    @Column(name = "description", length = 1000)
     private String description;
 
-    @Column(name = "duration_days", nullable = false)
-    private Integer durationDays;
+    @Column(name = "base_price", precision = 15, scale = 2)
+    private BigDecimal basePrice;
 
-    @Column(name = "price", precision = 14, scale = 2)
-    private BigDecimal price;
+    @Column(name = "duration")
+    private String duration;
 
-    @Column(name = "includes", columnDefinition = "NVARCHAR(MAX)")
-    private String includes; // JSON-like string or comma-separated descriptions
+    @Column(name = "goal")
+    private String goal;
 
-    @Column(name = "status", nullable = false, length = 20)
-    private String status = "ACTIVE"; // ACTIVE, INACTIVE
+    @Column(name = "image_url")
+    private String imageUrl;
 
-    @Column(name = "created_at")
-    private LocalDateTime createdAt;
+    @ElementCollection(fetch = FetchType.EAGER)
+    @CollectionTable(name = "retreat_package_highlights", joinColumns = @JoinColumn(name = "package_id"))
+    @Column(name = "highlight")
+    private List<String> highlights;
 
-    @PrePersist
-    protected void onCreate() {
-        if (createdAt == null) createdAt = LocalDateTime.now();
-        if (status == null) status = "ACTIVE";
-    }
-
-    public RetreatPackage() {}
-
-    // Getters and Setters
-    public Integer getPackageId() { return packageId; }
-    public void setPackageId(Integer packageId) { this.packageId = packageId; }
-
-    public String getName() { return name; }
-    public void setName(String name) { this.name = name; }
-
-    public String getDescription() { return description; }
-    public void setDescription(String description) { this.description = description; }
-
-    public Integer getDurationDays() { return durationDays; }
-    public void setDurationDays(Integer durationDays) { this.durationDays = durationDays; }
-
-    public BigDecimal getPrice() { return price; }
-    public void setPrice(BigDecimal price) { this.price = price; }
-
-    public String getIncludes() { return includes; }
-    public void setIncludes(String includes) { this.includes = includes; }
-
-    public String getStatus() { return status; }
-    public void setStatus(String status) { this.status = status; }
-
-    public LocalDateTime getCreatedAt() { return createdAt; }
-    public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
+    @ElementCollection(fetch = FetchType.EAGER)
+    @CollectionTable(name = "retreat_package_features", joinColumns = @JoinColumn(name = "package_id"))
+    @Column(name = "feature")
+    private List<String> features;
 }

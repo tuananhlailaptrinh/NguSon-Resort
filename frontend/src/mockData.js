@@ -1759,3 +1759,121 @@ export const blogCategoriesList = [
   "Vật Lý Trị Liệu",
   "Lối sống xanh",
 ];
+
+// RetreatPackages.jsx
+export const retreatPackagesGoals = [
+  "Tất cả",
+  "Thải độc (Detox)",
+  "Giảm căng thẳng (Stress Relief)",
+  "Yoga & Thiền",
+  "Chữa lành & Trị liệu",
+];
+
+export const retreatPackagesList = [
+  {
+    id: "PKG-001",
+    name: "5-day Detox Journey",
+    description: "Gói giải độc cơ thể toàn diện 5 ngày 4 đêm, bao gồm ẩm thực dưỡng sinh riêng biệt và 3 buổi trị liệu chuyên sâu.",
+    basePrice: 12500000,
+    duration: "5 ngày 4 đêm",
+    goal: "Thải độc (Detox)",
+    image: "/service_spa.png",
+    highlights: [
+      "Phác đồ thải độc riêng biệt",
+      "Ẩm thực dưỡng sinh cá nhân hóa",
+      "3 buổi trị liệu chuyên sâu",
+      "Tắm lá thuốc người Dao Đỏ",
+    ],
+    features: [
+      "Bác sĩ chuyên khoa thăm khám đầu vào",
+      "Ăn sáng thực dưỡng hữu cơ hàng ngày",
+      "Nước kiềm giàu hydro miễn phí",
+      "Lớp học thiền & yoga miễn phí hàng ngày",
+    ],
+  },
+  {
+    id: "PKG-002",
+    name: "Mindfulness & Yoga Weekend",
+    description: "Gói thiền định và yoga phục hồi tinh thần 3 ngày 2 đêm, hỗ trợ giảm stress và tái tạo năng lượng.",
+    basePrice: 7800000,
+    duration: "3 ngày 2 đêm",
+    goal: "Yoga & Thiền",
+    image: "/service_yoga.png",
+    highlights: [
+      "Thiền định đón bình minh",
+      "Lớp học Yoga riêng biệt",
+      "Tắm khoáng nóng trị liệu",
+      "Trà thảo mộc an thần",
+    ],
+    features: [
+      "Được hướng dẫn bởi Master Yoga",
+      "02 buổi Massage đá nóng 90 phút",
+      "Thực đơn chay thực dưỡng organic",
+      "Phòng nghỉ hướng núi yên tĩnh",
+    ],
+  },
+  {
+    id: "PKG-003",
+    name: "Weight Loss & Slimming Journey",
+    description: "Liệu trình giảm cân & thon gọn dáng vóc 7 ngày 6 đêm với chế độ ăn uống khoa học kết hợp bài tập đốt mỡ.",
+    basePrice: 18200000,
+    duration: "7 ngày 6 đêm",
+    goal: "Thải độc (Detox)",
+    image: "/service_dining.png",
+    highlights: [
+      "Thực đơn Keto/Vegan cá nhân hóa",
+      "5 buổi tập luyện với PT 1-1",
+      "3 buổi massage thải độc cơ học",
+      "Kiểm tra chỉ số cơ thể InBody",
+    ],
+    features: [
+      "Đo chỉ số và lên thực đơn riêng biệt",
+      "Các buổi workshop dinh dưỡng lành mạnh",
+      "Nước ép rau củ detox mỗi ngày",
+      "Bồn tắm ngâm khoáng nóng riêng biệt",
+    ],
+  },
+  {
+    id: "PKG-004",
+    name: "Deep Stress Relief & Forest Bathing",
+    description: "Trải nghiệm giảm căng thẳng và kết nối thiên nhiên sâu qua hoạt động tắm rừng kết hợp trị liệu âm thanh.",
+    basePrice: 6500000,
+    duration: "2 ngày 1 đêm",
+    goal: "Giảm căng thẳng (Stress Relief)",
+    image: "/service_therapy.png",
+    highlights: [
+      "Tắm rừng phục hồi (Shinrin-yoku)",
+      "Trị liệu bằng chuông xoay Tây Tạng",
+      "Massage đá muối Himalaya",
+      "Xông hơi thảo dược tươi",
+    ],
+    features: [
+      "Chuyên gia hướng dẫn tắm rừng kết nối",
+      "Phòng xông hơi đá muối thảo dược",
+      "Bữa tối BBQ thực dưỡng ngoài trời",
+      "Trà thảo mộc hữu cơ giấc ngủ sâu",
+    ],
+  },
+  {
+    id: "PKG-005",
+    name: "Spine Recovery & Physical Therapy",
+    description: "Gói trị liệu phục hồi cột sống chuyên sâu 4 ngày 3 đêm, chẩn đoán bởi bác sĩ chuyên khoa xương khớp.",
+    basePrice: 14500000,
+    duration: "4 ngày 3 đêm",
+    goal: "Chữa lành & Trị liệu",
+    image: "/service_therapy.png",
+    highlights: [
+      "Khám trực tiếp cùng Bác sĩ CKI Hải",
+      "3 buổi nắn chỉnh cột sống thắt lưng",
+      "2 buổi kéo giãn vật lý trị liệu",
+      "Tắm ngâm thảo dược cổ truyền Dao Đỏ",
+    ],
+    features: [
+      "Chẩn đoán hình ảnh cột sống chi tiết",
+      "Phác đồ tập luyện phục hồi riêng biệt",
+      "Nước uống kiềm giải độc",
+      "Súp sâm yến mạch thực dưỡng mỗi tối",
+    ],
+  },
+];
+

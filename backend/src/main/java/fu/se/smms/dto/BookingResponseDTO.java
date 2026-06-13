@@ -1,24 +1,31 @@
 package fu.se.smms.dto;
 
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.util.List;
+
+@Data
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
 public class BookingResponseDTO {
     private Integer bookingId;
     private Integer invoiceId;
     private String message;
-
-    public BookingResponseDTO() {}
+    private String status;
+    private List<RoomDTO> assignedRooms;
+    private LocalDateTime checkInDate;
+    private LocalDateTime checkOutDate;
+    private Boolean paymentRequired;
+    private BigDecimal totalDeposit;
 
     public BookingResponseDTO(Integer bookingId, Integer invoiceId, String message) {
         this.bookingId = bookingId;
         this.invoiceId = invoiceId;
         this.message = message;
     }
-
-    public Integer getBookingId() { return bookingId; }
-    public void setBookingId(Integer bookingId) { this.bookingId = bookingId; }
-
-    public Integer getInvoiceId() { return invoiceId; }
-    public void setInvoiceId(Integer invoiceId) { this.invoiceId = invoiceId; }
-
-    public String getMessage() { return message; }
-    public void setMessage(String message) { this.message = message; }
 }
