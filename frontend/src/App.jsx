@@ -21,6 +21,7 @@ import ChefDashboard from "./pages/ChefDashboard";
 import SpecialistDashboard from "./pages/SpecialistDashboard";
 import HealthProfile from "./pages/HealthProfile";
 import BookingPage from "./pages/BookingPage";
+import GuestDashboard from "./pages/GuestDashboard";
 import Payment from "./pages/Payment";
 import PaymentResult from "./pages/PaymentResult";
 import ProfilePage from "./pages/ProfilePage";
@@ -49,6 +50,7 @@ function App() {
             <Route path="/quen-mat-khau" element={<ForgotPassword />} />
             <Route path="/ho-so-suc-khoe" element={<HealthProfile />} />
             <Route path="/dat-lich" element={<BookingPage />} />
+            <Route path="/guest-dashboard" element={<GuestDashboard />} />
             <Route path="/payment" element={<Payment />} />
             <Route path="/payment-result" element={<PaymentResult />} />
             <Route path="/tai-khoan/*" element={<ProfilePage />} />
