@@ -100,6 +100,14 @@ export default function Login() {
       finalRole = "CUSTOMER";
       localStorage.setItem("userEmail", finalEmail);
       localStorage.setItem("userRole", finalRole);
+      // Preserve userName/userPhone set during registration; if not set, derive from email
+      if (!localStorage.getItem("userName")) {
+        // Fallback: use the part before @ as display name
+        const derived = finalEmail.includes("@")
+          ? finalEmail.split("@")[0].replace(/[._]/g, " ")
+          : finalEmail;
+        localStorage.setItem("userName", derived);
+      }
       navigate("/");
     }
   };

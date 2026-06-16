@@ -39,6 +39,11 @@ export default function Register() {
       return;
     }
     setError("");
+    // Lưu thông tin người dùng vào localStorage để các trang khác sử dụng
+    localStorage.setItem("userName", name.trim());
+    localStorage.setItem("userPhone", phone.trim());
+    localStorage.setItem("userEmail", email.trim().toLowerCase());
+    localStorage.setItem("userRole", "CUSTOMER");
     // Mock registration
     alert(
       "Đăng ký thành công! Chào mừng thành viên mới đến với Ngũ Sơn Resort.",
