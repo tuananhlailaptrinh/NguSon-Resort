@@ -1,7 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { useNavigate, Link } from "react-router-dom";
-import axios from "axios";
-import { listSpaServices, autoMatchSpa, bookSpaSession } from "../api/spaApi";
+import { useNavigate, Link, useSearchParams } from "react-router-dom";
 import {
   User,
   Phone,
@@ -18,13 +16,40 @@ import {
   Info,
   ChevronRight,
   Loader2,
+  Heart,
+  Leaf,
+  AlertTriangle,
 } from "lucide-react";
 import { colors, radius, shadows } from "../styles/designSystem";
+import { masterDataApi, bookingApi } from "../api";
+
+// Food allergy options matching SRS
+const ALLERGY_OPTIONS = [
+  { key: "peanuts", label: "Đậu phộng (Peanuts)" },
+  { key: "gluten", label: "Gluten / Lúa mì" },
+  { key: "shellfish", label: "Hải sản có vỏ (Shellfish)" },
+  { key: "dairy", label: "Sữa / Lactose" },
+  { key: "eggs", label: "Trứng" },
+  { key: "soy", label: "Đậu nành (Soy)" },
+  { key: "treenuts", label: "Hạt cây (Tree nuts)" },
+  { key: "fish", label: "Cá" },
+];
+
+// Dietary preference options
+const DIET_OPTIONS = [
+  { key: "omnivore", label: "Ăn tạp (Omnivore)" },
+  { key: "vegetarian", label: "Chay (Vegetarian)" },
+  { key: "vegan", label: "Thuần chay (Vegan)" },
+  { key: "pescatarian", label: "Ăn cá (Pescatarian)" },
+  { key: "keto", label: "Keto" },
+  { key: "halal", label: "Halal" },
+];
 
 // Mock data list for Villas (matching room items from mockData.js or rooms page)
 const villasList = [
   {
     id: "wood-bungalow",
+    roomId: 2,
     title: "Bungalow Gỗ Hướng Suối",
     description: "Nằm ẩn mình dưới tán cây cổ thụ bên khe suối nhỏ. Thiết kế mở vách kính đón sương mai, bồn Hinoki thơm ngát.",
     price: 3200000,
@@ -35,6 +60,7 @@ const villasList = [
   },
   {
     id: "zen-villa",
+    roomId: 3,
     title: "Biệt Thự Đồi Trà Thiền Định",
     description: "Tọa lạc trên đỉnh đồi lộng gió view 360 độ ra thung lũng Ngũ Sơn. Tích hợp phòng tập yoga riêng biệt và hồ bơi khoáng nóng.",
     price: 5800000,
@@ -45,6 +71,7 @@ const villasList = [
   },
   {
     id: "lotus-family-villa",
+    roomId: 4,
     title: "Biệt Thự Gia Đình Sen Trắng",
     description: "Nằm biệt lập bên đồi thông yên tĩnh với vườn sen bao quanh. Thiết kế 3 phòng ngủ tiện nghi, phòng khách và bếp đầy đủ.",
     price: 7500000,
@@ -55,6 +82,7 @@ const villasList = [
   },
   {
     id: "pebble-bungalow",
+    roomId: 2,
     title: "Bungalow Đá Cuội Bên Rừng",
     description: "Vách đá cuội tự nhiên mộc mạc và sang trọng sườn đồi thông. Sở hữu bồn tắm lộ thiên và mái kính ngắm sao đêm tuyệt đẹp.",
     price: 3800000,
@@ -106,39 +134,15 @@ const servicesList = [
 
 export default function BookingPage() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const packageIdParam = searchParams.get("packageId");
 
   // Wizard Step State: 1 = Guest Info, 2 = Select Villa & Services, 3 = Review, 4 = Payment QR
   const [step, setStep] = useState(1);
 
-  // Toggle Mode: 'villa' (Existing Lodging booking) or 'spa' (New Spa scheduling engine)
-  const [bookingMode, setBookingMode] = useState("villa");
-
-  // Spa scheduling form state
-  const [spaBookingRequest, setSpaBookingRequest] = useState({
-    userId: 5, // Default guest1 Trần Khách Hàng user_id in DB
-    roomBookingId: 1, // Default room booking ID in DB
-    spaId: 1, // Default: Hot Volcanic Stone Massage
-    therapistId: 3, // Default: Bác Sĩ Hải
-    treatmentRoomId: 1, // Default: Therapy Room A
-    startDateTime: new Date(Date.now() + 86400000 * 2).toISOString().split("T")[0] + "T14:00:00",
-    isPackageIncluded: true,
-    autoMatch: true,
-  });
-
-  const [autoMatchedData, setAutoMatchedData] = useState(null);
-  const [spaSuccessResponse, setSpaSuccessResponse] = useState(null);
-  const [spaError, setSpaError] = useState("");
-  const [isBookingSpa, setIsBookingSpa] = useState(false);
-  const [isAutoMatching, setIsAutoMatching] = useState(false);
-  const [spaServicesList, setSpaServicesList] = useState([]);
-
-  useEffect(() => {
-    if (bookingMode === "spa") {
-      listSpaServices()
-        .then((res) => setSpaServicesList(res.data))
-        .catch((err) => console.error("Load spa services:", err));
-    }
-  }, [bookingMode]);
+  // Retreat package from URL (UC07)
+  const [selectedPackage, setSelectedPackage] = useState(null);
+  const [bookingError, setBookingError] = useState(null);
 
   // Status Trackers
   const [bookingStatus, setBookingStatus] = useState("DRAFT"); // DRAFT -> PENDING_PAYMENT -> CONFIRMED
@@ -158,7 +162,21 @@ export default function BookingPage() {
 
   const [formErrors, setFormErrors] = useState({});
 
-  // Step 2: Selected Room & Services
+  // Step 2: Health Profile
+  const [selectedAllergies, setSelectedAllergies] = useState([]);
+  const [otherAllergy, setOtherAllergy] = useState("");
+  const [dietaryPreference, setDietaryPreference] = useState("omnivore");
+  const [physicalCondition, setPhysicalCondition] = useState("");
+  const [consentDataProcessing, setConsentDataProcessing] = useState(false);
+  const [consentSharing, setConsentSharing] = useState(false);
+
+  const toggleAllergy = (key) => {
+    setSelectedAllergies((prev) =>
+      prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key]
+    );
+  };
+
+  // Step 3: Selected Room & Services
   const [selectedVillaId, setSelectedVillaId] = useState(villasList[0].id);
   const [selectedServiceIds, setSelectedServiceIds] = useState([]);
 
@@ -184,11 +202,40 @@ export default function BookingPage() {
     }
   }, [guestInfo.checkInDate, guestInfo.checkOutDate]);
 
+  useEffect(() => {
+    if (!packageIdParam) return;
+
+    masterDataApi.getRetreatPackages()
+      .then((packages) => {
+        const pkg = packages.find((p) => p.packageId === Number(packageIdParam));
+        if (!pkg) return;
+        setSelectedPackage(pkg);
+
+        const checkIn = guestInfo.checkInDate;
+        const checkInDate = new Date(checkIn);
+        const checkOutDate = new Date(checkInDate);
+        checkOutDate.setDate(checkOutDate.getDate() + (pkg.durationDays || 1));
+        const checkOut = checkOutDate.toISOString().split("T")[0];
+
+        setGuestInfo((prev) => ({
+          ...prev,
+          checkOutDate: checkOut,
+        }));
+      })
+      .catch(() => {
+        setBookingError("Không thể tải thông tin gói trị liệu.");
+      });
+  }, [packageIdParam]);
+
   // Selected Villa Info
   const selectedVilla = villasList.find((v) => v.id === selectedVillaId);
 
   // Calculates Pricing Breakdown
-  const villaTotal = selectedVilla ? selectedVilla.price * nightsCount : 0;
+  const villaTotal = selectedPackage
+    ? Number(selectedPackage.price || 0)
+    : selectedVilla
+    ? selectedVilla.price * nightsCount
+    : 0;
   
   let servicesTotal = 0;
   const selectedServices = servicesList.filter((s) => selectedServiceIds.includes(s.id));
@@ -234,30 +281,69 @@ export default function BookingPage() {
     return Object.keys(errors).length === 0;
   };
 
+  const validateStep2 = () => {
+    const errors = {};
+    if (!consentDataProcessing || !consentSharing) {
+      errors.consent = "Bạn phải đồng ý với cả hai điều khoản xử lý và chia sẻ dữ liệu sức khỏe để tiếp tục (theo Nghị định 356/2025/NĐ-CP).";
+    }
+    setFormErrors(errors);
+    return Object.keys(errors).length === 0;
+  };
+
   // Navigations between steps
   const handleNextStep = () => {
     if (step === 1) {
       if (validateStep1()) setStep(2);
     } else if (step === 2) {
-      setStep(3);
+      if (validateStep2()) setStep(3);
+    } else if (step === 3) {
+      setStep(4);
     }
   };
 
   const handlePrevStep = () => {
-    if (step > 1 && step < 4) {
+    if (step > 1 && step < 5) {
       setStep(step - 1);
     }
   };
 
   // Submit Draft and go to Payment
-  const handleConfirmBooking = () => {
+  const handleConfirmBooking = async () => {
+    const token = localStorage.getItem("token") || sessionStorage.getItem("token");
+    if (!token) {
+      setBookingError("Vui lòng đăng nhập tài khoản trước khi xác nhận đặt phòng.");
+      navigate("/dang-nhap");
+      return;
+    }
+
+    if (!selectedVilla?.roomId) {
+      setBookingError("Vui lòng chọn biệt thự hợp lệ.");
+      return;
+    }
+
     setIsConfirming(true);
-    setTimeout(() => {
+    setBookingError(null);
+
+    const dto = {
+      packageId: selectedPackage ? selectedPackage.packageId : null,
+      roomId: selectedVilla.roomId,
+      checkInDate: `${guestInfo.checkInDate}T14:00:00`,
+      checkOutDate: `${guestInfo.checkOutDate}T12:00:00`,
+    };
+
+    try {
+      const response = await bookingApi.createBooking(dto);
+      navigate(`/payment?invoiceId=${response.invoiceId}`);
+    } catch (err) {
+      const msg = err.message || "";
+      if (msg.includes("403")) {
+        setBookingError("Phiên đăng nhập hết hạn hoặc chưa đăng nhập. Vui lòng đăng nhập lại.");
+        navigate("/dang-nhap");
+      } else {
+        setBookingError(msg || "Không thể tạo đơn đặt phòng.");
+      }
       setIsConfirming(false);
-      setBookingStatus("PENDING_PAYMENT");
-      setPaymentStatus("PENDING");
-      setStep(4);
-    }, 1800);
+    }
   };
 
   // Verify deposit payment QR code
@@ -268,64 +354,6 @@ export default function BookingPage() {
       setBookingStatus("CONFIRMED");
       setPaymentStatus("PAID");
     }, 2000);
-  };
-
-  // UC12: Auto match therapist & room from backend
-  const handleSpaAutoMatch = () => {
-    setIsAutoMatching(true);
-    setSpaError("");
-    setAutoMatchedData(null);
-
-    const { spaId, startDateTime } = spaBookingRequest;
-    const normalizedStart = startDateTime.length === 16 ? startDateTime + ":00" : startDateTime;
-    autoMatchSpa(spaId, normalizedStart)
-      .then((res) => {
-        setAutoMatchedData(res.data);
-        setSpaBookingRequest((prev) => ({
-          ...prev,
-          therapistId: res.data.therapistId,
-          treatmentRoomId: res.data.treatmentRoomId,
-        }));
-        setIsAutoMatching(false);
-      })
-      .catch((err) => {
-        console.error("Auto match error:", err);
-        const errMsg = err.response?.data?.message || err.response?.data || "Không tìm thấy kỹ thuật viên và phòng trống phù hợp.";
-        setSpaError(errMsg);
-        setIsAutoMatching(false);
-      });
-  };
-
-  // UC11 & UC15: Submit Spa booking to backend with Concurrency Lock & Data Minimization
-  const handleSpaBookSubmit = (e) => {
-    e.preventDefault();
-    setIsBookingSpa(true);
-    setSpaError("");
-    setSpaSuccessResponse(null);
-
-    const payload = {
-      userId: spaBookingRequest.userId,
-      roomBookingId: spaBookingRequest.roomBookingId,
-      spaId: spaBookingRequest.spaId,
-      therapistId: spaBookingRequest.autoMatch ? null : spaBookingRequest.therapistId,
-      treatmentRoomId: spaBookingRequest.autoMatch ? null : spaBookingRequest.treatmentRoomId,
-      startDateTime: spaBookingRequest.startDateTime.length === 16
-        ? spaBookingRequest.startDateTime + ":00"
-        : spaBookingRequest.startDateTime,
-      isPackageIncluded: spaBookingRequest.isPackageIncluded,
-    };
-
-    bookSpaSession(payload)
-      .then((res) => {
-        setSpaSuccessResponse(res.data);
-        setIsBookingSpa(false);
-      })
-      .catch((err) => {
-        console.error("Spa booking error:", err);
-        const errMsg = err.response?.data?.message || err.response?.data || "Giao dịch đặt lịch thất bại.";
-        setSpaError(errMsg);
-        setIsBookingSpa(false);
-      });
   };
 
   // Toggle selected service add-ons
@@ -386,324 +414,187 @@ export default function BookingPage() {
       <rect x="34" y="78" width="18" height="4" fill="currentColor" />
       <rect x="56" y="70" width="12" height="18" fill="currentColor" />
       <rect x="72" y="72" width="22" height="4" fill="currentColor" />
-      <rect x="86" y="86" width="8" height="8" fill="currentColor" />
+      <rect x="72" y="80" width="10" height="14" fill="currentColor" />
+      <rect x="86" y="80" width="8" height="8" fill="currentColor" />
+      <rect x="6" y="90" width="24" height="4" fill="currentColor" />
+      
+      {/* Center Icon */}
+      <rect x="42" y="42" width="16" height="16" rx="3" fill="white" stroke="currentColor" strokeWidth="2" />
+      <path d="M46 50 C46 47, 54 47, 54 50 C54 53, 46 51, 46 54" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" fill="none" />
     </svg>
   );
 
   return (
-    <div className="bg-[#fafbfa] min-h-screen pt-28 pb-20">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        {/* Mode Selector Tabs */}
-        <div className="flex justify-center space-x-4 mb-8">
-          <button
-            onClick={() => setBookingMode("villa")}
-            className={`px-6 py-2.5 text-xs font-bold uppercase tracking-wider transition-all duration-300 border cursor-pointer ${
-              bookingMode === "villa"
-                ? "bg-primary-900 text-white border-primary-900 shadow-md"
-                : "bg-white text-sage-600 border-primary-100 hover:bg-primary-50/50"
-            }`}
+    <div className="bg-[#fafbfa] min-h-screen pt-28 pb-20 font-sans text-sage-950">
+      <div className="max-w-6xl mx-auto px-6 sm:px-8">
+        
+        {/* Navigation Breadcrumbs */}
+        <div className="mb-8 flex items-center justify-between">
+          <Link
+            to="/"
+            className="inline-flex items-center text-xs font-semibold tracking-wider text-sage-600 hover:text-primary-800 transition-colors uppercase"
           >
-            🏡 Đặt biệt thự nghỉ dưỡng
-          </button>
-          <button
-            onClick={() => setBookingMode("spa")}
-            className={`px-6 py-2.5 text-xs font-bold uppercase tracking-wider transition-all duration-300 border cursor-pointer ${
-              bookingMode === "spa"
-                ? "bg-primary-900 text-white border-primary-900 shadow-md"
-                : "bg-white text-sage-600 border-primary-100 hover:bg-primary-50/50"
-            }`}
-          >
-            🌿 Đặt & Hẹn lịch trị liệu Spa
-          </button>
+            <ArrowLeft className="h-4 w-4 mr-2" /> Quay lại trang chủ
+          </Link>
+          <span className="text-[10px] bg-primary-100/50 border border-primary-200 text-primary-900 px-3 py-1 font-semibold uppercase tracking-wider">
+            Booking Wizard
+          </span>
         </div>
 
-        {bookingMode === "spa" ? (
-          /* NEW SPA SCHEDULING INTERFACE */
-          <div className="max-w-3xl mx-auto animate-fade-in text-left">
-            <div className="text-center mb-8">
-              <h1 className="font-serif text-3xl font-bold text-sage-950 mb-3 uppercase tracking-wide">
-                🌿 Sắp Lịch Trị Liệu Spa & Trị Liệu
-              </h1>
-              <p className="text-xs sm:text-sm text-sage-600 max-w-lg mx-auto leading-relaxed">
-                Tự động tối ưu hoá tài nguyên thời gian thực, tránh chéo lịch đặt giữa Chuyên gia và Phòng trị liệu.
-              </p>
+        {/* Page Header Title */}
+        <div className="text-center mb-12">
+          <h1 className="text-resort-title text-sage-950 mb-3 uppercase tracking-wide">
+            Đặt Lịch Trị Liệu & Nghỉ Dưỡng
+          </h1>
+          <p className="text-resort-desc max-w-lg mx-auto">
+            Khởi động hành trình phục hồi thân-tâm tại không gian xanh thanh bình của Ngũ Sơn Resort.
+          </p>
+        </div>
+
+        {/* Wizard Header (Steps Progress Bar) */}
+        {bookingStatus !== "CONFIRMED" && (
+          <div className="mb-12 max-w-4xl mx-auto">
+            <div className="flex items-center justify-between relative">
+              
+              {/* Progress Line */}
+              <div className="absolute left-0 right-0 top-1/2 -translate-y-1/2 h-[2px] bg-primary-100 z-0" />
+              <div
+                className="absolute left-0 top-1/2 -translate-y-1/2 h-[2px] bg-primary-600 transition-all duration-500 z-0"
+                style={{ width: `${((step - 1) / 4) * 100}%` }}
+              />
+
+              {/* Step indicator node points */}
+              {[
+                { number: 1, label: "Thông tin khách" },
+                { number: 2, label: "Hồ sơ sức khỏe" },
+                { number: 3, label: "Chọn Villa & Dịch vụ" },
+                { number: 4, label: "Xác nhận đơn" },
+                { number: 5, label: "Thanh toán cọc" },
+              ].map((s) => {
+                const isActive = step >= s.number;
+                const isCurrent = step === s.number;
+                return (
+                  <div key={s.number} className="flex flex-col items-center z-10">
+                    <div
+                      className={`h-9 w-9 flex items-center justify-center font-semibold text-xs transition-all duration-300 ${
+                        isActive
+                          ? "bg-primary-800 text-white border-2 border-primary-800"
+                          : "bg-white text-sage-400 border-2 border-primary-100"
+                      } ${isCurrent ? "scale-110 shadow-md ring-4 ring-primary-100" : ""}`}
+                    >
+                      {step > s.number ? <Check className="h-4 w-4" /> : s.number}
+                    </div>
+                    <span
+                      className={`mt-2.5 text-resort-stepper transition-colors duration-300 hidden md:block ${
+                        isActive ? "text-sage-950 font-medium" : "text-sage-400"
+                      }`}
+                    >
+                      {s.label}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* STEP PANELS CONTAINER */}
+        {bookingStatus === "CONFIRMED" ? (
+          /* FINAL SUCCESS STATE DISPLAY SCREEN */
+          <div className={`bg-white border border-primary-100 max-w-2xl mx-auto p-8 sm:p-12 text-center shadow-md animate-fade-in relative overflow-hidden ${radius.card}`}>
+            <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-primary-400 via-primary-600 to-primary-400" />
+            
+            <div className="inline-flex p-4 bg-primary-100 text-primary-800 rounded-full mb-6">
+              <CheckCircle2 className="h-14 w-14" />
             </div>
 
-            {spaSuccessResponse ? (
-              /* SPA SUCCESS SCREEN */
-              <div className="bg-white border border-primary-100 p-8 shadow-md rounded-none text-center relative overflow-hidden">
-                <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-primary-400 via-primary-600 to-primary-400" />
-                
-                <div className="inline-flex p-4 bg-primary-50 text-primary-850 rounded-full mb-6">
-                  <CheckCircle2 className="h-12 w-12" />
-                </div>
-                
-                <h3 className="font-serif text-2xl font-bold text-sage-900 mb-2">Đăng Ký Trị Liệu Thành Công!</h3>
-                <p className="text-xs text-sage-500 mb-8 max-w-md mx-auto leading-relaxed">
-                  Lịch trị liệu của bạn đã được xác nhận. Tiến trình đồng bộ Google Calendar và hàng đợi gửi email nhắc nhở SendGrid đã được kích hoạt.
-                </p>
+            <h1 className="font-serif text-3xl font-normal text-sage-900 mb-2">
+              Đặt Phòng Thành Công!
+            </h1>
+            <p className="text-sage-600 text-xs sm:text-sm max-w-md mx-auto mb-8 font-light leading-relaxed">
+              Cảm ơn quý khách đã tin tưởng lựa chọn Ngũ Sơn Resort. Giao dịch đặt cọc đã được xác minh thành công. Chi tiết đặt phòng đã được lưu ở trạng thái **CONFIRMED**.
+            </p>
 
-                <div className="border border-primary-100 bg-primary-50/20 text-left p-6 sm:p-8 space-y-4 mb-8 text-xs sm:text-sm">
-                  <div className="flex justify-between pb-3 border-b border-primary-100 font-bold uppercase text-[9px] text-sage-400">
-                    <span>Phiếu hẹn trị liệu</span>
-                    <span className="font-mono text-primary-800">MÃ LỊCH HẸN: SPA-{spaSuccessResponse.spaBookingId}</span>
-                  </div>
-                  
-                  <div className="grid grid-cols-2 gap-y-2.5">
-                    <span className="text-sage-500 font-light">Tên khách hàng:</span>
-                    <span className="font-semibold text-right">{spaSuccessResponse.guestName}</span>
+            {/* Final receipt breakdown */}
+            <div className="border border-primary-100 bg-primary-50/20 text-left p-6 sm:p-8 space-y-4 mb-8 text-xs sm:text-sm">
+              <div className="flex justify-between pb-3 border-b border-primary-100">
+                <span className="font-bold uppercase tracking-wider text-sage-400 text-[10px]">
+                  Phiếu Đặt Lịch Trị Liệu & Nghỉ Dưỡng
+                </span>
+                <span className="font-mono text-primary-800 font-bold">
+                  CODE: BK-{Math.floor(100000 + Math.random() * 900000)}
+                </span>
+              </div>
 
-                    <span className="text-sage-500 font-light">Dịch vụ trị liệu:</span>
-                    <span className="font-semibold text-right text-primary-800">{spaSuccessResponse.serviceName}</span>
+              <div className="grid grid-cols-2 gap-y-2.5">
+                <span className="text-sage-500 font-light">Họ và tên khách hàng:</span>
+                <span className="font-semibold text-right">{guestInfo.fullName}</span>
 
-                    <span className="text-sage-500 font-light">Kỹ thuật viên phụ trách:</span>
-                    <span className="font-semibold text-right">{spaSuccessResponse.therapistName}</span>
+                <span className="text-sage-500 font-light">Số điện thoại liên lạc:</span>
+                <span className="font-semibold text-right">{guestInfo.phone}</span>
 
-                    <span className="text-sage-500 font-light">Phòng trị liệu:</span>
-                    <span className="font-semibold text-right font-mono">{spaSuccessResponse.roomName}</span>
+                <span className="text-sage-500 font-light">Địa chỉ email:</span>
+                <span className="font-semibold text-right">{guestInfo.email}</span>
 
-                    <span className="text-sage-500 font-light">Khung giờ hẹn:</span>
-                    <span className="font-semibold text-right font-mono">
-                      {new Date(spaSuccessResponse.startDateTime).toLocaleString("vi-VN")} &rarr; {new Date(spaSuccessResponse.endDateTime).toLocaleTimeString("vi-VN")}
+                <span className="text-sage-500 font-light">Thời gian lưu trú:</span>
+                <span className="font-semibold text-right">
+                  {guestInfo.checkInDate} → {guestInfo.checkOutDate} ({nightsCount} Đêm)
+                </span>
+
+                <span className="text-sage-500 font-light">Số khách đi cùng:</span>
+                <span className="font-semibold text-right">{guestInfo.guestsCount} Khách</span>
+
+                <span className="text-sage-500 font-light">Căn biệt thự đã chọn:</span>
+                <span className="font-semibold text-right text-primary-800">{selectedVilla?.title}</span>
+
+                {selectedServices.length > 0 && (
+                  <>
+                    <span className="text-sage-500 font-light">Các dịch vụ kèm theo:</span>
+                    <span className="font-semibold text-right text-sage-700">
+                      {selectedServices.map((s) => s.title.split("&")[0].trim()).join(", ")}
                     </span>
+                  </>
+                )}
+              </div>
 
-                    <span className="text-sage-500 font-light">Hình thức đặt lịch:</span>
-                    <span className="font-semibold text-right">
-                      {spaSuccessResponse.isPackageIncluded ? "Đã bao gồm trong gói (0 đ)" : `Đặt thêm ngoài gói (${formatCurrency(spaSuccessResponse.priceAtBooking)})`}
-                    </span>
-                  </div>
+              <div className="pt-4 border-t border-primary-100 space-y-2.5 text-xs">
+                <div className="flex justify-between">
+                  <span className="text-sage-500 font-light">Tổng chi phí đặt phòng:</span>
+                  <span className="font-semibold text-sage-950">{formatCurrency(totalAmount)}</span>
                 </div>
-
-                <div className="flex justify-center space-x-4">
-                  <button
-                    onClick={() => {
-                      setSpaSuccessResponse(null);
-                      setAutoMatchedData(null);
-                      setSpaError("");
-                    }}
-                    className="px-8 py-3 bg-primary-850 text-white hover:bg-primary-900 text-xs font-bold uppercase tracking-wider cursor-pointer"
-                  >
-                    Đăng ký ca khác
-                  </button>
-                  <Link
-                    to="/"
-                    className="px-8 py-3 border border-sage-800 text-sage-800 hover:bg-sage-50 text-xs font-bold uppercase tracking-wider"
-                  >
-                    Về trang chủ
-                  </Link>
+                <div className="flex justify-between text-green-700 font-semibold bg-green-50 px-2 py-1">
+                  <span>Số tiền cọc đã thanh toán (30%):</span>
+                  <span>{formatCurrency(depositAmount)}</span>
+                </div>
+                <div className="flex justify-between text-primary-950 font-bold border-t border-primary-100/50 pt-2 text-sm sm:text-base font-serif">
+                  <span>Số tiền cần trả tại quầy (70%):</span>
+                  <span>{formatCurrency(remainingAmount)}</span>
                 </div>
               </div>
-            ) : (
-              /* SPA FORM */
-              <form onSubmit={handleSpaBookSubmit} className="bg-white border border-primary-100 p-6 sm:p-8 shadow-xs space-y-6">
-                
-                {spaError && (
-                  <div className="p-4 bg-red-50 text-red-700 text-xs border border-red-100 flex items-start space-x-2.5">
-                    <AlertCircle className="h-5 w-5 text-red-500 mt-0.5 flex-shrink-0" />
-                    <span><strong>Lỗi đặt lịch:</strong> {spaError}</span>
-                  </div>
-                )}
+            </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 text-xs sm:text-sm">
-                  
-                  {/* Select Booking Type */}
-                  <div className="sm:col-span-2">
-                    <label className="block text-resort-label uppercase text-sage-900 mb-2">Hình thức áp phí</label>
-                    <div className="flex gap-4">
-                      <label className="flex items-center space-x-2.5 p-3.5 border border-primary-100 w-1/2 cursor-pointer hover:bg-primary-50/5">
-                        <input
-                          type="radio"
-                          name="isPackageIncluded"
-                          checked={spaBookingRequest.isPackageIncluded === true}
-                          onChange={() => setSpaBookingRequest({ ...spaBookingRequest, isPackageIncluded: true })}
-                        />
-                        <div>
-                          <span className="font-bold block text-xs">Theo gói trị liệu</span>
-                          <span className="text-[9px] text-sage-400 font-light block mt-0.5">Trừ vào số buổi spa của gói biệt thự</span>
-                        </div>
-                      </label>
-                      
-                      <label className="flex items-center space-x-2.5 p-3.5 border border-primary-100 w-1/2 cursor-pointer hover:bg-primary-50/5">
-                        <input
-                          type="radio"
-                          name="isPackageIncluded"
-                          checked={spaBookingRequest.isPackageIncluded === false}
-                          onChange={() => setSpaBookingRequest({ ...spaBookingRequest, isPackageIncluded: false })}
-                        />
-                        <div>
-                          <span className="font-bold block text-xs">Đặt dịch vụ lẻ (Trả phí thêm)</span>
-                          <span className="text-[9px] text-sage-400 font-light block mt-0.5">Tính vào hoá đơn folio lúc check-out</span>
-                        </div>
-                      </label>
-                    </div>
-                  </div>
+            <div className="flex flex-col sm:flex-row justify-center gap-4">
+              <Link
+                to="/"
+                className="inline-flex items-center justify-center px-8 py-3 bg-primary-800 text-white text-resort-button tracking-wider hover:bg-primary-900 transition-all uppercase rounded-none cursor-pointer"
+              >
+                Về trang chủ
+              </Link>
+              <button
+                onClick={() => window.print()}
+                className="inline-flex items-center justify-center px-8 py-3 border border-sage-800 text-sage-800 text-resort-button tracking-wider hover:bg-sage-50 transition-all uppercase rounded-none"
+              >
+                In phiếu xác nhận
+              </button>
+            </div>
 
-                  {/* Customer Selector / Room Booking Selector (Inputs for testing/custom values) */}
-                  <div>
-                    <label className="block text-resort-label uppercase text-sage-900 mb-2">Mã Khách Hàng (User ID)</label>
-                    <input
-                      type="number"
-                      value={spaBookingRequest.userId}
-                      onChange={(e) => setSpaBookingRequest({ ...spaBookingRequest, userId: Number(e.target.value) })}
-                      className="w-full px-4 py-3 bg-sage-50/50 border border-primary-200/50 text-resort-input text-sage-900 focus:outline-none"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-resort-label uppercase text-sage-900 mb-2">Mã Đặt Phòng (Room Booking ID)</label>
-                    <input
-                      type="number"
-                      value={spaBookingRequest.roomBookingId}
-                      onChange={(e) => setSpaBookingRequest({ ...spaBookingRequest, roomBookingId: Number(e.target.value) })}
-                      className="w-full px-4 py-3 bg-sage-50/50 border border-primary-200/50 text-resort-input text-sage-900 focus:outline-none"
-                      disabled={!spaBookingRequest.isPackageIncluded}
-                    />
-                  </div>
-
-                  {/* Select Spa Service */}
-                  <div className="sm:col-span-2">
-                    <label className="block text-resort-label uppercase text-sage-900 mb-2">Gói dịch vụ spa / trị liệu</label>
-                    <select
-                      value={spaBookingRequest.spaId}
-                      onChange={(e) => setSpaBookingRequest({ ...spaBookingRequest, spaId: Number(e.target.value) })}
-                      className="w-full px-4 py-3 bg-sage-50/50 border border-primary-200/50 text-resort-input text-sage-900 focus:outline-none appearance-none"
-                    >
-                      {(spaServicesList.length > 0 ? spaServicesList : [
-                        { spaId: 1, serviceName: "Hot Volcanic Stone Massage", durationMinutes: 90, price: 1200000 },
-                        { spaId: 2, serviceName: "Dao Red Leaf Herbal Bath", durationMinutes: 45, price: 600000 },
-                        { spaId: 3, serviceName: "Spinal Adjustment Therapy", durationMinutes: 60, price: 1500000 },
-                      ]).map((s) => (
-                        <option key={s.spaId} value={s.spaId}>
-                          {s.serviceName} ({s.durationMinutes} phút) - {formatCurrency(s.price)}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  {/* Date & Time */}
-                  <div className="sm:col-span-2">
-                    <label className="block text-resort-label uppercase text-sage-900 mb-2">Ngày giờ hẹn</label>
-                    <input
-                      type="datetime-local"
-                      value={spaBookingRequest.startDateTime}
-                      onChange={(e) => setSpaBookingRequest({ ...spaBookingRequest, startDateTime: e.target.value })}
-                      className="w-full px-4 py-3 bg-sage-50/50 border border-primary-200/50 text-resort-input text-sage-900 focus:outline-none"
-                    />
-                  </div>
-
-                  {/* Smart Scheduling Choice */}
-                  <div className="sm:col-span-2">
-                    <label className="block text-resort-label uppercase text-sage-900 mb-2">Chỉ định tài nguyên</label>
-                    <div className="flex gap-4">
-                      <label className="flex items-center space-x-2.5 p-3.5 border border-primary-100 w-1/2 cursor-pointer hover:bg-primary-50/5">
-                        <input
-                          type="radio"
-                          name="autoMatch"
-                          checked={spaBookingRequest.autoMatch === true}
-                          onChange={() => setSpaBookingRequest({ ...spaBookingRequest, autoMatch: true })}
-                        />
-                        <div>
-                          <span className="font-bold block text-xs">Tự ghép lịch thông minh (Real-time)</span>
-                          <span className="text-[9px] text-sage-400 font-light block mt-0.5">Hệ thống chọn Kỹ thuật viên & Phòng trống phù hợp</span>
-                        </div>
-                      </label>
-                      
-                      <label className="flex items-center space-x-2.5 p-3.5 border border-primary-100 w-1/2 cursor-pointer hover:bg-primary-50/5">
-                        <input
-                          type="radio"
-                          name="autoMatch"
-                          checked={spaBookingRequest.autoMatch === false}
-                          onChange={() => setSpaBookingRequest({ ...spaBookingRequest, autoMatch: false })}
-                        />
-                        <div>
-                          <span className="font-bold block text-xs">Tự chọn Kỹ thuật viên & Phòng</span>
-                          <span className="text-[9px] text-sage-400 font-light block mt-0.5">Chỉ định cụ thể chuyên gia trị liệu</span>
-                        </div>
-                      </label>
-                    </div>
-                  </div>
-
-                  {/* Auto-match recommendation trigger / display */}
-                  {spaBookingRequest.autoMatch ? (
-                    <div className="sm:col-span-2 bg-primary-50/10 border border-primary-100 p-5 space-y-4">
-                      <div className="flex justify-between items-center">
-                        <span className="text-[10px] text-primary-850 font-bold uppercase tracking-wider">Trạng thái ghép cặp</span>
-                        
-                        <button
-                          type="button"
-                          disabled={isAutoMatching}
-                          onClick={handleSpaAutoMatch}
-                          className="px-4 py-2 bg-primary-900 text-white text-[10px] font-bold uppercase hover:bg-primary-850 cursor-pointer disabled:opacity-50"
-                        >
-                          {isAutoMatching ? "Đang truy vấn..." : "Quét lịch trống"}
-                        </button>
-                      </div>
-
-                      {autoMatchedData ? (
-                        <div className="grid grid-cols-2 gap-4 text-xs bg-white p-4 border border-primary-100/50">
-                          <div>
-                            <span className="text-sage-400 block text-[9px] uppercase tracking-wider mb-1">Chuyên gia trống</span>
-                            <span className="font-semibold text-sage-900">💆 {autoMatchedData.therapistName}</span>
-                          </div>
-                          <div>
-                            <span className="text-sage-400 block text-[9px] uppercase tracking-wider mb-1">Phòng trị liệu trống</span>
-                            <span className="font-semibold text-sage-900 font-mono">🚪 {autoMatchedData.roomName}</span>
-                          </div>
-                        </div>
-                      ) : (
-                        <p className="text-[10px] text-sage-500 italic">Nhấn quét lịch trống để kiểm tra mức độ khả dụng trước khi ghi nhận đặt.</p>
-                      )}
-                    </div>
-                  ) : (
-                    /* Manual selections */
-                    <>
-                      <div>
-                        <label className="block text-resort-label uppercase text-sage-900 mb-2">Kỹ thuật viên</label>
-                        <select
-                          value={spaBookingRequest.therapistId}
-                          onChange={(e) => setSpaBookingRequest({ ...spaBookingRequest, therapistId: Number(e.target.value) })}
-                          className="w-full px-4 py-3 bg-sage-50/50 border border-primary-200/50 text-resort-input text-sage-900 focus:outline-none appearance-none"
-                        >
-                          <option value="3">Bác Sĩ Hải - Trị Liệu</option>
-                          <option value="4">Phạm Bếp Trưởng (Testing)</option>
-                        </select>
-                      </div>
-
-                      <div>
-                        <label className="block text-resort-label uppercase text-sage-900 mb-2">Phòng trị liệu</label>
-                        <select
-                          value={spaBookingRequest.treatmentRoomId}
-                          onChange={(e) => setSpaBookingRequest({ ...spaBookingRequest, treatmentRoomId: Number(e.target.value) })}
-                          className="w-full px-4 py-3 bg-sage-50/50 border border-primary-200/50 text-resort-input text-sage-900 focus:outline-none appearance-none"
-                        >
-                          <option value="1">Therapy Room A</option>
-                          <option value="2">Therapy Room B</option>
-                          <option value="3">Red Dao Bath Room 1</option>
-                        </select>
-                      </div>
-                    </>
-                  )}
-                </div>
-
-                <div className="pt-6 border-t border-primary-50 flex justify-between items-center">
-                  <span className="text-[10px] text-sage-400 font-light flex items-center">
-                    <ShieldCheck className="h-4.5 w-4.5 text-primary-650 mr-1.5" />
-                    Bảo mật thông tin sức khoẻ Decree 13/2023/NĐ-CP
-                  </span>
-                  
-                  <button
-                    type="submit"
-                    disabled={isBookingSpa}
-                    className="px-8 py-3.5 bg-primary-800 hover:bg-primary-900 text-white text-resort-button tracking-widest uppercase rounded-none transition-all flex items-center cursor-pointer disabled:opacity-70"
-                  >
-                    {isBookingSpa ? "Đang xác thực đặt..." : "Xác nhận lịch trị liệu"}
-                  </button>
-                </div>
-              </form>
-            )}
+            <div className="mt-8 pt-6 border-t border-sage-100 flex justify-center items-center text-[10px] text-sage-400 space-x-2">
+              <ShieldCheck className="h-4.5 w-4.5 text-primary-600" />
+              <span>Giao dịch bảo mật SSL. Email xác nhận đặt phòng đã được gửi tự động.</span>
+            </div>
           </div>
         ) : (
-          /* ORIGINAL VILLA BOOKING FLOW */
+          /* ACTIVE STEPS FLOW */
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
             
             {/* Left 8 Columns: Dynamic Step Form Panel */}
@@ -720,7 +611,7 @@ export default function BookingPage() {
                       Vui lòng nhập các thông tin liên lạc chính xác để tạo hồ sơ khách lưu trú ban đầu.
                     </p>
                   </div>
- 
+
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 text-xs sm:text-sm">
                     
                     {/* Full Name */}
@@ -745,7 +636,7 @@ export default function BookingPage() {
                       </div>
                       {formErrors.fullName && <span className="text-[10px] text-red-500 font-normal mt-1 block">{formErrors.fullName}</span>}
                     </div>
- 
+
                     {/* Phone Number */}
                     <div>
                       <label className="block text-resort-label uppercase text-sage-900 mb-2">
@@ -768,7 +659,7 @@ export default function BookingPage() {
                       </div>
                       {formErrors.phone && <span className="text-[10px] text-red-500 font-normal mt-1 block">{formErrors.phone}</span>}
                     </div>
- 
+
                     {/* Email Address */}
                     <div>
                       <label className="block text-resort-label uppercase text-sage-900 mb-2">
@@ -791,7 +682,7 @@ export default function BookingPage() {
                       </div>
                       {formErrors.email && <span className="text-[10px] text-red-500 font-normal mt-1 block">{formErrors.email}</span>}
                     </div>
- 
+
                     {/* Guests count */}
                     <div>
                       <label className="block text-resort-label uppercase text-sage-900 mb-2">
@@ -813,7 +704,7 @@ export default function BookingPage() {
                         <Users className="h-4.5 w-4.5 text-sage-400 absolute left-3 top-1/2 -translate-y-1/2" />
                       </div>
                     </div>
- 
+
                     {/* Check In Date */}
                     <div>
                       <label className="block text-resort-label uppercase text-sage-900 mb-2">
@@ -832,7 +723,7 @@ export default function BookingPage() {
                         <Calendar className="h-4.5 w-4.5 text-sage-400 absolute left-3 top-1/2 -translate-y-1/2" />
                       </div>
                     </div>
- 
+
                     {/* Check Out Date */}
                     <div>
                       <label className="block text-resort-label uppercase text-sage-900 mb-2">
@@ -854,23 +745,9 @@ export default function BookingPage() {
                       </div>
                       {formErrors.checkOutDate && <span className="text-[10px] text-red-500 font-normal mt-1 block">{formErrors.checkOutDate}</span>}
                     </div>
- 
-                    {/* Health Note / Allergies */}
-                    <div className="sm:col-span-2">
-                      <label className="block text-resort-label uppercase text-sage-900 mb-2">
-                        Lưu ý sức khỏe / dị ứng thức ăn (nếu có)
-                      </label>
-                      <div className="relative">
-                        <textarea
-                          placeholder="VD: Dị ứng tôm cua ghẹ, bị đau lưng cột sống, cần hạn chế vận động mạnh..."
-                          rows="2.5"
-                          value={guestInfo.healthNote}
-                          onChange={(e) => setGuestInfo({ ...guestInfo, healthNote: e.target.value })}
-                          className="w-full px-4 py-3 bg-sage-50/50 border border-primary-200/50 text-resort-input text-sage-900 rounded-none focus:outline-none focus:ring-1 focus:ring-primary-400"
-                        />
-                      </div>
-                    </div>
- 
+
+                    {/* Removed Health Note from here as it is now in Step 2 */}
+
                     {/* Special requests */}
                     <div className="sm:col-span-2">
                       <label className="block text-resort-label uppercase text-sage-900 mb-2">
@@ -887,31 +764,187 @@ export default function BookingPage() {
                       </div>
                     </div>
                   </div>
- 
+
                   <div className="pt-6 border-t border-primary-50 flex justify-end">
                     <button
                       type="button"
                       onClick={handleNextStep}
                       className="px-8 py-3.5 bg-primary-800 hover:bg-primary-900 text-white text-resort-button tracking-widest uppercase rounded-none transition-all duration-300 flex items-center cursor-pointer"
                     >
-                      Chọn Villa & Dịch vụ <ChevronRight className="h-4 w-4 ml-1.5" />
+                      Khai báo sức khỏe <ChevronRight className="h-4 w-4 ml-1.5" />
                     </button>
                   </div>
                 </div>
               )}
- 
+
               {/* Step 2 Page Content Panel */}
               {step === 2 && (
                 <div className="space-y-8 text-left animate-fade-in">
                   <div className="border-b border-primary-50 pb-3 mb-6">
                     <h2 className="text-resort-section text-sage-950 mb-1">
-                      Bước 2: Chọn Không Gian & Trải Nghiệm
+                      Bước 2: Hồ Sơ Sức Khỏe & Chế Độ Ăn
+                    </h2>
+                    <p className="text-resort-desc">
+                      Thông tin sức khỏe giúp chúng tôi cá nhân hóa dịch vụ Spa, thực đơn và trị liệu dành riêng cho bạn. Dữ liệu sẽ được mã hóa và bảo mật.
+                    </p>
+                  </div>
+
+                  {formErrors.consent && (
+                    <div className="mb-6 p-4 bg-red-50 text-red-700 text-sm border border-red-100 flex items-start gap-2">
+                      <AlertTriangle className="h-4 w-4 flex-shrink-0 mt-0.5" />
+                      <span>{formErrors.consent}</span>
+                    </div>
+                  )}
+
+                  <div className="space-y-8">
+                    {/* Section 1: Dietary Preference */}
+                    <div>
+                      <h3 className="text-sm font-bold text-sage-800 uppercase tracking-wider mb-3 flex items-center gap-2">
+                        <Leaf className="h-4 w-4 text-primary-700" />
+                        Chế Độ Ăn Uống
+                      </h3>
+                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                        {DIET_OPTIONS.map((opt) => (
+                          <label
+                            key={opt.key}
+                            className={`flex items-center justify-center p-3 rounded-none border cursor-pointer text-xs font-semibold transition-all ${
+                              dietaryPreference === opt.key
+                                ? "border-primary-800 bg-primary-50 text-primary-900"
+                                : "border-primary-100 bg-white text-sage-600 hover:border-primary-300"
+                            }`}
+                          >
+                            <input
+                              type="radio"
+                              name="dietaryPreference"
+                              value={opt.key}
+                              checked={dietaryPreference === opt.key}
+                              onChange={() => setDietaryPreference(opt.key)}
+                              className="sr-only"
+                            />
+                            {opt.label}
+                          </label>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Section 2: Food Allergies */}
+                    <div>
+                      <h3 className="text-sm font-bold text-sage-800 uppercase tracking-wider mb-3 flex items-center gap-2">
+                        <AlertTriangle className="h-4 w-4 text-amber-600" />
+                        Dị Ứng Thực Phẩm
+                      </h3>
+                      <div className="grid grid-cols-2 gap-3 mb-3">
+                        {ALLERGY_OPTIONS.map((opt) => (
+                          <label
+                            key={opt.key}
+                            className={`flex items-center gap-2 p-3 rounded-none border cursor-pointer text-xs font-medium transition-all ${
+                              selectedAllergies.includes(opt.key)
+                                ? "border-amber-400 bg-amber-50 text-amber-800"
+                                : "border-primary-100 bg-white text-sage-600 hover:border-primary-300"
+                            }`}
+                          >
+                            <input
+                              type="checkbox"
+                              checked={selectedAllergies.includes(opt.key)}
+                              onChange={() => toggleAllergy(opt.key)}
+                              className="w-4 h-4 accent-amber-500"
+                            />
+                            {opt.label}
+                          </label>
+                        ))}
+                      </div>
+                      <input
+                        type="text"
+                        value={otherAllergy}
+                        onChange={(e) => setOtherAllergy(e.target.value)}
+                        placeholder="Dị ứng khác (nếu có)..."
+                        className="w-full px-4 py-3 bg-sage-50/50 border border-primary-200/50 text-resort-input text-sage-900 rounded-none focus:outline-none focus:ring-1 focus:ring-primary-400"
+                      />
+                    </div>
+
+                    {/* Section 3: Physical Condition */}
+                    <div>
+                      <h3 className="text-sm font-bold text-sage-800 uppercase tracking-wider mb-3 flex items-center gap-2">
+                        <Heart className="h-4 w-4 text-rose-500" />
+                        Tình Trạng Thể Chất
+                      </h3>
+                      <p className="text-xs text-sage-500 mb-3">
+                        Ví dụ: Đau lưng, huyết áp cao, đang mang thai... Thông tin này chỉ Kỹ thuật viên trị liệu mới được xem.
+                      </p>
+                      <textarea
+                        value={physicalCondition}
+                        onChange={(e) => setPhysicalCondition(e.target.value)}
+                        rows={3}
+                        placeholder="Mô tả tình trạng sức khỏe thể chất của bạn..."
+                        className="w-full px-4 py-3 bg-sage-50/50 border border-primary-200/50 text-resort-input text-sage-900 rounded-none focus:outline-none focus:ring-1 focus:ring-primary-400 resize-none"
+                      />
+                    </div>
+
+                    {/* Section 4: Explicit Consent */}
+                    <div className="bg-amber-50/70 p-5 space-y-4 border-l-4 border-amber-500 rounded-sm">
+                      <div className="flex items-center gap-2 mb-1">
+                        <ShieldCheck className="h-5 w-5 text-amber-600" />
+                        <h3 className="text-sm font-bold text-amber-800">
+                          Cam Kết Thu Thập Dữ Liệu (Nghị định 356/2025/NĐ-CP)
+                        </h3>
+                      </div>
+                      <label className="flex items-start gap-3 cursor-pointer group">
+                        <input
+                          type="checkbox"
+                          checked={consentDataProcessing}
+                          onChange={(e) => setConsentDataProcessing(e.target.checked)}
+                          className="w-4 h-4 mt-1 accent-amber-600 flex-shrink-0"
+                        />
+                        <span className="text-xs text-amber-900">
+                          <strong>Đồng ý Xử lý Dữ liệu Sức khỏe:</strong> Tôi đồng ý cho Ngũ Sơn Resort lưu trữ và xử lý thông tin sức khỏe của tôi (được mã hóa AES-256) nhằm cung cấp dịch vụ phù hợp.
+                        </span>
+                      </label>
+                      <label className="flex items-start gap-3 cursor-pointer group">
+                        <input
+                          type="checkbox"
+                          checked={consentSharing}
+                          onChange={(e) => setConsentSharing(e.target.checked)}
+                          className="w-4 h-4 mt-1 accent-amber-600 flex-shrink-0"
+                        />
+                        <span className="text-xs text-amber-900">
+                          <strong>Đồng ý Chia sẻ Có Giới hạn:</strong> Tôi đồng ý chia sẻ thông tin dị ứng với bộ phận Bếp và thông tin thể chất với Kỹ thuật viên Spa.
+                        </span>
+                      </label>
+                    </div>
+                  </div>
+
+                  <div className="pt-6 border-t border-primary-50 flex justify-between gap-4">
+                    <button
+                      type="button"
+                      onClick={handlePrevStep}
+                      className="px-8 py-3.5 border border-sage-800 text-sage-800 text-resort-button tracking-wider hover:bg-sage-50 transition-all uppercase rounded-none flex items-center"
+                    >
+                      <ArrowLeft className="h-4 w-4 mr-1.5" /> Quay lại
+                    </button>
+                    
+                    <button
+                      type="button"
+                      onClick={handleNextStep}
+                      className="px-8 py-3.5 bg-primary-800 hover:bg-primary-900 text-white text-resort-button tracking-wider hover:bg-primary-950 transition-all uppercase rounded-none flex items-center cursor-pointer"
+                    >
+                      Chọn Villa & Dịch vụ <ChevronRight className="h-4 w-4 ml-1.5" />
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {/* Step 3 Page Content Panel */}
+              {step === 3 && (
+                <div className="space-y-8 text-left animate-fade-in">
+                  <div className="border-b border-primary-50 pb-3 mb-6">
+                    <h2 className="text-resort-section text-sage-950 mb-1">
+                      Bước 3: Chọn Không Gian & Trải Nghiệm
                     </h2>
                     <p className="text-resort-desc">
                       Lựa chọn 1 biệt thự nghỉ dưỡng và tích hợp thêm các dịch vụ trị liệu cao cấp đi kèm.
                     </p>
                   </div>
- 
+
                   {/* Villa Selection Row */}
                   <div className="space-y-4">
                     <h3 className="font-serif text-lg font-bold text-sage-900 border-l-2 border-primary-700 pl-3">
@@ -975,7 +1008,7 @@ export default function BookingPage() {
                       })}
                     </div>
                   </div>
- 
+
                   {/* Addon Services Selection Row */}
                   <div className="space-y-4 pt-6 border-t border-primary-50">
                     <h3 className="font-serif text-lg font-bold text-sage-900 border-l-2 border-primary-700 pl-3">
@@ -1012,7 +1045,7 @@ export default function BookingPage() {
                                 </p>
                               </div>
                             </div>
- 
+
                             <div className="text-right flex-shrink-0">
                               <span className="font-serif text-xs sm:text-sm font-bold text-primary-950 block">
                                 {formatCurrency(service.price)}
@@ -1030,7 +1063,7 @@ export default function BookingPage() {
                       })}
                     </div>
                   </div>
- 
+
                   {/* Navigation actions */}
                   <div className="pt-6 border-t border-primary-50 flex justify-between gap-4">
                     <button
@@ -1051,19 +1084,31 @@ export default function BookingPage() {
                   </div>
                 </div>
               )}
- 
-              {/* Step 3 Page Content Panel */}
-              {step === 3 && (
+
+              {/* Step 4 Page Content Panel */}
+              {step === 4 && (
                 <div className="space-y-6 text-left animate-fade-in">
                   <div className="border-b border-primary-50 pb-3 mb-6">
                     <h2 className="text-resort-section text-sage-950 mb-1">
-                      Bước 3: Xác Nhận Đơn Đặt Lịch
+                      Bước 4: Xác Nhận Đơn Đặt Lịch
                     </h2>
                     <p className="text-resort-desc">
                       Xác nhận lại toàn bộ thông tin chi tiết trước khi hệ thống tạo mã đặt phòng tạm thời.
                     </p>
+                    {selectedPackage && (
+                      <p className="text-xs text-primary-800 mt-2 font-medium">
+                        Gói trị liệu: {selectedPackage.name} — {formatCurrency(Number(selectedPackage.price))}
+                      </p>
+                    )}
                   </div>
- 
+
+                  {bookingError && (
+                    <div className="mb-4 p-4 bg-red-50 text-red-700 text-sm border border-red-100 flex items-start gap-2">
+                      <AlertCircle className="h-4 w-4 flex-shrink-0 mt-0.5" />
+                      <span>{bookingError}</span>
+                    </div>
+                  )}
+
                   <div className="space-y-6 text-xs sm:text-sm">
                     {/* Part 1: Guest Information Info Card */}
                     <div className="bg-primary-50/15 border border-primary-100 p-6 space-y-4">
@@ -1094,25 +1139,47 @@ export default function BookingPage() {
                           </span>
                         </div>
                       </div>
- 
-                      {(guestInfo.healthNote || guestInfo.specialRequest) && (
+
+                      {guestInfo.specialRequest && (
                         <div className="pt-2 border-t border-primary-100/50 space-y-2">
-                          {guestInfo.healthNote && (
-                            <div>
-                              <span className="text-red-650 block text-[9px] uppercase tracking-wider mb-0.5">Lưu ý sức khỏe / dị ứng</span>
-                              <span className="text-sage-700 italic font-medium">{guestInfo.healthNote}</span>
-                            </div>
-                          )}
-                          {guestInfo.specialRequest && (
-                            <div>
-                              <span className="text-sage-400 block text-[9px] uppercase tracking-wider mb-0.5">Yêu cầu đặc biệt</span>
-                              <span className="text-sage-700 italic font-medium">{guestInfo.specialRequest}</span>
-                            </div>
-                          )}
+                          <div>
+                            <span className="text-sage-400 block text-[9px] uppercase tracking-wider mb-0.5">Yêu cầu đặc biệt</span>
+                            <span className="text-sage-700 italic font-medium">{guestInfo.specialRequest}</span>
+                          </div>
                         </div>
                       )}
                     </div>
- 
+
+                    {/* Part 1.5: Health Profile */}
+                    <div className="bg-primary-50/15 border border-primary-100 p-6 space-y-4">
+                      <h3 className="text-[10px] font-bold text-primary-800 uppercase tracking-widest border-b border-primary-100 pb-2 flex items-center gap-2">
+                        <Heart className="h-3 w-3" /> Hồ sơ sức khỏe & Dị ứng
+                      </h3>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                          <span className="text-sage-400 block text-[9px] uppercase tracking-wider mb-0.5">Chế độ ăn uống</span>
+                          <span className="font-semibold text-sage-900">
+                            {DIET_OPTIONS.find(d => d.key === dietaryPreference)?.label || dietaryPreference}
+                          </span>
+                        </div>
+                        <div>
+                          <span className="text-sage-400 block text-[9px] uppercase tracking-wider mb-0.5">Dị ứng thực phẩm</span>
+                          <span className="font-semibold text-amber-700">
+                            {selectedAllergies.length > 0 || otherAllergy ? (
+                              [
+                                ...selectedAllergies.map(a => ALLERGY_OPTIONS.find(opt => opt.key === a)?.label),
+                                otherAllergy
+                              ].filter(Boolean).join(", ")
+                            ) : "Không có"}
+                          </span>
+                        </div>
+                        <div className="md:col-span-2">
+                          <span className="text-sage-400 block text-[9px] uppercase tracking-wider mb-0.5">Tình trạng thể chất</span>
+                          <span className="font-semibold text-rose-700 whitespace-pre-line">{physicalCondition || "Bình thường"}</span>
+                        </div>
+                      </div>
+                    </div>
+
                     {/* Part 2: Selected services lists */}
                     <div className="bg-white border border-primary-100 p-6 space-y-4">
                       <h3 className="text-[10px] font-bold text-primary-800 uppercase tracking-widest border-b border-primary-100 pb-2">
@@ -1132,7 +1199,7 @@ export default function BookingPage() {
                           </div>
                           <span className="font-semibold text-sage-900">{formatCurrency(villaTotal)}</span>
                         </div>
- 
+
                         {/* Service items */}
                         {selectedServices.map((s) => {
                           let itemTotal = 0;
@@ -1164,7 +1231,7 @@ export default function BookingPage() {
                       </div>
                     </div>
                   </div>
- 
+
                   {/* Navigation actions */}
                   <div className="pt-6 border-t border-primary-50 flex justify-between gap-4">
                     <button
@@ -1195,26 +1262,26 @@ export default function BookingPage() {
                   </div>
                 </div>
               )}
- 
-              {/* Step 4 Page Content Panel */}
-              {step === 4 && (
+
+              {/* Step 5 Page Content Panel */}
+              {step === 5 && (
                 <div className="space-y-6 text-left animate-fade-in">
                   <div className="border-b border-primary-50 pb-3 mb-6">
                     <h2 className="text-resort-section text-sage-950 mb-1">
-                      Bước 4: Thanh Toán Đặt Cọc
+                      Bước 5: Thanh Toán Đặt Cọc
                     </h2>
                     <p className="text-resort-desc">
                       Vui lòng thanh toán khoản cọc 30% qua ngân hàng để kích hoạt trạng thái xác nhận đặt phòng tự động.
                     </p>
                   </div>
- 
+
                   <div className="flex flex-col md:flex-row items-center gap-8 bg-primary-50/15 border border-primary-100 p-6">
                     
                     {/* Left: QR Frame */}
                     <div className="w-44 h-44 bg-white p-3 border border-primary-100 flex-shrink-0 flex items-center justify-center shadow-xs">
                       {qrCodeSvg}
                     </div>
- 
+
                     {/* Right: Bank Transfer Values details */}
                     <div className="w-full space-y-3.5 text-xs sm:text-sm font-medium">
                       <div>
@@ -1223,7 +1290,7 @@ export default function BookingPage() {
                         </span>
                         <span className="text-sage-900 font-bold">MB BANK (NGÂN HÀNG QUÂN ĐỘI)</span>
                       </div>
- 
+
                       <div>
                         <span className="text-[10px] text-sage-400 uppercase tracking-wider block leading-none mb-1">
                           Số tài khoản
@@ -1245,14 +1312,14 @@ export default function BookingPage() {
                           </button>
                         </div>
                       </div>
- 
+
                       <div>
                         <span className="text-[10px] text-sage-400 uppercase tracking-wider block leading-none mb-1">
                           Chủ tài khoản
                         </span>
                         <span className="text-sage-900 uppercase font-bold">CONG TY CO PHAN NGU SON RETREAT</span>
                       </div>
- 
+
                       <div>
                         <span className="text-[10px] text-sage-400 uppercase tracking-wider block leading-none mb-1">
                           Số tiền đặt cọc (30%)
@@ -1274,7 +1341,7 @@ export default function BookingPage() {
                           </button>
                         </div>
                       </div>
- 
+
                       <div>
                         <span className="text-[10px] text-sage-400 uppercase tracking-wider block leading-none mb-1">
                           Nội dung chuyển khoản
@@ -1286,7 +1353,7 @@ export default function BookingPage() {
                           <button
                             type="button"
                             onClick={() => handleCopyText(`NS ${guestInfo.phone} ${guestInfo.checkInDate.replace(/-/g, "")}`, "memo")}
-                            className="text-sage-455 hover:text-primary-855 transition-colors p-1"
+                            className="text-sage-450 hover:text-primary-850 transition-colors p-1"
                           >
                             {copiedField === "memo" ? (
                               <Check className="h-4 w-4 text-green-700" />
@@ -1298,14 +1365,14 @@ export default function BookingPage() {
                       </div>
                     </div>
                   </div>
- 
+
                   <div className="p-4 bg-primary-50/50 border border-primary-100/50 flex items-start space-x-2 text-[10px] text-sage-600 leading-relaxed font-light">
                     <Info className="h-4 w-4 text-primary-600 mt-0.5 flex-shrink-0" />
                     <span>
                       Sau khi chuyển khoản cọc thành công, hệ thống robot đối soát của Ngũ Sơn sẽ ghi nhận và kích hoạt mã Booking trong 1 phút. Nhấn nút xác thực bên dưới để thử nghiệm giả lập thanh toán.
                     </span>
                   </div>
- 
+
                   {/* Submit actions */}
                   <div className="pt-6 border-t border-primary-50 flex flex-col sm:flex-row justify-between items-center gap-4">
                     <span className="text-xs text-sage-500 font-light flex items-center">
@@ -1331,7 +1398,7 @@ export default function BookingPage() {
                 </div>
               )}
             </div>
- 
+
             {/* Right 4 Columns: Dynamic Booking Bill Summary Stick Widget */}
             <div className="lg:col-span-4 space-y-6">
               <div className={`bg-white border border-primary-100 p-6 shadow-xs text-left sticky top-28 ${radius.card}`}>
@@ -1345,7 +1412,7 @@ export default function BookingPage() {
                     <span className="text-sage-800">Biệt thự ({nightsCount} đêm):</span>
                     <span className="text-sage-950 font-mono">{formatCurrency(villaTotal)}</span>
                   </div>
- 
+
                   {/* Addon list */}
                   {selectedServices.length > 0 && (
                     <div className="pt-2 border-t border-primary-50 space-y-2">
@@ -1364,25 +1431,25 @@ export default function BookingPage() {
                       })}
                     </div>
                   )}
- 
+
                   {/* Billing status flags */}
                   <div className="pt-4 border-t border-primary-100 space-y-2.5">
                     <div className="flex justify-between font-serif text-base text-sage-950">
                       <span>Tổng chi phí:</span>
                       <span className="font-bold">{formatCurrency(totalAmount)}</span>
                     </div>
- 
+
                     <div className="flex justify-between text-xs font-semibold text-green-700 bg-green-50/50 p-2">
                       <span>Cọc trước (30%):</span>
                       <span className="font-mono">{formatCurrency(depositAmount)}</span>
                     </div>
- 
+
                     <div className="flex justify-between text-xs text-sage-500 p-2 border border-dashed border-primary-100">
                       <span>Trả tại quầy (70%):</span>
                       <span className="font-mono">{formatCurrency(remainingAmount)}</span>
                     </div>
                   </div>
- 
+
                   {/* Technical statuses details */}
                   <div className="pt-4 border-t border-primary-50 space-y-2 text-[10px] font-mono font-medium text-sage-400 bg-primary-50/30 p-3">
                     <div className="flex justify-between">

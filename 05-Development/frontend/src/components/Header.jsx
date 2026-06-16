@@ -1,6 +1,7 @@
-import React, { useState, useEffect } from "react";
-import { Link, useLocation } from "react-router-dom";
-import { Menu, X, Leaf } from "lucide-react";
+import React, { useState, useEffect, useRef } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Menu, X, Leaf, Heart, LogOut, User, ChevronDown, CalendarDays, CreditCard, Clock } from "lucide-react";
+import { userApi } from "../api";
 
 const navItems = [
   { label: "Trang chủ", href: "/" },
@@ -14,7 +15,77 @@ const navItems = [
 export default function Header() {
   const [isOpen, setIsOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
+  const [dropdownOpen, setDropdownOpen] = useState(false);
+  const dropdownRef = useRef(null);
   const location = useLocation();
+  const navigate = useNavigate();
+  const hasLocalToken = !!localStorage.getItem("token");
+  const isLoggedIn = hasLocalToken || !!sessionStorage.getItem("token");
+  const userFullName = hasLocalToken
+    ? (localStorage.getItem("userFullName") || "")
+    : (sessionStorage.getItem("userFullName") || "");
+
+  // Compute initials from full name
+  const getInitials = (name) => {
+    if (!name || typeof name !== "string") return "KH";
+    return name.split(" ").slice(-2).map((w) => w[0]).join("").toUpperCase() || "KH";
+  };
+
+  const [latestBooking, setLatestBooking] = useState(null);
+  const [loadingBooking, setLoadingBooking] = useState(false);
+
+  const fmtDate = (val) => {
+    if (!val) return "—";
+    return new Date(val).toLocaleDateString("vi-VN", {
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric",
+    });
+  };
+
+  useEffect(() => {
+    if (isLoggedIn && (dropdownOpen || isOpen)) {
+      setLoadingBooking(true);
+      userApi.getMyBookings()
+        .then((bookings) => {
+          if (bookings && bookings.length > 0) {
+            const activeBooking = bookings.find(b => b.status !== "CANCELLED") || bookings[0];
+            setLatestBooking(activeBooking);
+          } else {
+            setLatestBooking(null);
+          }
+        })
+        .catch((err) => {
+          console.error("Error fetching bookings for dropdown:", err);
+          setLatestBooking(null);
+        })
+        .finally(() => {
+          setLoadingBooking(false);
+        });
+    }
+  }, [isLoggedIn, dropdownOpen, isOpen]);
+
+  const handleLogout = () => {
+    localStorage.removeItem("token");
+    localStorage.removeItem("userFullName");
+    localStorage.removeItem("userRole");
+    sessionStorage.removeItem("token");
+    sessionStorage.removeItem("userFullName");
+    sessionStorage.removeItem("userRole");
+    setDropdownOpen(false);
+    navigate("/dang-nhap");
+  };
+
+  // Close dropdown when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target)) {
+        setDropdownOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -111,24 +182,121 @@ export default function Header() {
             })}
           </nav>
 
-          {/* Right Side: Separate Login / Register / Book buttons */}
+          {/* Right Side: Auth buttons or user avatar dropdown */}
           <div className="hidden xl:flex items-center space-x-2 flex-shrink-0">
-            <Link
-              to="/dang-nhap"
-              className={`whitespace-nowrap px-3 py-2 text-xs font-semibold tracking-wider transition-all duration-300 hover:scale-105 ${
-                showGlass ? "text-sage-700 hover:text-primary-900" : "text-white/80 hover:text-white"
-              }`}
-            >
-              Đăng nhập
-            </Link>
-            <Link
-              to="/dang-ky"
-              className={`whitespace-nowrap px-4 py-2 text-xs font-semibold tracking-wider transition-all duration-300 hover:scale-105 ${
-                showGlass ? "text-sage-700 hover:text-primary-900" : "text-white/80 hover:text-white"
-              }`}
-            >
-              Đăng ký
-            </Link>
+            {isLoggedIn ? (
+              <>
+                {/* Avatar Dropdown */}
+                <div className="relative" ref={dropdownRef}>
+                  <button
+                    onClick={() => setDropdownOpen((prev) => !prev)}
+                    className={`flex items-center gap-2 px-3 py-1.5 rounded-full transition-all duration-200 hover:scale-105 cursor-pointer ${
+                      showGlass
+                        ? "bg-primary-100 hover:bg-primary-200 text-primary-900"
+                        : "bg-white/15 hover:bg-white/25 text-white"
+                    }`}
+                  >
+                    {/* Initials avatar */}
+                    <span className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0 ${
+                      showGlass ? "bg-primary-800 text-white" : "bg-white/90 text-primary-900"
+                    }`}>
+                      {getInitials(userFullName)}
+                    </span>
+                    <span className="text-xs font-semibold tracking-wide max-w-[100px] truncate hidden 2xl:block">
+                      {userFullName || "Tài khoản"}
+                    </span>
+                    <ChevronDown className={`h-3.5 w-3.5 transition-transform duration-200 ${dropdownOpen ? "rotate-180" : ""}`} />
+                  </button>
+
+                  {/* Dropdown menu */}
+                  {dropdownOpen && (
+                    <div className="absolute right-0 top-full mt-2 w-52 bg-white rounded-2xl shadow-xl border border-primary-100 overflow-hidden z-50 animate-[fadeIn_0.15s_ease-out]">
+                      {/* User info header */}
+                      <div className="px-4 py-3 bg-primary-50 border-b border-primary-100">
+                        <p className="text-xs font-bold text-sage-900 truncate">{userFullName || "Khách hàng"}</p>
+                        <p className="text-[10px] text-sage-500 mt-0.5">Hội viên Ngũ Sơn Resort</p>
+                      </div>
+                      {/* Menu items */}
+                      <div className="py-1">
+                        <Link to="/tai-khoan" onClick={() => setDropdownOpen(false)}
+                          className="flex items-center gap-2.5 px-4 py-2.5 text-xs font-medium text-sage-700 hover:bg-primary-50 hover:text-primary-900 transition-colors">
+                          <User className="h-3.5 w-3.5 text-primary-600" />
+                          Thông tin cá nhân
+                        </Link>
+                        <Link to="/tai-khoan/lich-su-dat-hang" onClick={() => setDropdownOpen(false)}
+                          className="flex items-center gap-2.5 px-4 py-2.5 text-xs font-medium text-sage-700 hover:bg-primary-50 hover:text-primary-900 transition-colors">
+                          <CalendarDays className="h-3.5 w-3.5 text-primary-600" />
+                          Lịch sử đặt hàng
+                        </Link>
+                        <Link to="/tai-khoan/suc-khoe" onClick={() => setDropdownOpen(false)}
+                          className="flex items-center gap-2.5 px-4 py-2.5 text-xs font-medium text-sage-700 hover:bg-primary-50 hover:text-primary-900 transition-colors">
+                          <Heart className="h-3.5 w-3.5 text-rose-500" />
+                          Hồ sơ sức khỏe
+                        </Link>
+                        <Link to="/tai-khoan/lich-su-thanh-toan" onClick={() => setDropdownOpen(false)}
+                          className="flex items-center gap-2.5 px-4 py-2.5 text-xs font-medium text-sage-700 hover:bg-primary-50 hover:text-primary-900 transition-colors">
+                          <CreditCard className="h-3.5 w-3.5 text-primary-600" />
+                          Lịch sử thanh toán
+                        </Link>
+                        
+                        {/* Lịch trình section inside dropdown */}
+                        <div className="border-t border-primary-100 my-1" />
+                        <div className="px-4 py-2">
+                          <div className="flex items-center gap-2 text-xs font-bold text-sage-900 mb-1.5">
+                            <Clock className="h-3.5 w-3.5 text-primary-600" />
+                            Lịch trình
+                          </div>
+                          {loadingBooking ? (
+                            <p className="text-[10px] text-sage-400 italic">Đang tải...</p>
+                          ) : latestBooking ? (
+                            <div className="space-y-1 text-[11px] text-sage-600 bg-primary-50/50 p-2 rounded-lg border border-primary-100/50">
+                              <p><span className="font-semibold text-primary-800">Nhận phòng:</span> {fmtDate(latestBooking.checkInDate)}</p>
+                              <p><span className="font-semibold text-primary-800">Gói nghỉ dưỡng:</span> {latestBooking.packageName || "Không có gói"}</p>
+                              <p><span className="font-semibold text-primary-800">Trả phòng:</span> {fmtDate(latestBooking.checkOutDate)}</p>
+                              <Link 
+                                to="/tai-khoan/lich-trinh" 
+                                onClick={() => setDropdownOpen(false)}
+                                className="block text-center text-[10px] font-bold text-primary-700 hover:text-primary-900 hover:underline mt-1.5 pt-1 border-t border-primary-100/50"
+                              >
+                                Xem chi tiết lịch trình →
+                              </Link>
+                            </div>
+                          ) : (
+                            <p className="text-[10px] text-sage-400 italic">Chưa có lịch trình hoạt động nào.</p>
+                          )}
+                        </div>
+                        <div className="border-t border-primary-100 my-1" />
+                        <button onClick={handleLogout}
+                          className="w-full flex items-center gap-2.5 px-4 py-2.5 text-xs font-medium text-red-600 hover:bg-red-50 transition-colors cursor-pointer">
+                          <LogOut className="h-3.5 w-3.5" />
+                          Đăng xuất
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </>
+            ) : (
+              <>
+                <Link
+                  to="/dang-nhap"
+                  className={`whitespace-nowrap px-3 py-2 text-xs font-semibold tracking-wider transition-all duration-300 hover:scale-105 ${
+                    showGlass ? "text-sage-700 hover:text-primary-900" : "text-white/80 hover:text-white"
+                  }`}
+                >
+                  Đăng nhập
+                </Link>
+                <Link
+                  to="/dang-ky"
+                  className={`whitespace-nowrap px-4 py-2 text-xs font-semibold tracking-wider transition-all duration-300 hover:scale-105 ${
+                    showGlass ? "text-sage-700 hover:text-primary-900" : "text-white/80 hover:text-white"
+                  }`}
+                >
+                  Đăng ký
+                </Link>
+              </>
+            )}
+            
             <Link
               to="/dat-lich"
               className={`whitespace-nowrap px-5 py-2.5 rounded-none text-xs font-semibold tracking-wider transition-all duration-300 hover:scale-105 hover:shadow-md ${
@@ -190,23 +358,63 @@ export default function Header() {
               </Link>
             );
           })}
+          {/* Mobile auth */}
           <div className="pt-4 border-t border-primary-50 flex flex-col space-y-2">
-            <div className="grid grid-cols-2 gap-2">
-              <Link
-                to="/dang-nhap"
-                onClick={() => setIsOpen(false)}
-                className="text-center py-2.5 text-sm font-medium text-sage-700 hover:text-primary-900 transition-colors duration-200 border border-primary-100/50"
-              >
-                Đăng nhập
-              </Link>
-              <Link
-                to="/dang-ky"
-                onClick={() => setIsOpen(false)}
-                className="text-center py-2.5 text-sm font-medium text-sage-700 hover:text-primary-900 transition-colors duration-200 border border-primary-100/50"
-              >
-                Đăng ký
-              </Link>
-            </div>
+            {isLoggedIn ? (
+              <>
+                <Link to="/tai-khoan" onClick={() => setIsOpen(false)}
+                  className="block px-3 py-2.5 rounded-md text-sm font-medium text-sage-800 hover:bg-primary-50 hover:text-primary-900 transition-all duration-200 hover:translate-x-1.5 flex items-center gap-2">
+                  <User className="h-4 w-4 text-primary-600" /> Thông tin cá nhân
+                </Link>
+                <Link to="/tai-khoan/suc-khoe" onClick={() => setIsOpen(false)}
+                  className="block px-3 py-2.5 rounded-md text-sm font-medium text-sage-800 hover:bg-primary-50 hover:text-primary-900 transition-all duration-200 hover:translate-x-1.5 flex items-center gap-2">
+                  <Heart className="h-4 w-4 text-rose-500" /> Hồ sơ sức khỏe
+                </Link>
+                <Link to="/tai-khoan/lich-su-dat-hang" onClick={() => setIsOpen(false)}
+                  className="block px-3 py-2.5 rounded-md text-sm font-medium text-sage-800 hover:bg-primary-50 hover:text-primary-900 transition-all duration-200 hover:translate-x-1.5 flex items-center gap-2">
+                  <CalendarDays className="h-4 w-4 text-primary-600" /> Lịch sử đặt hàng
+                </Link>
+                <Link to="/tai-khoan/lich-su-thanh-toan" onClick={() => setIsOpen(false)}
+                  className="block px-3 py-2.5 rounded-md text-sm font-medium text-sage-800 hover:bg-primary-50 hover:text-primary-900 transition-all duration-200 hover:translate-x-1.5 flex items-center gap-2">
+                  <CreditCard className="h-4 w-4 text-primary-600" /> Lịch sử thanh toán
+                </Link>
+                <div className="px-3 py-2 border border-primary-100 rounded-lg bg-primary-50/20">
+                  <div className="flex items-center gap-2 text-sm font-bold text-sage-900 mb-1.5">
+                    <Clock className="h-4 w-4 text-primary-600" /> Lịch trình
+                  </div>
+                  {loadingBooking ? (
+                    <p className="text-xs text-sage-400 italic">Đang tải...</p>
+                  ) : latestBooking ? (
+                    <div className="space-y-1 text-xs text-sage-600">
+                      <p><span className="font-semibold text-primary-800">Nhận phòng:</span> {fmtDate(latestBooking.checkInDate)}</p>
+                      <p><span className="font-semibold text-primary-800">Gói nghỉ dưỡng:</span> {latestBooking.packageName || "Không có gói"}</p>
+                      <p><span className="font-semibold text-primary-800">Trả phòng:</span> {fmtDate(latestBooking.checkOutDate)}</p>
+                      <Link to="/tai-khoan/lich-trinh" onClick={() => setIsOpen(false)}
+                        className="block text-center text-xs font-bold text-primary-700 hover:text-primary-900 hover:underline mt-2 pt-1.5 border-t border-primary-100/50">
+                        Xem chi tiết lịch trình →
+                      </Link>
+                    </div>
+                  ) : (
+                    <p className="text-xs text-sage-400 italic">Chưa có lịch trình hoạt động nào.</p>
+                  )}
+                </div>
+                <button onClick={() => { setIsOpen(false); handleLogout(); }}
+                  className="flex items-center gap-2 px-3 py-2.5 rounded-md text-sm font-medium text-red-600 hover:bg-red-50 transition cursor-pointer">
+                  <LogOut className="h-4 w-4" /> Đăng xuất
+                </button>
+              </>
+            ) : (
+              <div className="grid grid-cols-2 gap-2">
+                <Link to="/dang-nhap" onClick={() => setIsOpen(false)}
+                  className="text-center py-2.5 text-sm font-medium text-sage-700 hover:text-primary-900 transition-colors duration-200 border border-primary-100/50">
+                  Đăng nhập
+                </Link>
+                <Link to="/dang-ky" onClick={() => setIsOpen(false)}
+                  className="text-center py-2.5 text-sm font-medium text-sage-700 hover:text-primary-900 transition-colors duration-200 border border-primary-100/50">
+                  Đăng ký
+                </Link>
+              </div>
+            )}
             <Link
               to="/dat-lich"
               onClick={() => setIsOpen(false)}
