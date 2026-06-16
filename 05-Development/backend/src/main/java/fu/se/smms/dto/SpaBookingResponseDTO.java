@@ -9,14 +9,14 @@ import java.time.LocalDateTime;
 @AllArgsConstructor
 @Builder
 public class SpaBookingResponseDTO {
-    private Long spaBookingId;
-    private Long userId;
+    private Integer spaBookingId;
+    private Integer userId;
     private String guestName;
-    private Long spaId;
+    private Integer spaId;
     private String serviceName;
-    private Long therapistId;
+    private Integer therapistId;
     private String therapistName;
-    private Long treatmentRoomId;
+    private Integer treatmentRoomId;
     private String roomName;
     private LocalDateTime startDateTime;
     private LocalDateTime endDateTime;

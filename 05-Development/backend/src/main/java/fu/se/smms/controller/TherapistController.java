@@ -26,20 +26,20 @@ public class TherapistController {
     }
 
     @GetMapping("/{therapistId}/appointments")
-    public List<TherapistAppointmentDTO> getTherapistAppointments(@PathVariable Long therapistId) {
+    public List<TherapistAppointmentDTO> getTherapistAppointments(@PathVariable Integer therapistId) {
         return spaBookingService.getTherapistAppointments(therapistId);
     }
 
     @PatchMapping("/booking/{bookingId}/status")
     public SpaBooking updateStatus(
-            @PathVariable Long bookingId,
+            @PathVariable Integer bookingId,
             @RequestBody UpdateSessionStatusRequest request
     ) {
         return spaBookingService.updateStatus(bookingId, request.getStatus());
     }
 
     @GetMapping("/medical-profile/{userId}")
-    public MedicalProfileDTO getGuestMedicalProfile(@PathVariable Long userId) {
+    public MedicalProfileDTO getGuestMedicalProfile(@PathVariable Integer userId) {
         return therapistService.getGuestMedicalProfile(userId);
     }
 

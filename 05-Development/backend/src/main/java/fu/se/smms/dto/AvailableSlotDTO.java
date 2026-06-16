@@ -7,10 +7,10 @@ import java.time.LocalTime;
 
 @Data
 public class AvailableSlotDTO {
-    private Long therapistId;
+    private Integer therapistId;
     private String therapistName;
 
-    private Long roomId;
+    private Integer roomId;
     private String roomName;
 
     private LocalDate bookingDate;

@@ -24,6 +24,17 @@ public interface RoomBookingRepository extends JpaRepository<RoomBooking, Intege
            "LEFT JOIN FETCH rb.retreatPackage " +
            "WHERE rb.user.userId = :userId " +
            "ORDER BY rb.createdAt DESC")
+    List<RoomBooking> findByUser_UserId(Integer userId);
+
+    List<RoomBooking> findByUser_UserIdOrderByBookingIdDesc(Integer userId);
+
+    @Query("SELECT DISTINCT rb FROM RoomBooking rb " +
+           "LEFT JOIN FETCH rb.details d " +
+           "LEFT JOIN FETCH d.room r " +
+           "LEFT JOIN FETCH r.roomType rt " +
+           "LEFT JOIN FETCH rb.retreatPackage " +
+           "WHERE rb.user.userId = :userId " +
+           "ORDER BY rb.createdAt DESC")
     List<RoomBooking> findAllByUserIdWithDetails(@Param("userId") Integer userId);
 
     /**

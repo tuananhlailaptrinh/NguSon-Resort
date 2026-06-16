@@ -50,7 +50,7 @@ public class SpaBookingController {
 
     @GetMapping("/auto-match")
     public ResponseEntity<AutoMatchResponseDTO> getAutoMatch(
-            @RequestParam("spaId") Long spaId,
+            @RequestParam("spaId") Integer spaId,
             @RequestParam("startDateTime") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime startDateTime) {
         log.info("REST: Request to auto-match therapist and room for spa ID {} at {}", spaId, startDateTime);
         AutoMatchResponseDTO response = spaBookingService.getAutoMatchRecommendation(spaId, startDateTime);
@@ -71,7 +71,7 @@ public class SpaBookingController {
 
     @PutMapping("/{id}/status")
     public ResponseEntity<SpaBookingResponseDTO> updateStatus(
-            @PathVariable("id") Long id,
+            @PathVariable("id") Integer id,
             @RequestParam("status") String status,
             @AuthenticationPrincipal String email) {
         log.info("REST: Request to update booking status ID {} to {} by principal: {}", id, status, email);

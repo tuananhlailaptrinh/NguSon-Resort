@@ -16,7 +16,7 @@ public class WorkSchedule {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "schedule_id")
-    private Long scheduleId;
+    private Integer scheduleId;
 
     @ManyToOne
     @JoinColumn(name = "staff_id", nullable = false)

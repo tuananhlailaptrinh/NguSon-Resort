@@ -91,8 +91,8 @@ public class SpaBookingServiceImpl implements SpaBookingService {
             // Locate any check-in room booking covering the request date
             List<RoomBooking> bookings = roomBookingRepository.findByUser_UserId(customer.getUserId());
             for (RoomBooking rb : bookings) {
-                LocalDateTime checkInLimit = rb.getCheckInDate().atStartOfDay();
-                LocalDateTime checkOutLimit = rb.getCheckOutDate().atTime(23, 59, 59);
+                LocalDateTime checkInLimit = rb.getCheckInDate();
+                LocalDateTime checkOutLimit = rb.getCheckOutDate();
                 if (!start.isBefore(checkInLimit) && !end.isAfter(checkOutLimit) && 
                         ("CONFIRMED".equalsIgnoreCase(rb.getStatus()) || "CHECKED_IN".equalsIgnoreCase(rb.getStatus()))) {
                     roomBooking = rb;
@@ -107,8 +107,8 @@ public class SpaBookingServiceImpl implements SpaBookingService {
         }
 
         // Validate bounds explicitly
-        LocalDateTime checkInLimit = roomBooking.getCheckInDate().atStartOfDay();
-        LocalDateTime checkOutLimit = roomBooking.getCheckOutDate().atTime(23, 59, 59);
+        LocalDateTime checkInLimit = roomBooking.getCheckInDate();
+        LocalDateTime checkOutLimit = roomBooking.getCheckOutDate();
         if (start.isBefore(checkInLimit) || end.isAfter(checkOutLimit)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, 
                     "BR-30: Appointment time overlaps lodging check-out boundary. Check-in: " + 
@@ -122,14 +122,14 @@ public class SpaBookingServiceImpl implements SpaBookingService {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The lodging reservation does not bundle a retreat package.");
             }
             RetreatPackage pkg = roomBooking.getRetreatPackage();
-            PackageSpaLimit limit = packageSpaLimitRepository.findByPackageRef_PackageIdAndSpaService_SpaId(pkg.getPackageId(), spaService.getSpaId())
+            PackageSpaLimit limit = packageSpaLimitRepository.findByPackageRef_PackageIdAndSpaService_ServiceId(pkg.getPackageId(), spaService.getServiceId())
                     .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, 
-                            "This spa service is not included in the " + pkg.getPackageName() + " package."));
+                            "This spa service is not included in the " + pkg.getName() + " package."));
 
-            long alreadyBooked = spaBookingRepository.countPackageBookings(customer.getUserId(), roomBooking.getBookingId(), spaService.getSpaId());
+            long alreadyBooked = spaBookingRepository.countPackageBookings(customer.getUserId(), roomBooking.getBookingId(), spaService.getServiceId());
             if (alreadyBooked >= limit.getQuantityIncluded()) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, 
-                        "Package limits exhausted for " + spaService.getServiceName() + ". Limit: " + limit.getQuantityIncluded());
+                        "Package limits exhausted for " + spaService.getName() + ". Limit: " + limit.getQuantityIncluded());
             }
         }
 
@@ -160,7 +160,7 @@ public class SpaBookingServiceImpl implements SpaBookingService {
             }
         } else {
             // Smart Auto-Matching (UC12)
-            AutoMatchResponseDTO recommendation = getAutoMatchRecommendation(spaService.getSpaId(), start);
+            AutoMatchResponseDTO recommendation = getAutoMatchRecommendation(spaService.getServiceId(), start);
             assignedTherapist = userRepository.findById(recommendation.getTherapistId())
                     .orElseThrow(() -> new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Matched therapist error."));
             assignedRoom = treatmentRoomRepository.findById(recommendation.getTreatmentRoomId())
@@ -177,8 +177,8 @@ public class SpaBookingServiceImpl implements SpaBookingService {
         booking.setSpaService(spaService);
         booking.setTherapist(assignedTherapist);
         booking.setTreatmentRoom(assignedRoom);
-        booking.setStartDateTime(start);
-        booking.setEndDateTime(end);
+        booking.setStartDatetime(start);
+        booking.setEndDatetime(end);
         booking.setStatus(SpaBookingStatus.CONFIRMED);
         booking.setPriceAtBooking(spaService.getPrice());
         booking.setIsPackageIncluded(isPackage);
@@ -209,7 +209,7 @@ public class SpaBookingServiceImpl implements SpaBookingService {
 
     @Override
     @Transactional(readOnly = true)
-    public AutoMatchResponseDTO getAutoMatchRecommendation(Long spaId, LocalDateTime startDateTime) {
+    public AutoMatchResponseDTO getAutoMatchRecommendation(Integer spaId, LocalDateTime startDateTime) {
         SpaService service = spaServiceRepository.findById(spaId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Spa service not found."));
         LocalDateTime end = startDateTime.plusMinutes(service.getDurationMinutes());
@@ -269,8 +269,8 @@ public class SpaBookingServiceImpl implements SpaBookingService {
         List<TherapistScheduleResponseDTO> list = new ArrayList<>();
 
         for (Object[] row : rawList) {
-            Long bookingId = ((Number) row[0]).longValue();
-            Long userId = ((Number) row[1]).longValue();
+            Integer bookingId = ((Number) row[0]).intValue();
+            Integer userId = ((Number) row[1]).intValue();
             String guestName = (String) row[2];
             String serviceName = (String) row[4];
             LocalDateTime start = toLocalDateTime(row[9]);
@@ -311,20 +311,20 @@ public class SpaBookingServiceImpl implements SpaBookingService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<TherapistAppointmentDTO> getTherapistAppointments(Long therapistId) {
+    public List<TherapistAppointmentDTO> getTherapistAppointments(Integer therapistId) {
         List<Object[]> rawList = spaBookingRepository.findTherapistAppointmentsRaw(therapistId);
         List<TherapistAppointmentDTO> list = new ArrayList<>();
 
         for (Object[] row : rawList) {
             list.add(new TherapistAppointmentDTO(
-                    ((Number) row[0]).longValue(),
-                    ((Number) row[1]).longValue(),
+                    ((Number) row[0]).intValue(),
+                    ((Number) row[1]).intValue(),
                     (String) row[2],
-                    ((Number) row[3]).longValue(),
+                    ((Number) row[3]).intValue(),
                     (String) row[4],
-                    row[5] != null ? ((Number) row[5]).longValue() : null,
+                    row[5] != null ? ((Number) row[5]).intValue() : null,
                     (String) row[6],
-                    row[7] != null ? ((Number) row[7]).longValue() : null,
+                    row[7] != null ? ((Number) row[7]).intValue() : null,
                     (String) row[8],
                     toLocalDateTime(row[9]),
                     toLocalDateTime(row[10]),
@@ -339,7 +339,7 @@ public class SpaBookingServiceImpl implements SpaBookingService {
 
     @Override
     @Transactional
-    public SpaBooking updateStatus(Long spaBookingId, String status) {
+    public SpaBooking updateStatus(Integer spaBookingId, String status) {
         SpaBooking booking = spaBookingRepository.findById(spaBookingId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Spa booking not found."));
 
@@ -354,7 +354,7 @@ public class SpaBookingServiceImpl implements SpaBookingService {
 
     @Override
     @Transactional
-    public SpaBookingResponseDTO updateBookingStatus(Long spaBookingId, String status, String userEmail) {
+    public SpaBookingResponseDTO updateBookingStatus(Integer spaBookingId, String status, String userEmail) {
         SpaBooking booking = spaBookingRepository.findById(spaBookingId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Spa booking not found."));
 
@@ -383,7 +383,7 @@ public class SpaBookingServiceImpl implements SpaBookingService {
         User customer = userRepository.findByEmail(customerEmail)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Customer not found."));
 
-        return spaBookingRepository.findByUser_UserIdOrderByStartDateTimeDesc(customer.getUserId())
+        return spaBookingRepository.findByUser_UserIdOrderByStartDatetimeDesc(customer.getUserId())
                 .stream()
                 .map(this::mapToResponseDTO)
                 .collect(Collectors.toList());
@@ -398,7 +398,7 @@ public class SpaBookingServiceImpl implements SpaBookingService {
                 .collect(Collectors.toList());
     }
 
-    private void assertNoResourceConflict(Long therapistId, Long roomId, LocalDateTime start, LocalDateTime end) {
+    private void assertNoResourceConflict(Integer therapistId, Integer roomId, LocalDateTime start, LocalDateTime end) {
         if (!spaBookingRepository.findConflictingTherapistBookings(therapistId, start, end).isEmpty()) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "BR-08: Therapist has a conflicting appointment.");
         }
@@ -412,14 +412,14 @@ public class SpaBookingServiceImpl implements SpaBookingService {
                 .spaBookingId(booking.getSpaBookingId())
                 .userId(booking.getUser().getUserId())
                 .guestName(booking.getUser().getFullName())
-                .spaId(booking.getSpaService().getSpaId())
-                .serviceName(booking.getSpaService().getServiceName())
+                .spaId(booking.getSpaService().getServiceId())
+                .serviceName(booking.getSpaService().getName())
                 .therapistId(booking.getTherapist() != null ? booking.getTherapist().getUserId() : null)
                 .therapistName(booking.getTherapist() != null ? booking.getTherapist().getFullName() : "Unassigned")
                 .treatmentRoomId(booking.getTreatmentRoom() != null ? booking.getTreatmentRoom().getTreatmentRoomId() : null)
                 .roomName(booking.getTreatmentRoom() != null ? booking.getTreatmentRoom().getRoomName() : "Unassigned")
-                .startDateTime(booking.getStartDateTime())
-                .endDateTime(booking.getEndDateTime())
+                .startDateTime(booking.getStartDatetime())
+                .endDateTime(booking.getEndDatetime())
                 .status(booking.getStatus().name())
                 .priceAtBooking(booking.getPriceAtBooking())
                 .isPackageIncluded(booking.getIsPackageIncluded())

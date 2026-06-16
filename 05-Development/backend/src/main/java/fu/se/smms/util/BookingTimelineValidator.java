@@ -20,8 +20,8 @@ public class BookingTimelineValidator {
         if (booking == null || actionTime == null) {
             return;
         }
-        LocalDate checkIn = booking.getCheckInDate();
-        LocalDate checkOut = booking.getCheckOutDate();
+        LocalDate checkIn = booking.getCheckInDate().toLocalDate();
+        LocalDate checkOut = booking.getCheckOutDate().toLocalDate();
         LocalDate actionDate = actionTime.toLocalDate();
         if (actionDate.isBefore(checkIn) || actionDate.isAfter(checkOut)) {
             throw new BusinessException(

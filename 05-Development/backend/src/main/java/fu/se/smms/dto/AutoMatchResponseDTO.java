@@ -7,8 +7,8 @@ import lombok.*;
 @AllArgsConstructor
 @Builder
 public class AutoMatchResponseDTO {
-    private Long therapistId;
+    private Integer therapistId;
     private String therapistName;
-    private Long treatmentRoomId;
+    private Integer treatmentRoomId;
     private String roomName;
 }

@@ -29,7 +29,7 @@ public class GoogleCalendarSyncService {
         this.workScheduleRepository = workScheduleRepository;
     }
 
-    public String syncWorkSchedule(Long scheduleId) {
+    public String syncWorkSchedule(Integer scheduleId) {
         WorkSchedule schedule = workScheduleRepository.findById(scheduleId)
                 .orElseThrow(() -> new RuntimeException("WorkSchedule not found: " + scheduleId));
 
@@ -78,16 +78,16 @@ public class GoogleCalendarSyncService {
         String url = "https://www.googleapis.com/calendar/v3/calendars/" + calendarId + "/events";
 
         Map<String, Object> event = new HashMap<>();
-        event.put("summary", booking.getSpaService().getServiceName() + " - Ngũ Sơn Spa");
+        event.put("summary", booking.getSpaService().getName() + " - Ngũ Sơn Spa");
         event.put("description", "Therapist: " + booking.getTherapist().getFullName()
                 + " | Room: " + booking.getTreatmentRoom().getRoomName());
 
         Map<String, String> start = new HashMap<>();
-        start.put("dateTime", booking.getStartDateTime().atZone(ZoneId.systemDefault()).toOffsetDateTime().toString());
+        start.put("dateTime", booking.getStartDatetime().atZone(ZoneId.systemDefault()).toOffsetDateTime().toString());
         start.put("timeZone", ZoneId.systemDefault().getId());
 
         Map<String, String> end = new HashMap<>();
-        end.put("dateTime", booking.getEndDateTime().atZone(ZoneId.systemDefault()).toOffsetDateTime().toString());
+        end.put("dateTime", booking.getEndDatetime().atZone(ZoneId.systemDefault()).toOffsetDateTime().toString());
         end.put("timeZone", ZoneId.systemDefault().getId());
 
         event.put("start", start);

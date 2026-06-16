@@ -16,23 +16,26 @@ public interface InvoiceRepository extends JpaRepository<Invoice, Integer> {
     List<Invoice> findByRoomBooking_BookingId(Integer bookingId);
     Optional<Invoice> findFirstByRoomBooking_BookingId(Integer bookingId);
 
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT i FROM Invoice i WHERE i.roomBooking.bookingId = :bookingId")
+    Optional<Invoice> findByRoomBookingIdForUpdate(@Param("bookingId") Integer bookingId);
+
     // ─── Aggregation queries for recalculate() ──────────────────────────────
 
     @Query(value = """
             SELECT COALESCE(
                 CASE
                     WHEN b.package_id IS NOT NULL THEN p.price
-                    ELSE room_charge.room_subtotal
+                    ELSE (
+                        SELECT SUM(d.price_at_booking) * DATEDIFF(day, b.check_in_date, b.check_out_date)
+                        FROM dbo.room_booking_detail d
+                        WHERE d.booking_id = b.booking_id
+                    )
                 END,
                 0
             )
             FROM dbo.room_booking b
             LEFT JOIN dbo.retreat_packages p ON p.package_id = b.package_id
-            OUTER APPLY (
-                SELECT SUM(d.price_at_booking) * DATEDIFF(day, b.check_in_date, b.check_out_date) AS room_subtotal
-                FROM dbo.room_booking_detail d
-                WHERE d.booking_id = b.booking_id
-            ) room_charge
             WHERE b.booking_id = :bookingId
             """, nativeQuery = true)
     BigDecimal sumRoomSubtotal(@Param("bookingId") Integer bookingId);

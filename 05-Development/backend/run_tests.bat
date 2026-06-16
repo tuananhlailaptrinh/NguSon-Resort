@@ -1,20 +1,28 @@
 @echo off
-set "JAVA_HOME=C:\Program Files\Java\jdk-24"
-set "MAVEN_HOME=C:\Users\Administrator\Videos\FontendFor_SWP391\03.SourceCode\maven-extracted\apache-maven-3.9.6"
-set "PATH=%JAVA_HOME%\bin;%MAVEN_HOME%\bin;%PATH%"
+set "PROJECT_ROOT=%~dp0"
+:: Use bundled Maven
+set "MAVEN_HOME=%PROJECT_ROOT%apache-maven-3.9.6"
+set "MVN_CMD=%MAVEN_HOME%\bin\mvn.cmd"
+
+:: Verify bundled Maven
+if not exist "%MVN_CMD%" (
+    echo [ERROR] Bundled Maven not found at: %MVN_CMD%
+    echo         Falling back to system mvn...
+    set "MVN_CMD=mvn"
+)
+
 echo ==========================================================
-echo  Module 1 - Auth Unit Test Runner
+echo  Module 1 - Integration Test Runner
 echo ==========================================================
-echo  JAVA_HOME  = %JAVA_HOME%
-echo  MAVEN_HOME = %MAVEN_HOME%
+echo  MAVEN_CMD = %MVN_CMD%
 echo ==========================================================
 echo.
-"%JAVA_HOME%\bin\java.exe" -version
-echo.
-echo Running unit tests: AuthModule1ServiceTest
-echo.
-"%MAVEN_HOME%\bin\mvn.cmd" test -Dtest=AuthModule1ServiceTest --no-transfer-progress
+
+echo Running Module 1 Controller Tests...
+call "%MVN_CMD%" test -Dtest=AuthControllerTest,MedicalProfileControllerTest --no-transfer-progress
+
 echo.
 echo ============================
-echo  Maven exit code: %ERRORLEVEL%
+echo  Test Runner Finished
+echo  Exit code: %ERRORLEVEL%
 echo ============================

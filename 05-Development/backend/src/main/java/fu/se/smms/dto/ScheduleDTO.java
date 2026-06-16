@@ -7,8 +7,8 @@ import java.time.LocalTime;
 
 @Data
 public class ScheduleDTO {
-    private Long scheduleId;
-    private Long staffId;
+    private Integer scheduleId;
+    private Integer staffId;
     private String staffName;
     private LocalDate workDate;
     private LocalTime shiftStart;

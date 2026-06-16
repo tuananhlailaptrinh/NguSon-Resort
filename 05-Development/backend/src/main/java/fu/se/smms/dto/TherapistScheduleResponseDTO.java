@@ -8,8 +8,8 @@ import java.time.LocalDateTime;
 @AllArgsConstructor
 @Builder
 public class TherapistScheduleResponseDTO {
-    private Long spaBookingId;
-    private Long guestId;
+    private Integer spaBookingId;
+    private Integer guestId;
     private String guestName;
     private String guestPhone;
     private String serviceName;

@@ -8,6 +8,6 @@ import java.time.LocalDate;
 import java.util.List;
 
 public interface SchedulingService {
-    List<AvailableSlotDTO> findAvailableSlots(LocalDate date, Long serviceId);
+    List<AvailableSlotDTO> findAvailableSlots(LocalDate date, Integer serviceId);
     List<WorkScheduleDTO> getMyWorkSchedules(String date, Authentication authentication);
 }

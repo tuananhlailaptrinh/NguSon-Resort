@@ -13,11 +13,11 @@ import java.util.List;
 public interface SpaBookingService {
     SpaBookingResponseDTO bookSpaSession(SpaBookingRequestDTO request, String userEmail);
     SpaBookingResponseDTO bookExtraSpaService(SpaBookingRequestDTO request, String userEmail);
-    AutoMatchResponseDTO getAutoMatchRecommendation(Long spaId, LocalDateTime startDateTime);
+    AutoMatchResponseDTO getAutoMatchRecommendation(Integer spaId, LocalDateTime startDateTime);
     List<TherapistScheduleResponseDTO> getTherapistSchedule(String therapistEmail);
-    List<TherapistAppointmentDTO> getTherapistAppointments(Long therapistId);
-    SpaBooking updateStatus(Long spaBookingId, String status);
-    SpaBookingResponseDTO updateBookingStatus(Long spaBookingId, String status, String userEmail);
+    List<TherapistAppointmentDTO> getTherapistAppointments(Integer therapistId);
+    SpaBooking updateStatus(Integer spaBookingId, String status);
+    SpaBookingResponseDTO updateBookingStatus(Integer spaBookingId, String status, String userEmail);
     List<SpaBookingResponseDTO> getCustomerBookings(String customerEmail);
     List<SpaBookingResponseDTO> getAllBookings();
 }

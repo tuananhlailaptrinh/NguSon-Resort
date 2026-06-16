@@ -74,7 +74,7 @@ public class NotificationServiceImpl implements NotificationService {
                 }
                 success = true;
                 log.info("[Background Worker] SUCCESS: Sent 1-hour reminder email via SendGrid to {} for their {} session starting at {}",
-                        booking.getUser().getEmail(), booking.getSpaService().getServiceName(), booking.getStartDateTime());
+                        booking.getUser().getEmail(), booking.getSpaService().getName(), booking.getStartDatetime());
             } catch (Exception e) {
                 log.warn("[Background Worker] Attempt {} failed for SendGrid email on booking ID {}: {}", 
                         attempt, booking.getSpaBookingId(), e.getMessage());

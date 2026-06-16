@@ -252,7 +252,7 @@ public class UserServiceImpl implements UserService {
                 .serviceCategory(sb.getSpaService() != null ? sb.getSpaService().getCategory() : null)
                 .startDatetime(sb.getStartDatetime())
                 .endDatetime(sb.getEndDatetime())
-                .status(sb.getStatus())
+                .status(sb.getStatus() != null ? sb.getStatus().name() : null)
                 .priceAtBooking(sb.getPriceAtBooking())
                 .isPackageIncluded(sb.getIsPackageIncluded())
                 .build();

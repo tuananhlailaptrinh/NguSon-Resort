@@ -32,7 +32,7 @@ public class SchedulingServiceImpl implements SchedulingService {
     @Autowired
     private UserRepository userRepository;
     @Override
-    public List<AvailableSlotDTO> findAvailableSlots(LocalDate date, Long serviceId) {
+    public List<AvailableSlotDTO> findAvailableSlots(LocalDate date, Integer serviceId) {
         SpaService service = spaServiceRepository.findById(serviceId)
                 .orElseThrow(() -> new RuntimeException("Spa service not found"));
 
@@ -109,24 +109,24 @@ public class SchedulingServiceImpl implements SchedulingService {
     }
 
 
-    private boolean isTherapistFree(Long therapistId, LocalDate date, LocalTime start, LocalTime end, List<SpaBooking> bookings) {
+    private boolean isTherapistFree(Integer therapistId, LocalDate date, LocalTime start, LocalTime end, List<SpaBooking> bookings) {
         for (SpaBooking booking : bookings) {
             if (booking.getTherapist() != null
                     && booking.getTherapist().getUserId().equals(therapistId)
-                    && booking.getStartDateTime().toLocalDate().equals(date)
-                    && isOverlap(start, end, booking.getStartDateTime().toLocalTime(), booking.getEndDateTime().toLocalTime())) {
+                    && booking.getStartDatetime().toLocalDate().equals(date)
+                    && isOverlap(start, end, booking.getStartDatetime().toLocalTime(), booking.getEndDatetime().toLocalTime())) {
                 return false;
             }
         }
         return true;
     }
 
-    private boolean isRoomFree(Long roomId, LocalDate date, LocalTime start, LocalTime end, List<SpaBooking> bookings) {
+    private boolean isRoomFree(Integer roomId, LocalDate date, LocalTime start, LocalTime end, List<SpaBooking> bookings) {
         for (SpaBooking booking : bookings) {
             if (booking.getTreatmentRoom() != null
                     && booking.getTreatmentRoom().getTreatmentRoomId().equals(roomId)
-                    && booking.getStartDateTime().toLocalDate().equals(date)
-                    && isOverlap(start, end, booking.getStartDateTime().toLocalTime(), booking.getEndDateTime().toLocalTime())) {
+                    && booking.getStartDatetime().toLocalDate().equals(date)
+                    && isOverlap(start, end, booking.getStartDatetime().toLocalTime(), booking.getEndDatetime().toLocalTime())) {
                 return false;
             }
         }

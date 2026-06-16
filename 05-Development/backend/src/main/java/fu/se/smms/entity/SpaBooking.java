@@ -11,12 +11,13 @@ import java.time.LocalDateTime;
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
+@Builder
 public class SpaBooking {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "spa_booking_id")
-    private Long spaBookingId;
+    private Integer spaBookingId;
 
     @ManyToOne
     @JoinColumn(name = "user_id", nullable = false)
@@ -27,7 +28,7 @@ public class SpaBooking {
     private RoomBooking roomBooking;
 
     @ManyToOne
-    @JoinColumn(name = "spa_id", nullable = false)
+    @JoinColumn(name = "spa_id", referencedColumnName = "service_id", nullable = false)
     private SpaService spaService;
 
     @ManyToOne
@@ -39,10 +40,10 @@ public class SpaBooking {
     private TreatmentRoom treatmentRoom;
 
     @Column(name = "start_datetime", nullable = false)
-    private LocalDateTime startDateTime;
+    private LocalDateTime startDatetime;
 
     @Column(name = "end_datetime", nullable = false)
-    private LocalDateTime endDateTime;
+    private LocalDateTime endDatetime;
 
     @Enumerated(EnumType.STRING)
     private SpaBookingStatus status;

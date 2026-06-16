@@ -7,7 +7,7 @@ import java.time.LocalDate;
 import java.util.List;
 
 public interface TherapistService {
-    List<ScheduleDTO> getDailySchedule(Long therapistId, LocalDate date);
-    MedicalProfileDTO getGuestMedicalProfile(Long guestId);
-    void updateBookingStatus(Long bookingId, String status);
+    List<ScheduleDTO> getDailySchedule(Integer therapistId, LocalDate date);
+    MedicalProfileDTO getGuestMedicalProfile(Integer guestId);
+    void updateBookingStatus(Integer bookingId, String status);
 }

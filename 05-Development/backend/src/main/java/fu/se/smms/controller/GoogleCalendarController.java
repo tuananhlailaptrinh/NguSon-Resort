@@ -15,7 +15,7 @@ public class GoogleCalendarController {
     }
 
     @PostMapping("/sync-calendar/{scheduleId}")
-    public ResponseEntity<String> syncCalendar(@PathVariable Long scheduleId) {
+    public ResponseEntity<String> syncCalendar(@PathVariable Integer scheduleId) {
         return ResponseEntity.ok(googleCalendarSyncService.syncWorkSchedule(scheduleId));
     }
 }

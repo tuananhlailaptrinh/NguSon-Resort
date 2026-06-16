@@ -8,12 +8,13 @@ import lombok.*;
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
+@Builder
 public class TreatmentRoom {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "treatment_room_id")
-    private Long treatmentRoomId;
+    private Integer treatmentRoomId;
 
     @Column(name = "room_name", nullable = false)
     private String roomName;

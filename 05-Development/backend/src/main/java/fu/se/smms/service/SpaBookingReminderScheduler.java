@@ -21,7 +21,7 @@ public class SpaBookingReminderScheduler {
     private final NotificationService notificationService;
     
     // In-memory set to prevent duplicate emails if a booking falls in overlapping scan bounds
-    private final Set<Long> notifiedBookingIds = ConcurrentHashMap.newKeySet();
+    private final Set<Integer> notifiedBookingIds = ConcurrentHashMap.newKeySet();
 
     /**
      * Runs every 5 minutes to check for bookings starting in ~1 hour (55 to 65 minutes).
@@ -44,7 +44,7 @@ public class SpaBookingReminderScheduler {
         for (SpaBooking booking : upcomingBookings) {
             if (!notifiedBookingIds.contains(booking.getSpaBookingId())) {
                 log.info("[Scheduler] Found upcoming spa session ID {} for guest {} starting at {}", 
-                        booking.getSpaBookingId(), booking.getUser().getFullName(), booking.getStartDateTime());
+                        booking.getSpaBookingId(), booking.getUser().getFullName(), booking.getStartDatetime());
                 
                 // Dispatch notification in background thread
                 notificationService.sendSpaReminderEmail(booking);

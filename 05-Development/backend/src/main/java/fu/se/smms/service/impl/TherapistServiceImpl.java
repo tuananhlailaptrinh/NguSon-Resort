@@ -25,22 +25,22 @@ public class TherapistServiceImpl implements TherapistService {
     private MedicalProfileRepository medicalProfileRepository;
 
     @Override
-    public List<ScheduleDTO> getDailySchedule(Long therapistId, LocalDate date) {
+    public List<ScheduleDTO> getDailySchedule(Integer therapistId, LocalDate date) {
         List<SpaBooking> bookings = spaBookingRepository.findAll();
         List<ScheduleDTO> result = new ArrayList<>();
 
         for (SpaBooking booking : bookings) {
             if (booking.getTherapist() != null
                     && booking.getTherapist().getUserId().equals(therapistId)
-                    && booking.getStartDateTime().toLocalDate().equals(date)) {
+                    && booking.getStartDatetime().toLocalDate().equals(date)) {
 
                 ScheduleDTO dto = new ScheduleDTO();
                 dto.setScheduleId(booking.getSpaBookingId());
                 dto.setStaffId(booking.getTherapist().getUserId());
                 dto.setStaffName(booking.getTherapist().getFullName());
                 dto.setWorkDate(date);
-                dto.setShiftStart(booking.getStartDateTime().toLocalTime());
-                dto.setShiftEnd(booking.getEndDateTime().toLocalTime());
+                dto.setShiftStart(booking.getStartDatetime().toLocalTime());
+                dto.setShiftEnd(booking.getEndDatetime().toLocalTime());
                 dto.setStatus(booking.getStatus() != null ? booking.getStatus().name() : null);
 
                 result.add(dto);
@@ -51,14 +51,14 @@ public class TherapistServiceImpl implements TherapistService {
     }
 
     @Override
-    public MedicalProfileDTO getGuestMedicalProfile(Long userId) {
+    public MedicalProfileDTO getGuestMedicalProfile(Integer userId) {
         MedicalProfile profile = medicalProfileRepository.findByUser_UserId(userId)
                 .orElseThrow(() -> new RuntimeException("Medical profile not found"));
 
         MedicalProfileDTO dto = new MedicalProfileDTO();
         dto.setUserId(profile.getUser().getUserId());
-        dto.setFullName(profile.getUser().getFullName());
-        dto.setHealthNote(decrypt(profile.getPhysicalConditionEncrypted()));
+        dto.setUserFullName(profile.getUser().getFullName());
+        dto.setPhysicalCondition(decrypt(profile.getPhysicalConditionEncrypted()));
         dto.setFoodAllergies(decrypt(profile.getFoodAllergiesEncrypted()));
         dto.setExplicitConsentSigned(profile.getExplicitConsentSigned());
 
@@ -71,7 +71,7 @@ public class TherapistServiceImpl implements TherapistService {
     }
 
     @Override
-    public void updateBookingStatus(Long bookingId, String status) {
+    public void updateBookingStatus(Integer bookingId, String status) {
         SpaBooking booking = spaBookingRepository.findById(bookingId)
                 .orElseThrow(() -> new RuntimeException("Booking not found"));
 

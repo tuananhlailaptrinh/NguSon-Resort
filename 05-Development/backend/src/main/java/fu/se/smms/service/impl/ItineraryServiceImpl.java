@@ -135,7 +135,7 @@ public class ItineraryServiceImpl {
                 spaEvent.setDescription(spa.getSpaService() != null ? spa.getSpaService().getDescription() : "");
                 spaEvent.setStartTime(spa.getStartDatetime());
                 spaEvent.setEndTime(spa.getEndDatetime());
-                spaEvent.setStatus(spa.getStatus());
+                spaEvent.setStatus(spa.getStatus() != null ? spa.getStatus().name() : null);
                 spaEvent.setPrice(spa.getPriceAtBooking());
                 timeline.add(spaEvent);
             }

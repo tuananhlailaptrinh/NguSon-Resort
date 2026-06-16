@@ -20,7 +20,7 @@ public class SchedulingController {
     @GetMapping("/available")
     public List<AvailableSlotDTO> getAvailableSlots(
             @RequestParam String date,
-            @RequestParam Long serviceId
+            @RequestParam Integer serviceId
     ) {
         return schedulingService.findAvailableSlots(LocalDate.parse(date), serviceId);
     }
