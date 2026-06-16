@@ -1,5 +1,7 @@
 package fu.se.smms.dto;
 
+import jakarta.validation.constraints.NotNull;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 
@@ -8,11 +10,17 @@ public class BookingRequestDTO {
     private String fullName;
     private String email;
     private String phone;
-    private String checkInDate;
-    private String checkOutDate;
+
+    @NotNull(message = "Vui lòng chọn ngày nhận phòng.")
+    private LocalDateTime checkInDate;
+
+    @NotNull(message = "Vui lòng chọn ngày trả phòng.")
+    private LocalDateTime checkOutDate;
+
     private Integer guestsCount;
 
     private Integer villaId;
+    private Integer roomId;
     private Integer packageId;
     private List<Integer> serviceIds;
 
@@ -35,17 +43,20 @@ public class BookingRequestDTO {
     public String getPhone() { return phone; }
     public void setPhone(String phone) { this.phone = phone; }
 
-    public String getCheckInDate() { return checkInDate; }
-    public void setCheckInDate(String checkInDate) { this.checkInDate = checkInDate; }
+    public LocalDateTime getCheckInDate() { return checkInDate; }
+    public void setCheckInDate(LocalDateTime checkInDate) { this.checkInDate = checkInDate; }
 
-    public String getCheckOutDate() { return checkOutDate; }
-    public void setCheckOutDate(String checkOutDate) { this.checkOutDate = checkOutDate; }
+    public LocalDateTime getCheckOutDate() { return checkOutDate; }
+    public void setCheckOutDate(LocalDateTime checkOutDate) { this.checkOutDate = checkOutDate; }
 
     public Integer getGuestsCount() { return guestsCount; }
     public void setGuestsCount(Integer guestsCount) { this.guestsCount = guestsCount; }
 
     public Integer getVillaId() { return villaId; }
     public void setVillaId(Integer villaId) { this.villaId = villaId; }
+
+    public Integer getRoomId() { return roomId; }
+    public void setRoomId(Integer roomId) { this.roomId = roomId; }
 
     public Integer getPackageId() { return packageId; }
     public void setPackageId(Integer packageId) { this.packageId = packageId; }

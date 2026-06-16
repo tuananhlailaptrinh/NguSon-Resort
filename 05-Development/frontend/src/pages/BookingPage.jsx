@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from "react";
-import { Link } from "react-router-dom";
-import { ArrowLeft, Check } from "lucide-react";
-import { radius } from "../styles/designSystem";
+import { useNavigate, Link, useSearchParams } from "react-router-dom";
+import { ArrowLeft, Check, AlertCircle, AlertTriangle, Loader2 } from "lucide-react";
+import { colors, radius, shadows } from "../styles/designSystem";
+import { masterDataApi, bookingApi } from "../api";
 
 // Sub-components
 import BookingGuestInfo from "../components/booking/BookingGuestInfo";
@@ -16,8 +17,15 @@ import BookingSummaryWidget from "../components/booking/BookingSummaryWidget";
 import { villasList, servicesList } from "../data/bookingData";
 
 export default function BookingPage() {
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const packageIdParam = searchParams.get("packageId");
   // Wizard Step State: 1 = Guest Info, 2 = Select Villa & Services, 3 = Review, 4 = Payment QR
   const [step, setStep] = useState(1);
+
+  // Retreat package from URL (UC07)
+  const [selectedPackage, setSelectedPackage] = useState(null);
+  const [bookingError, setBookingError] = useState(null);
 
   // Status Trackers
   const [bookingStatus, setBookingStatus] = useState("DRAFT"); // DRAFT -> PENDING_PAYMENT -> CONFIRMED
@@ -74,11 +82,40 @@ export default function BookingPage() {
     }
   }, [guestInfo.checkInDate, guestInfo.checkOutDate]);
 
+  useEffect(() => {
+    if (!packageIdParam) return;
+
+    masterDataApi.getRetreatPackages()
+      .then((packages) => {
+        const pkg = packages.find((p) => p.packageId === Number(packageIdParam));
+        if (!pkg) return;
+        setSelectedPackage(pkg);
+
+        const checkIn = guestInfo.checkInDate;
+        const checkInDate = new Date(checkIn);
+        const checkOutDate = new Date(checkInDate);
+        checkOutDate.setDate(checkOutDate.getDate() + (pkg.durationDays || 1));
+        const checkOut = checkOutDate.toISOString().split("T")[0];
+
+        setGuestInfo((prev) => ({
+          ...prev,
+          checkOutDate: checkOut,
+        }));
+      })
+      .catch(() => {
+        setBookingError("Không thể tải thông tin gói trị liệu.");
+      });
+  }, [packageIdParam]);
+
   // Selected Villa Info
   const selectedVilla = villasList.find((v) => v.id === selectedVillaId);
 
   // Calculates Pricing Breakdown
-  const villaTotal = selectedVilla ? selectedVilla.price * nightsCount : 0;
+  const villaTotal = selectedPackage
+    ? Number(selectedPackage.price || 0)
+    : selectedVilla
+    ? selectedVilla.price * nightsCount
+    : 0;
   
   let servicesTotal = 0;
   const selectedServices = servicesList.filter((s) => selectedServiceIds.includes(s.id));
@@ -151,14 +188,42 @@ export default function BookingPage() {
   };
 
   // Submit Draft and go to Payment
-  const handleConfirmBooking = () => {
+  const handleConfirmBooking = async () => {
+    const token = localStorage.getItem("token") || sessionStorage.getItem("token");
+    if (!token) {
+      setBookingError("Vui lòng đăng nhập tài khoản trước khi xác nhận đặt phòng.");
+      navigate("/dang-nhap");
+      return;
+    }
+
+    if (!selectedVilla?.roomId) {
+      setBookingError("Vui lòng chọn biệt thự hợp lệ.");
+      return;
+    }
+
     setIsConfirming(true);
-    setTimeout(() => {
+    setBookingError(null);
+
+    const dto = {
+      packageId: selectedPackage ? selectedPackage.packageId : null,
+      roomId: selectedVilla.roomId,
+      checkInDate: `${guestInfo.checkInDate}T14:00:00`,
+      checkOutDate: `${guestInfo.checkOutDate}T12:00:00`,
+    };
+
+    try {
+      const response = await bookingApi.createBooking(dto);
+      navigate(`/payment?invoiceId=${response.invoiceId}`);
+    } catch (err) {
+      const msg = err.message || "";
+      if (msg.includes("403")) {
+        setBookingError("Phiên đăng nhập hết hạn hoặc chưa đăng nhập. Vui lòng đăng nhập lại.");
+        navigate("/dang-nhap");
+      } else {
+        setBookingError(msg || "Không thể tạo đơn đặt phòng.");
+      }
       setIsConfirming(false);
-      setBookingStatus("PENDING_PAYMENT");
-      setPaymentStatus("PENDING");
-      setStep(5);
-    }, 1800);
+    }
   };
 
   // Verify deposit payment QR code
