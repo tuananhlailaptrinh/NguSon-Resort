@@ -1,16 +1,14 @@
 # Repository Cleanup Report
 
 ## What was changed
-Removed duplicate/empty nested folders (like `docs/SRS/SRS`) by flattening them into their final targets. Cleaned up the root directory.
+Removed legacy folders: `docs` and `TaiLieu`. 
 
 ## Why it was changed
-To reduce confusion and enforce a single source of truth for design and requirement documents.
+These folders were completely superseded by the new AI-Driven Development structure. Their contents have been properly migrated into `00-Policy`, `01-Planning`, `02-Requirement`, `03-Design`, `06-Testing`, `07-Reports`, and `08-Document-References`.
 
 ## Files removed
-The root `docs/` folder and nested empty directories.
+- The entire `docs/` tree.
+- The entire `TaiLieu/` tree.
 
 ## Risks
-None.
-
-## Recommended next steps
-Periodically scan for unused markdowns and archive them into `08-Document-References`.
+No critical risks identified, as all contents were moved to the new standardized locations.

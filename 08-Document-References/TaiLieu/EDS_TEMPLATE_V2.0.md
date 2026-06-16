@@ -22,7 +22,7 @@
 
 > **Policy 4.4 — Immutable History**: Không bao giờ xóa thông tin cũ. Mọi thay đổi phải ghi vào bảng này.
 
-| Ngày | Người thực hiện | Nội dung thay đổi |
+| Ngày | Người thực hiện | Nội dung thay đổi. |
 | :--- | :--- | :--- |
 | YYYY-MM-DD | [Tên — Role] | Tạo tài liệu lần đầu |
 

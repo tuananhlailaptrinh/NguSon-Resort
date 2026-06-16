@@ -1,4 +1,4 @@
-
+# ===== Node / Frontend =====
 # Logs
 logs
 *.log
@@ -8,9 +8,12 @@ yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
 
+node_modules/
 node_modules
 .vite/
+dist/
 dist
+dist-ssr/
 dist-ssr
 *.local
 .env
@@ -31,7 +34,7 @@ backend-old/**
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
-.idea
+.idea/
 .DS_Store
 *.suo
 *.ntvs*
@@ -39,19 +42,11 @@ backend-old/**
 *.sln
 *.sw?
 
+# ===== Java / Maven / Spring Boot =====
 # Compiled class file
 *.class
 
-# Log file
-*.log
-
-# BlueJ files
-*.ctxt
-
-# Mobile Tools for Java (J2ME)
-.mtj.tmp/
-
-# Package Files #
+# Package Files
 *.jar
 *.war
 *.nar
@@ -60,19 +55,28 @@ backend-old/**
 *.tar.gz
 *.rar
 
-# virtual machine crash logs, see http://www.java.com/en/download/help/error_hotspot.xml
+# Maven build output
+Backend/target/
+target/
+**/target/
+
+# virtual machine crash logs
 hs_err_pid*
 replay_pid*
+
+# BlueJ files
+*.ctxt
+
+# Mobile Tools for Java (J2ME)
+.mtj.tmp/
+
 # NetBeans specific
 nbproject/private/
 build/
 nbbuild/
-dist/
 nbdist/
 .nb-gradle/
 
-# Maven target directories
-target/
-**/target/
-
+# ===== Vite cache =====
+node_modules/.vite/
 
