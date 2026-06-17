@@ -9,11 +9,11 @@ import {
   TrendingUp,
   Award
 } from "lucide-react";
-import axiosClient from "../api/axiosClient";
+import axiosClient from "../services/axiosClient";
 import {
   retreatPackagesGoals as goals,
   retreatPackagesList as mockPackages
-} from "../mockData";
+} from "../data/mockData";
 
 export default function RetreatPackages() {
   const [selectedGoal, setSelectedGoal] = useState("Tất cả");

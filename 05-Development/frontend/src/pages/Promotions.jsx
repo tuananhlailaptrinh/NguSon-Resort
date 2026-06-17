@@ -1,7 +1,7 @@
 import React from "react";
 import { Tag, Calendar, ShieldCheck, ArrowRight } from "lucide-react";
 
-import { promotionsPromos as promos } from "../mockData";
+import { promotionsPromos as promos } from "../data/mockData";
 
 export default function Promotions() {
   return (

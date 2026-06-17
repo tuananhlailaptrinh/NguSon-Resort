@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { PlusCircle, X, AlertTriangle } from "lucide-react";
-import axiosClient from "../../api/axiosClient";
+import axiosClient from "../../services/axiosClient";
 
 export default function ManageDishes({ dishes, setDishes }) {
   const [showAddDishModal, setShowAddDishModal] = useState(false);

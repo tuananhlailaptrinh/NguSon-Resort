@@ -1,11 +1,14 @@
-import React, { useState, useEffect } from "react";
+import React from "react";
 import {
+  DollarSign,
+  Bed,
+  Users,
   AlertTriangle,
   ArrowRight,
   CheckSquare,
 } from "lucide-react";
 import AdminStats from "./AdminStats";
-import { adminApi } from "../../api";
+import { adminApi } from "../../services/api";
 
 // TODO: Replace with real API when backend provides GET /api/admin/operational-warnings
 const MOCK_WARNINGS = [
@@ -24,7 +27,9 @@ const MOCK_WARNINGS = [
 ];
 
 export default function AdminOverview({
+  accounts,
   rooms,
+  warnings,
   occupancyRate,
   occupiedRoomsCount,
   setActiveTab,
@@ -32,24 +37,11 @@ export default function AdminOverview({
   payments,
   swapRequests,
 }) {
-  // Fetch real staff count from API
-  const [activeStaff, setActiveStaff] = useState(0);
-
-  useEffect(() => {
-    adminApi.getAllUsers()
-      .then((users) => {
-        const count = users.filter(
-          (u) => u.role === "STAFF" || u.role === "RECEPTIONIST"
-        ).length;
-        setActiveStaff(count);
-      })
-      .catch(() => {
-        // silently fail – stats will show 0
-      });
-  }, []);
-
   const pendingPayments = payments.filter((p) => p.status === "Unpaid").length;
   const pendingSwaps = swapRequests.length;
+  const activeStaff = accounts.filter(
+    (acc) => acc.role === "Staff" && acc.status === "Active",
+  ).length;
 
   return (
     <div className="space-y-8 animate-fade-in text-left">
@@ -59,7 +51,7 @@ export default function AdminOverview({
         totalRoomsCount={rooms.length}
         occupancyRate={occupancyRate}
         activeStaff={activeStaff}
-        warningsCount={MOCK_WARNINGS.length}
+        warningsCount={warnings.length}
       />
 
       {/* Grid: Actions Checklist & Alerts */}
@@ -194,13 +186,13 @@ export default function AdminOverview({
             </div>
           </div>
 
-          {/* Active alerts log feed – TODO: Replace with real GET /api/admin/warnings */}
+          {/* Active alerts log feed */}
           <div className="bg-white border border-primary-100 p-6 space-y-4">
             <h3 className="font-serif text-sm font-bold text-sage-950 uppercase tracking-wider mb-2">
               Cảnh Báo Vận Hành
             </h3>
             <div className="space-y-3">
-              {MOCK_WARNINGS.slice(0, 3).map((w) => (
+              {warnings.slice(0, 3).map((w) => (
                 <div
                   key={w.id}
                   className="p-3 bg-red-50/20 border border-red-150 flex items-start space-x-2 text-[11px]"

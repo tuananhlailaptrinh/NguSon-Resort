@@ -2,7 +2,7 @@ import React from "react";
 import { Link } from "react-router-dom";
 import { Eye, Coffee, Maximize, User, ArrowRight, Leaf } from "lucide-react";
 
-import { mainRoomsList as rooms } from "../mockData";
+import { mainRoomsList as rooms } from "../data/mockData";
 
 export default function Rooms() {
   return (

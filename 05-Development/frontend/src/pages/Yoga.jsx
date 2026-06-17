@@ -1,7 +1,7 @@
 import React from "react";
 import { Calendar, Heart, Award, ArrowRight, UserCheck } from "lucide-react";
 
-import { yogaPrograms as programs } from "../mockData";
+import { yogaPrograms as programs } from "../data/mockData";
 
 export default function Yoga() {
   return (

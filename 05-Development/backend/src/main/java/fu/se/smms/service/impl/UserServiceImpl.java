@@ -37,8 +37,27 @@ public class UserServiceImpl implements UserService {
 
     @Override
     public UserProfileDTO signUp(SignUpRequest request) {
-        if (userRepository.existsByEmail(request.getEmail())) {
-            throw new RuntimeException("Email is already registered!");
+        java.util.Optional<User> existingUserOpt = userRepository.findByEmail(request.getEmail());
+        if (existingUserOpt.isPresent()) {
+            User existingUser = existingUserOpt.get();
+            if ("GUEST_BOOKING_NO_PASSWORD".equals(existingUser.getPasswordHash())) {
+                existingUser.setPasswordHash(passwordEncoder.encode(request.getPassword()));
+                if (request.getFullName() != null && !request.getFullName().isBlank()) {
+                    existingUser.setFullName(request.getFullName());
+                }
+                if (request.getPhone() != null && !request.getPhone().isBlank()) {
+                    existingUser.setPhone(request.getPhone());
+                }
+                if (request.getIdPassport() != null && !request.getIdPassport().isBlank()) {
+                    existingUser.setIdPassportEncrypted(request.getIdPassport());
+                }
+                existingUser.setRole("GUEST");
+                existingUser.setStatus("ACTIVE");
+                User savedUser = userRepository.save(existingUser);
+                return mapToProfileDTO(savedUser);
+            } else {
+                throw new RuntimeException("Email is already registered!");
+            }
         }
 
         User user = User.builder()
@@ -243,7 +262,7 @@ public class UserServiceImpl implements UserService {
                 .serviceCategory(sb.getSpaService() != null ? sb.getSpaService().getCategory() : null)
                 .startDatetime(sb.getStartDatetime())
                 .endDatetime(sb.getEndDatetime())
-                .status(sb.getStatus())
+                .status(sb.getStatus() != null ? sb.getStatus().name() : null)
                 .priceAtBooking(sb.getPriceAtBooking())
                 .isPackageIncluded(sb.getIsPackageIncluded())
                 .build();

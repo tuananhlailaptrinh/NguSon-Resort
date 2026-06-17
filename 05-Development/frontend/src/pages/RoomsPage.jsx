@@ -12,7 +12,7 @@ import {
 import {
   roomsPageAllRooms as allRooms,
   roomsPageCategories as categories,
-} from "../mockData";
+} from "../data/mockData";
 
 export default function RoomsPage() {
   const [selectedCategory, setSelectedCategory] = useState("Tất cả");

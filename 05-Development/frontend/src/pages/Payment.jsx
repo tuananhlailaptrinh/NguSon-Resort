@@ -15,7 +15,7 @@ import {
   Loader2,
   DollarSign
 } from "lucide-react";
-import { paymentApi } from "../api";
+import { paymentApi } from "../services/api";
 
 export default function Payment() {
   const [searchParams] = useSearchParams();
@@ -34,13 +34,9 @@ export default function Payment() {
   const [isPaid, setIsPaid] = useState(false);
 
   useEffect(() => {
-    // Check if user is logged in; if not, redirect to login with return URL
-    const token = localStorage.getItem("token") || sessionStorage.getItem("token");
-    if (!token) {
-      const currentPath = window.location.pathname + window.location.search;
-      navigate(`/dang-nhap?returnUrl=${encodeURIComponent(currentPath)}`);
-      return;
-    }
+    // Note: guests without an account can still reach this page after booking.
+    // We only redirect to login if they try to perform an action that requires auth
+    // (VNPay create-payment requires auth; cash payment is front-desk only).
 
     if (!invoiceId) {
       setErrorMsg("Không tìm thấy mã hóa đơn trong yêu cầu. Vui lòng tạo đặt phòng trước.");
@@ -71,6 +67,17 @@ export default function Payment() {
       currency: "VND",
     }).format(val || 0);
   };
+
+  const isDepositPayment = invoice?.bookingStatus === "PENDING_DEPOSIT";
+  const isDepositFlow =
+    isDepositPayment ||
+    (invoice?.bookingStatus === "CONFIRMED" &&
+      invoice?.status === "UNPAID" &&
+      Number(invoice?.depositAmount || 0) > 0);
+  const depositPayable = isDepositPayment
+    ? Math.ceil(Number(invoice?.finalAmount || 0) * 0.3)
+    : Number(invoice?.amountDue || invoice?.finalAmount || 0);
+  const displayDueAmount = isDepositPayment ? depositPayable : Number(invoice?.amountDue || 0);
 
   const handleCopy = (text, field) => {
     navigator.clipboard.writeText(text);
@@ -111,10 +118,25 @@ export default function Payment() {
 
     paymentApi.markCashPayment(invoiceId)
       .then((data) => {
-        setIsProcessing(false);
-        setIsPaid(true);
-        setInvoice(data);
-        alert("Thành công: Đã ghi nhận thanh toán bằng tiền mặt tại quầy lễ tân!");
+        if (data.bookingStatus === "CONFIRMED" && data.status === "UNPAID") {
+          setIsProcessing(false);
+          setIsPaid(true);
+          setInvoice(data);
+          return;
+        }
+
+        // Final check-out payment flow
+        paymentApi.performCheckout(invoiceId)
+          .then(() => {
+            setIsProcessing(false);
+            setIsPaid(true);
+            setInvoice(data);
+          })
+          .catch((err) => {
+            console.warn("Perform checkout failed after cash payment: ", err);
+            setIsProcessing(false);
+            setIsPaid(true);
+          });
       })
       .catch((err) => {
         setIsProcessing(false);
@@ -175,10 +197,12 @@ export default function Payment() {
               </div>
 
               <h1 className="font-serif text-3xl font-normal text-sage-900 mb-2">
-                Hóa Đơn Đã Thanh Toán!
+                {isDepositFlow ? "Thanh Toán Cọc Thành Công!" : "Thanh Toán Thành Công!"}
               </h1>
               <p className="text-xs sm:text-sm text-sage-600 max-w-md mx-auto mb-8 font-light leading-relaxed">
-                Cảm ơn quý khách đã hoàn tất thanh toán hóa đơn. Hệ thống đã xác nhận đặt phòng và đóng Guest Folio.
+                {isDepositFlow
+                  ? "Cảm ơn quý khách đã thanh toán tiền cọc. Đặt phòng đã được xác nhận. Số dư còn lại sẽ thanh toán khi trả phòng."
+                  : "Cảm ơn quý khách đã hoàn tất thanh toán hóa đơn. Thủ tục Check-out đã được thực hiện tự động và trạng thái phòng đã đổi thành **DIRTY** để vệ sinh."}
               </p>
 
               {/* Receipt invoice detail box */}
@@ -200,15 +224,21 @@ export default function Payment() {
                   <span className="font-semibold text-right">#BK-{invoice?.bookingId}</span>
 
                   <span className="text-sage-500 font-light">Trạng thái Hóa đơn:</span>
-                  <span className="font-bold text-green-700 text-right uppercase">ĐÃ THANH TOÁN</span>
+                  <span className={`font-bold text-right uppercase ${isDepositFlow ? "text-amber-700" : "text-green-700"}`}>
+                    {isDepositFlow ? "ĐÃ THANH TOÁN CỌC" : "ĐÃ THANH TOÁN"}
+                  </span>
 
                   <span className="text-sage-500 font-light">Trạng thái đặt cọc:</span>
                   <span className="font-semibold text-right uppercase text-green-800">ĐÃ THANH TOÁN (PAID)</span>
                 </div>
 
                 <div className="pt-3 border-t border-primary-100 flex justify-between items-center text-sm sm:text-base font-serif">
-                  <span className="font-normal text-sage-900">Tổng thanh toán:</span>
-                  <span className="font-bold text-primary-900">{formatCurrency(invoice?.totalAmount)}</span>
+                  <span className="font-normal text-sage-900">
+                    {isDepositFlow ? "Tiền cọc đã thanh toán (30%):" : "Tổng thanh toán:"}
+                  </span>
+                  <span className="font-bold text-primary-900">
+                    {formatCurrency(isDepositFlow ? invoice?.depositAmount || depositPayable : invoice?.amountDue || invoice?.finalAmount)}
+                  </span>
                 </div>
               </div>
 
@@ -297,17 +327,44 @@ export default function Payment() {
                 {/* Price summary table */}
                 <div className="border-t border-primary-100 pt-6 space-y-3.5 text-xs sm:text-sm">
                   <div className="flex justify-between">
-                    <span className="text-sage-500 font-light">Tổng cộng dịch vụ phát sinh:</span>
-                    <span className="font-bold font-mono text-sage-900">{formatCurrency(invoice?.totalAmount)}</span>
+                    <span className="text-sage-500 font-light">Tiền phòng (Villa):</span>
+                    <span className="font-semibold font-mono">{formatCurrency(invoice?.roomSubtotal)}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-sage-500 font-light">Trị liệu Spa phát sinh:</span>
+                    <span className="font-semibold font-mono">{formatCurrency(invoice?.spaSubtotal)}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-sage-500 font-light">Dịch vụ ẩm thực F&B phát sinh:</span>
+                    <span className="font-semibold font-mono">{formatCurrency(invoice?.foodSubtotal)}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-sage-500 font-light">Thuế VAT & Phí dịch vụ (10%):</span>
+                    <span className="font-semibold font-mono">{formatCurrency(invoice?.taxAndFees)}</span>
+                  </div>
+                  
+                  <div className="border-t border-dashed border-primary-100 my-1"></div>
+
+                  <div className="flex justify-between">
+                    <span className="text-sage-900 font-medium">Tổng cộng Folio phòng:</span>
+                    <span className="font-bold font-mono">{formatCurrency(invoice?.finalAmount)}</span>
                   </div>
                   <div className="flex justify-between text-green-700 bg-green-50/50 p-1.5 px-2.5">
-                    <span className="font-medium">Đã thanh toán (Paid amount):</span>
-                    <span className="font-bold font-mono">-{formatCurrency(invoice?.paidAmount)}</span>
+                    <span className="font-medium">
+                      {isDepositPayment ? "Tiền cọc cần thanh toán (30%):" : "Đã khấu trừ tiền đặt cọc (30%):"}
+                    </span>
+                    <span className="font-bold font-mono">
+                      {isDepositPayment
+                        ? formatCurrency(depositPayable)
+                        : `-${formatCurrency(invoice?.depositAmount)}`}
+                    </span>
                   </div>
-
+                  
                   <div className="border-t border-primary-100 pt-4 flex justify-between items-center text-base sm:text-lg font-serif">
-                    <span className="font-normal text-sage-950">Dư nợ cần thanh toán:</span>
-                    <span className="font-bold text-primary-950 font-mono">{formatCurrency(invoice?.remainingAmount)}</span>
+                    <span className="font-normal text-sage-950">
+                      {isDepositPayment ? "Số tiền cọc cần thanh toán:" : "Dư nợ cần thanh toán:"}
+                    </span>
+                    <span className="font-bold text-primary-950 font-mono">{formatCurrency(displayDueAmount)}</span>
                   </div>
                 </div>
 
@@ -353,6 +410,11 @@ export default function Payment() {
                   {paymentMethod === "vnpay" && (
                     /* 1. VNPAY SANDBOX GATEWAY */
                     <div className="space-y-6 animate-fade-in">
+                      <p className="text-xs sm:text-sm font-light text-sage-600 leading-relaxed">
+                        {isDepositPayment
+                          ? "Bạn sẽ được chuyển hướng an toàn sang cổng **VNPay Sandbox** để thanh toán tiền đặt cọc (30%)."
+                          : "Bạn sẽ được chuyển hướng an toàn sang cổng **VNPay Sandbox** (môi trường test) để thực hiện thanh toán dư nợ hóa đơn."}
+                      </p>
                       <div className="bg-[#f3f7f5] border border-primary-100 p-5 space-y-4">
                         <h4 className="font-serif text-sm font-bold text-sage-900 flex items-center space-x-1.5">
                           <ShieldCheck className="h-4.5 w-4.5 text-primary-800" />
@@ -447,7 +509,7 @@ export default function Payment() {
                             Lễ tân kiểm tra dư nợ còn lại của Guest Folio là: **{formatCurrency(invoice?.remainingAmount)}**.
                           </li>
                           <li>
-                            Khách hàng thanh toán tiền mặt trực tiếp cho lễ tân.
+                            Khách hàng thanh toán {formatCurrency(displayDueAmount)} bằng tiền mặt hoặc thẻ POS tại quầy.
                           </li>
                           <li>
                             Lễ tân nhấn nút "Xác nhận đã thu tiền" bên dưới để cập nhật trạng thái hóa đơn là PAID và đặt phòng là COMPLETED (nếu là đợt thanh toán cuối cùng).

@@ -20,12 +20,13 @@ import AdminDashboard from "./pages/AdminDashboard";
 import StaffDashboard from "./pages/StaffDashboard";
 import ChefDashboard from "./pages/ChefDashboard";
 import SpecialistDashboard from "./pages/SpecialistDashboard";
-import HealthProfile from "./pages/HealthProfile";
 import BookingPage from "./pages/BookingPage";
 import GuestDashboard from "./pages/GuestDashboard";
 import Payment from "./pages/Payment";
 import PaymentResult from "./pages/PaymentResult";
 import ProfilePage from "./pages/ProfilePage";
+import Feedback from "./pages/Feedback";
+import RevenueDashboard from "./pages/RevenueDashboard";
 
 import CustomerLayout from "./layouts/CustomerLayout";
 
@@ -35,9 +36,12 @@ function App() {
     <Router>
       <ScrollToTop />
       <div className="min-h-screen flex flex-col scroll-smooth selection:bg-primary-200 selection:text-sage-900">
-        <Routes>
-          {/* Public Customer Routes */}
-          <Route element={<CustomerLayout />}>
+        {/* Navigation Header (Shared across all pages) */}
+        <Header />
+
+        {/* Main Routed Content */}
+        <main className="flex-grow">
+          <Routes>
             <Route path="/" element={<Home />} />
             <Route path="/blog" element={<Blog />} />
             <Route path="/spa" element={<Spa />} />
@@ -51,20 +55,25 @@ function App() {
             <Route path="/dang-nhap" element={<Login />} />
             <Route path="/dang-ky" element={<Register />} />
             <Route path="/quen-mat-khau" element={<ForgotPassword />} />
-            <Route path="/ho-so-suc-khoe" element={<HealthProfile />} />
+            <Route path="/admin" element={<AdminDashboard />} />
+            <Route path="/staff" element={<StaffDashboard />} />
+            <Route path="/chef" element={<ChefDashboard />} />
+            <Route path="/specialist" element={<SpecialistDashboard />} />
             <Route path="/dat-lich" element={<BookingPage />} />
             <Route path="/guest-dashboard" element={<GuestDashboard />} />
             <Route path="/payment" element={<Payment />} />
             <Route path="/payment-result" element={<PaymentResult />} />
+            <Route path="/danh-gia" element={<Feedback />} />
             <Route path="/tai-khoan/*" element={<ProfilePage />} />
-          </Route>
 
-          {/* Operations / Dashboard Routes */}
-          <Route path="/admin" element={<AdminDashboard />} />
-          <Route path="/staff" element={<StaffDashboard />} />
-          <Route path="/chef" element={<ChefDashboard />} />
-          <Route path="/specialist" element={<SpecialistDashboard />} />
-        </Routes>
+            {/* Operations / Dashboard Routes */}
+            <Route path="/revenue-dashboard" element={<RevenueDashboard />} />
+            <Route path="/admin" element={<AdminDashboard />} />
+            <Route path="/staff" element={<StaffDashboard />} />
+            <Route path="/chef" element={<ChefDashboard />} />
+            <Route path="/specialist" element={<SpecialistDashboard />} />
+          </Routes>
+        </main>
       </div>
     </Router>
   );

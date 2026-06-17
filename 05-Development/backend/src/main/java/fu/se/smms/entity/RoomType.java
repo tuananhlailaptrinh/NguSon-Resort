@@ -5,24 +5,33 @@ import lombok.*;
 import java.math.BigDecimal;
 
 @Entity
-@Table(name = "room_types")
-@Getter
-@Setter
+@Table(name = "room_type")
+@Data
+@Builder
 @NoArgsConstructor
 @AllArgsConstructor
-@Builder
 public class RoomType {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "room_type_id")
+    @Column(name = "id")
     private Integer roomTypeId;
 
     @Column(name = "type_name", nullable = false)
     private String typeName;
 
-    @Column(name = "base_price", precision = 15, scale = 2)
+    @Column(name = "description")
+    private String description;
+
+    @Column(name = "base_price", nullable = false)
     private BigDecimal basePrice;
 
     @Column(name = "capacity")
     private Integer capacity;
+
+    @Column(name = "area_sqm")
+    private Integer areaSqm;
+
+    // Helper methods for DTO mapping
+    public BigDecimal getBasePricePerNight() { return basePrice; }
+    public Integer getMaxOccupancy() { return capacity; }
 }

@@ -1,36 +1,49 @@
 import React, { useState, useEffect } from "react";
-import { Link } from "react-router-dom";
-import { ArrowLeft, Check } from "lucide-react";
+import { useNavigate, Link, useLocation, useSearchParams } from "react-router-dom";
+import { ArrowLeft, Compass, Loader2 } from "lucide-react";
 import { radius } from "../styles/designSystem";
-import { medicalApi, userApi } from "../api";
+import { bookingApi, masterDataApi, medicalApi, userApi } from "../services/api";
 
-// Sub-components
-import BookingGuestInfo from "../components/booking/BookingGuestInfo";
-import BookingHealthProfile from "../components/booking/BookingHealthProfile";
-import BookingVillaServices from "../components/booking/BookingVillaServices";
-import BookingConfirmation from "../components/booking/BookingConfirmation";
-import BookingPayment from "../components/booking/BookingPayment";
-import BookingSuccess from "../components/booking/BookingSuccess";
-import BookingSummaryWidget from "../components/booking/BookingSummaryWidget";
+// Constants & Data
+import { MOCK_VILLAS_LIST, SERVICES_LIST, PACKAGE_MENU_ITEMS, MOCK_PACKAGES_LIST } from "../data/bookingData";
+import { formatCurrency } from "../utils/bookingUtils";
 
-// Data
-import { villasList, servicesList } from "../data/bookingData";
+// Components
+import BookingSteps from "../components/booking/BookingSteps";
+import BookingSummary from "../components/booking/BookingSummary";
+import SuccessState from "../components/booking/SuccessState";
+import Step1GuestInfo from "../components/booking/Step1GuestInfo";
+import Step2HealthProfile from "../components/booking/Step2HealthProfile";
+import Step3VillaServices from "../components/booking/Step3VillaServices";
+import Step4MealSelection from "../components/booking/Step4MealSelection";
+import Step5Review from "../components/booking/Step5Review";
+import Step6Payment from "../components/booking/Step6Payment";
+import QrCode from "../components/booking/QrCode";
 
 export default function BookingPage() {
-  // Wizard Step State: 1 = Guest Info, 2 = Select Villa & Services, 3 = Review, 4 = Payment QR
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [searchParams] = useSearchParams();
+  const packageIdParam = searchParams.get("packageId");
+
+  // Wizard Step State
   const [step, setStep] = useState(1);
 
+  // Retreat package from URL (UC07)
+  const [selectedPackage, setSelectedPackage] = useState(null);
+  const [bookingError, setBookingError] = useState(null);
+
   // Status Trackers
-  const [bookingStatus, setBookingStatus] = useState("DRAFT"); // DRAFT -> PENDING_PAYMENT -> CONFIRMED
-  const [paymentStatus, setPaymentStatus] = useState("UNPAID"); // UNPAID -> PENDING -> PAID
+  const [bookingStatus, setBookingStatus] = useState("DRAFT");
+  const [paymentStatus, setPaymentStatus] = useState("UNPAID");
 
   // Step 1: Guest Information
   const [guestInfo, setGuestInfo] = useState({
-    fullName: "",
+    fullName: localStorage.getItem("userFullName") || sessionStorage.getItem("userFullName") || "",
     phone: "",
     email: "",
-    checkInDate: new Date(Date.now() + 86400000).toISOString().split("T")[0], // Tomorrow
-    checkOutDate: new Date(Date.now() + 172800000).toISOString().split("T")[0], // Day after tomorrow
+    checkInDate: new Date(Date.now() + 86400000).toISOString().split("T")[0],
+    checkOutDate: new Date(Date.now() + 259200000).toISOString().split("T")[0],
     guestsCount: 2,
     healthNote: "",
     specialRequest: "",
@@ -46,34 +59,28 @@ export default function BookingPage() {
   const [consentDataProcessing, setConsentDataProcessing] = useState(false);
   const [consentSharing, setConsentSharing] = useState(false);
 
-  const toggleAllergy = (key) => {
-    setSelectedAllergies((prev) =>
-      prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key]
-    );
-  };
-
   // Step 3: Selected Room & Services
-  const [selectedVillaId, setSelectedVillaId] = useState(villasList[0].id);
+  const [villasList] = useState(MOCK_VILLAS_LIST);
+  const [selectedVillaId, setSelectedVillaId] = useState(null);
   const [selectedServiceIds, setSelectedServiceIds] = useState([]);
 
-  // Loading States
+  // Step 4: Meal Selections
+  const [mealSelections, setMealSelections] = useState({});
+  const [selectedMealDate, setSelectedMealDate] = useState("");
+  const [mealBookingDays, setMealBookingDays] = useState([]);
+
+  // Common UI State
+  const [copiedField, setCopiedField] = useState(null);
   const [isConfirming, setIsConfirming] = useState(false);
   const [isVerifyingPayment, setIsVerifyingPayment] = useState(false);
 
-  // Calculates nights between check-in and check-out
-  const [nightsCount, setNightsCount] = useState(1);
-
-  useEffect(() => {
-    const checkIn = new Date(guestInfo.checkInDate);
-    const checkOut = new Date(guestInfo.checkOutDate);
-    if (checkOut > checkIn) {
-      const diffTime = Math.abs(checkOut - checkIn);
-      const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-      setNightsCount(diffDays);
-    } else {
-      setNightsCount(0);
-    }
-  }, [guestInfo.checkInDate, guestInfo.checkOutDate]);
+  // Package & Duration Logic
+  const [nightsCount, setNightsCount] = useState(2);
+  const [packageDuration, setPackageDuration] = useState(3);
+  const [packagesList, setPackagesList] = useState(MOCK_PACKAGES_LIST);
+  const [selectedPackageId, setSelectedPackageId] = useState(
+    packageIdParam ? Number(packageIdParam) : (location.state?.selectedPackage || null)
+  );
 
   // Load existing profile & health info if logged in
   useEffect(() => {
@@ -123,206 +130,298 @@ export default function BookingPage() {
     loadProfileAndHealth();
   }, []);
 
-  // Selected Villa Info
-  const selectedVilla = villasList.find((v) => v.id === selectedVillaId);
+  // Initial Data Fetch & Pre-selection
+  useEffect(() => {
+    masterDataApi.getRetreatPackages()
+      .then((data) => {
+        if (data && Array.isArray(data) && data.length > 0) {
+          const normalizedApiData = data.map(p => ({
+            ...p,
+            packageId: Number(p.packageId || p.id),
+            name: p.name || p.packageName,
+            durationDays: Number(p.durationDays || (p.duration ? parseInt(p.duration) : 3))
+          }));
 
-  // Calculates Pricing Breakdown
-  const villaTotal = selectedVilla ? selectedVilla.price * nightsCount : 0;
-  
-  let servicesTotal = 0;
-  const selectedServices = servicesList.filter((s) => selectedServiceIds.includes(s.id));
-  
-  selectedServices.forEach((s) => {
-    if (s.type === "per-guest") {
-      servicesTotal += s.price * guestInfo.guestsCount;
-    } else if (s.type === "per-guest-per-night") {
-      servicesTotal += s.price * guestInfo.guestsCount * nightsCount;
-    } else {
-      // flat fee
-      servicesTotal += s.price;
+          setPackagesList(prev => {
+            const apiNames = normalizedApiData.map(p => (p.name || "").toLowerCase());
+            const filteredMock = MOCK_PACKAGES_LIST.filter(p => !apiNames.includes(p.name.toLowerCase()));
+            const combined = [...normalizedApiData, ...filteredMock];
+            
+            const effectivePkgId = packageIdParam ? Number(packageIdParam) : (location.state?.selectedPackage ? Number(location.state.selectedPackage) : null);
+            
+            if (effectivePkgId) {
+              const found = combined.find(p => p.packageId === effectivePkgId);
+              if (found) {
+                setPackageDuration(found.durationDays);
+                setSelectedPackageId(found.packageId);
+                setSelectedPackage(found);
+              }
+            }
+            return combined;
+          });
+        }
+      })
+      .catch(err => console.error("Failed to load retreat packages:", err));
+  }, [location.state, packageIdParam]);
+
+  // Sync Check-out Date when Check-in or Duration changes
+  useEffect(() => {
+    if (!guestInfo.checkInDate) return;
+    const checkIn = new Date(guestInfo.checkInDate);
+    if (isNaN(checkIn.getTime())) return;
+
+    const nights = Math.max(1, packageDuration - 1);
+    const checkOut = new Date(checkIn);
+    checkOut.setDate(checkOut.getDate() + nights);
+
+    setNightsCount(nights);
+    setGuestInfo((prev) => ({ ...prev, checkOutDate: checkOut.toISOString().split("T")[0] }));
+  }, [guestInfo.checkInDate, packageDuration]);
+
+  // Sync Meal Booking Days
+  useEffect(() => {
+    if (!guestInfo.checkInDate || !guestInfo.checkOutDate) return;
+    const checkIn = new Date(guestInfo.checkInDate);
+    const checkOut = new Date(guestInfo.checkOutDate);
+    if (isNaN(checkIn.getTime()) || isNaN(checkOut.getTime())) return;
+
+    if (checkOut > checkIn) {
+      const days = [];
+      let curr = new Date(checkIn);
+      while (curr < checkOut) {
+        days.push(curr.toISOString().split("T")[0]);
+        curr.setDate(curr.getDate() + 1);
+      }
+      setMealBookingDays(days);
+      if (days.length > 0 && !selectedMealDate) setSelectedMealDate(days[0]);
     }
-  });
+  }, [guestInfo.checkInDate, guestInfo.checkOutDate, selectedMealDate]);
 
-  const totalAmount = villaTotal + servicesTotal;
-  const depositAmount = totalAmount * 0.3; // 30% deposit
-  const remainingAmount = totalAmount * 0.7; // 70% paid at counter
-
-  // Form input validation for Step 1
+  // Validations
   const validateStep1 = () => {
     const errors = {};
     if (!guestInfo.fullName.trim()) errors.fullName = "Vui lòng nhập họ và tên.";
-    if (!guestInfo.phone.trim()) {
-      errors.phone = "Vui lòng nhập số điện thoại.";
-    } else if (!/^[0-9+-\s]{9,12}$/.test(guestInfo.phone)) {
-      errors.phone = "Số điện thoại không hợp lệ.";
-    }
-    if (!guestInfo.email.trim()) {
-      errors.email = "Vui lòng nhập địa chỉ email.";
-    } else if (!/\S+@\S+\.\S+/.test(guestInfo.email)) {
-      errors.email = "Địa chỉ email không hợp lệ.";
-    }
+    if (!guestInfo.phone.trim()) errors.phone = "Vui lòng nhập số điện thoại.";
+    else if (!/^[0-9+-\s]{9,12}$/.test(guestInfo.phone)) errors.phone = "Số điện thoại không hợp lệ.";
+    
+    // Email is optional for logged in, required for guest if not logged in
+    const isLoggedIn = !!(localStorage.getItem("token") || sessionStorage.getItem("token"));
+    if (!isLoggedIn && !guestInfo.email.trim()) errors.email = "Vui lòng nhập địa chỉ email.";
+    else if (guestInfo.email.trim() && !/\S+@\S+\.\S+/.test(guestInfo.email)) errors.email = "Địa chỉ email không hợp lệ.";
+
+    if (!selectedPackageId) errors.selectedPackageId = "Vui lòng chọn một gói dịch vụ nghỉ dưỡng.";
 
     const checkIn = new Date(guestInfo.checkInDate);
     const checkOut = new Date(guestInfo.checkOutDate);
-    
-    if (checkOut <= checkIn) {
-      errors.checkOutDate = "Ngày trả phòng phải sau ngày nhận phòng.";
-    }
+    if (isNaN(checkIn.getTime())) errors.checkInDate = "Ngày nhận phòng không hợp lệ.";
+    if (isNaN(checkOut.getTime())) errors.checkOutDate = "Ngày trả phòng không hợp lệ.";
+    else if (checkOut <= checkIn) errors.checkOutDate = "Ngày trả phòng phải sau ngày nhận phòng.";
 
     setFormErrors(errors);
     return Object.keys(errors).length === 0;
   };
 
   const validateStep2 = () => {
-    const errors = {};
     if (!consentDataProcessing || !consentSharing) {
-      errors.consent = "Bạn phải đồng ý với cả hai điều khoản xử lý và chia sẻ dữ liệu sức khỏe để tiếp tục (theo Nghị định 356/2025/NĐ-CP).";
+      setFormErrors({ consent: "Vui lòng xác nhận đồng ý bảo mật dữ liệu y tế để tiếp tục." });
+      return false;
     }
-    setFormErrors(errors);
-    return Object.keys(errors).length === 0;
+    setFormErrors({});
+    return true;
   };
 
-  // Navigations between steps
+  // Handlers
   const handleNextStep = async () => {
-    if (step === 1) {
-      if (validateStep1()) setStep(2);
-    } else if (step === 2) {
-      if (validateStep2()) {
-        const token = localStorage.getItem("token") || sessionStorage.getItem("token");
-        if (token) {
-          try {
-            const foodAllergiesJson = JSON.stringify({
-              selected: selectedAllergies,
-              other: otherAllergy,
-              diet: dietaryPreference,
-            });
-            await medicalApi.saveMyProfile(
-              physicalCondition,
-              foodAllergiesJson,
-              true // explicitConsentSigned
-            );
-          } catch (err) {
-            console.error("Failed to save health profile to backend:", err);
-          }
+    if (step === 1 && !validateStep1()) return;
+    if (step === 2) {
+      if (!validateStep2()) return;
+      const token = localStorage.getItem("token") || sessionStorage.getItem("token");
+      if (token) {
+        try {
+          const foodAllergiesJson = JSON.stringify({
+            selected: selectedAllergies,
+            other: otherAllergy,
+            diet: dietaryPreference,
+          });
+          await medicalApi.saveMyProfile(
+            physicalCondition,
+            foodAllergiesJson,
+            true // explicitConsentSigned
+          );
+        } catch (err) {
+          console.error("Failed to save health profile to backend:", err);
         }
-        setStep(3);
       }
-    } else if (step === 3) {
-      setStep(4);
     }
+    if (step < 6) setStep(step + 1);
   };
 
   const handlePrevStep = () => {
-    if (step > 1 && step < 5) {
-      setStep(step - 1);
-    }
+    if (step > 1) setStep(step - 1);
   };
 
-  // Submit Draft and go to Payment
-  const handleConfirmBooking = () => {
-    setIsConfirming(true);
-    setTimeout(() => {
-      setIsConfirming(false);
-      setBookingStatus("PENDING_PAYMENT");
-      setPaymentStatus("PENDING");
-      setStep(5);
-    }, 1800);
+  const toggleAllergy = (key) => {
+    setSelectedAllergies((prev) =>
+      prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key]
+    );
   };
 
-  // Verify deposit payment QR code
-  const handleVerifyPayment = () => {
-    setIsVerifyingPayment(true);
-    setTimeout(() => {
-      setIsVerifyingPayment(false);
-      setBookingStatus("CONFIRMED");
-      setPaymentStatus("PAID");
-    }, 2000);
-  };
-
-  // Toggle selected service add-ons
   const handleToggleService = (srvId) => {
     setSelectedServiceIds((prev) =>
       prev.includes(srvId) ? prev.filter((id) => id !== srvId) : [...prev, srvId]
     );
   };
 
+  const updateMealQty = (date, period, foodId, change) => {
+    setMealSelections((prev) => {
+      const dateSel = prev[date] || {};
+      const periodSel = dateSel[period] || {};
+      const currentQty = periodSel[foodId] || 0;
+      const newQty = Math.max(0, currentQty + change);
+      const nextPeriodSel = { ...periodSel };
+      if (newQty === 0) delete nextPeriodSel[foodId];
+      else nextPeriodSel[foodId] = newQty;
+      return { ...prev, [date]: { ...dateSel, [period]: nextPeriodSel } };
+    });
+  };
+
+  const handleConfirmBooking = async () => {
+    const token = localStorage.getItem("token") || sessionStorage.getItem("token");
+    setIsConfirming(true);
+    setBookingError(null);
+
+    try {
+      const selectedVilla = villasList.find((v) => v.id === selectedVillaId);
+      const roomId = selectedVilla?.roomId || 2; // Default to room 2 if not selected
+
+      if (token) {
+        // Authenticated flow (Module 2)
+        const dto = {
+          packageId: selectedPackageId,
+          roomId: roomId,
+          checkInDate: guestInfo.checkInDate,
+          checkOutDate: guestInfo.checkOutDate,
+          checkInDateTime: `${guestInfo.checkInDate}T14:00:00`,
+          checkOutDateTime: `${guestInfo.checkOutDate}T12:00:00`,
+        };
+
+        const response = await bookingApi.createBooking(dto);
+        navigate(`/payment?invoiceId=${response.invoiceId}`);
+      } else {
+        // Guest flow (Legacy/Module 5 fallback)
+        const servicesPayload = selectedServiceIds.map(srvId => {
+          const serviceInfo = SERVICES_LIST.find(s => s.id === srvId);
+          let qty = 1;
+          if (serviceInfo && (serviceInfo.type === "per-guest" || serviceInfo.type === "per-guest-per-night")) {
+            qty = parseInt(guestInfo.guestsCount, 10) || 1;
+          }
+          return { serviceId: srvId, quantity: qty };
+        });
+
+        const payload = {
+          fullName: guestInfo.fullName,
+          email: guestInfo.email,
+          phone: guestInfo.phone,
+          checkInDate: guestInfo.checkInDate,
+          checkOutDate: guestInfo.checkOutDate,
+          guestsCount: guestInfo.guestsCount,
+          roomId: roomId,
+          roomTypeId: roomId === 2 ? 1 : (roomId === 3 ? 2 : 1),
+          packageId: selectedPackageId,
+          services: servicesPayload,
+          allergies: selectedAllergies.join(", ") + (otherAllergy ? ", " + otherAllergy : ""),
+          explicitConsentSigned: consentDataProcessing && consentSharing,
+          mealSelections: mealSelections
+        };
+
+        await bookingApi.createLegacyBooking(payload);
+        setStep(6);
+      }
+    } catch (err) {
+      console.error("Failed to create booking:", err);
+      setBookingError(err.message || "Đã xảy ra lỗi khi tạo đơn đặt phòng.");
+      // Fallback for demo purposes if backend fails
+      if (!token) setStep(6);
+    } finally {
+      setIsConfirming(false);
+    }
+  };
+
+  const handleVerifyPayment = () => {
+    setIsVerifyingPayment(true);
+    setTimeout(() => {
+      setBookingStatus("CONFIRMED");
+      setPaymentStatus("PAID");
+      setIsVerifyingPayment(false);
+    }, 2000);
+  };
+
+  const handleCopyText = (text, field) => {
+    navigator.clipboard.writeText(text);
+    setCopiedField(field);
+    setTimeout(() => setCopiedField(null), 2000);
+  };
+
+  // Computations
+  const selectedVilla = villasList.find((v) => v.id === selectedVillaId);
+  const villaTotal = selectedVilla ? (selectedVilla.price || 0) * nightsCount : 0;
+  
+  const selectedServices = SERVICES_LIST.filter((s) => selectedServiceIds.includes(s.id));
+  let servicesTotal = 0;
+  selectedServices.forEach((s) => {
+    if (s.type === "per-guest") servicesTotal += s.price * guestInfo.guestsCount;
+    else if (s.type === "per-guest-per-night") servicesTotal += s.price * guestInfo.guestsCount * nightsCount;
+    else servicesTotal += s.price;
+  });
+
+  let mealTotal = 0;
+  Object.values(mealSelections).forEach((dateObj) => {
+    Object.values(dateObj).forEach((periodObj) => {
+      Object.entries(periodObj).forEach(([foodId, qty]) => {
+        const dish = PACKAGE_MENU_ITEMS.find((m) => m.foodId === Number(foodId));
+        if (dish) {
+          if (dish.isPackageIncluded) {
+            if (qty > 1) mealTotal += dish.price * (qty - 1);
+          } else {
+            mealTotal += dish.price * qty;
+          }
+        }
+      });
+    });
+  });
+
+  const totalAmount = villaTotal + servicesTotal + mealTotal;
+  const depositAmount = Math.floor(totalAmount * 0.3);
+  const remainingAmount = totalAmount - depositAmount;
+
   return (
     <div className="bg-[#fafbfa] min-h-screen pt-28 pb-20 font-sans text-sage-950">
       <div className="max-w-6xl mx-auto px-6 sm:px-8">
-        
-        {/* Navigation Breadcrumbs */}
+        {/* Breadcrumbs */}
         <div className="mb-8 flex items-center justify-between">
-          <Link
-            to="/"
-            className="inline-flex items-center text-xs font-semibold tracking-wider text-sage-600 hover:text-primary-800 transition-colors uppercase"
-          >
-            <ArrowLeft className="h-4 w-4 mr-2" /> Quay lại trang chủ
+          <Link to="/" className="text-sage-500 hover:text-primary-800 flex items-center text-xs font-bold uppercase tracking-widest transition-colors">
+            <ArrowLeft className="mr-2 h-4 w-4" /> Về trang chủ
           </Link>
-          <span className="text-[10px] bg-primary-100/50 border border-primary-200 text-primary-900 px-3 py-1 font-semibold uppercase tracking-wider">
-            Booking Wizard
-          </span>
+          <div className="flex items-center space-x-2 text-[10px] uppercase tracking-[0.2em] font-bold text-sage-400">
+            <Compass className="h-3 w-3" />
+            <span>Resort</span>
+            <span className="opacity-30">/</span>
+            <span className="text-primary-800">Đặt lịch nghỉ dưỡng</span>
+          </div>
         </div>
 
-        {/* Page Header Title */}
-        <div className="text-center mb-12">
-          <h1 className="text-resort-title text-sage-950 mb-3 uppercase tracking-wide">
-            Đặt Lịch Trị Liệu & Nghỉ Dưỡng
-          </h1>
-          <p className="text-resort-desc max-w-lg mx-auto">
-            Khởi động hành trình phục hồi thân-tâm tại không gian xanh thanh bình của Ngũ Sơn Resort.
-          </p>
-        </div>
+        {/* Steps Progress Bar */}
+        {bookingStatus !== "CONFIRMED" && <BookingSteps step={step} />}
 
-        {/* Wizard Header (Steps Progress Bar) */}
-        {bookingStatus !== "CONFIRMED" && (
-          <div className="mb-12 max-w-4xl mx-auto">
-            <div className="flex items-center justify-between relative">
-              
-              {/* Progress Line */}
-              <div className="absolute left-0 right-0 top-1/2 -translate-y-1/2 h-[2px] bg-primary-100 z-0" />
-              <div
-                className="absolute left-0 top-1/2 -translate-y-1/2 h-[2px] bg-primary-600 transition-all duration-500 z-0"
-                style={{ width: `${((step - 1) / 4) * 100}%` }}
-              />
-
-              {/* Step indicator node points */}
-              {[
-                { number: 1, label: "Thông tin khách" },
-                { number: 2, label: "Hồ sơ sức khỏe" },
-                { number: 3, label: "Chọn Villa & Dịch vụ" },
-                { number: 4, label: "Xác nhận đơn" },
-                { number: 5, label: "Thanh toán cọc" },
-              ].map((s) => {
-                const isActive = step >= s.number;
-                const isCurrent = step === s.number;
-                return (
-                  <div key={s.number} className="flex flex-col items-center z-10">
-                    <div
-                      className={`h-9 w-9 flex items-center justify-center font-semibold text-xs transition-all duration-300 ${
-                        isActive
-                          ? "bg-primary-800 text-white border-2 border-primary-800"
-                          : "bg-white text-sage-400 border-2 border-primary-100"
-                      } ${isCurrent ? "scale-110 shadow-md ring-4 ring-primary-100" : ""}`}
-                    >
-                      {step > s.number ? <Check className="h-4 w-4" /> : s.number}
-                    </div>
-                    <span
-                      className={`mt-2.5 text-resort-stepper transition-colors duration-300 hidden md:block ${
-                        isActive ? "text-sage-950 font-medium" : "text-sage-400"
-                      }`}
-                    >
-                      {s.label}
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
+        {bookingError && (
+          <div className="mb-6 p-4 bg-red-50 text-red-700 text-sm border border-red-100 rounded-lg">
+            {bookingError}
           </div>
         )}
 
-        {/* STEP PANELS CONTAINER */}
+        {/* Main Content */}
         {bookingStatus === "CONFIRMED" ? (
-          <BookingSuccess
+          <SuccessState 
             guestInfo={guestInfo}
             nightsCount={nightsCount}
             selectedVilla={selectedVilla}
@@ -333,91 +432,82 @@ export default function BookingPage() {
           />
         ) : (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-            
-            {/* Left 8 Columns: Dynamic Step Form Panel */}
             <div className={`lg:col-span-8 bg-white border border-primary-100 p-6 sm:p-8 shadow-xs ${radius.card}`}>
-              
               {step === 1 && (
-                <BookingGuestInfo
-                  guestInfo={guestInfo}
-                  setGuestInfo={setGuestInfo}
-                  formErrors={formErrors}
-                  setFormErrors={setFormErrors}
-                  onNext={handleNextStep}
+                <Step1GuestInfo 
+                  guestInfo={guestInfo} setGuestInfo={setGuestInfo}
+                  formErrors={formErrors} setFormErrors={setFormErrors}
+                  selectedPackageId={selectedPackageId} setSelectedPackageId={setSelectedPackageId}
+                  packagesList={packagesList} setPackageDuration={setPackageDuration}
+                  handleNextStep={handleNextStep}
                 />
               )}
-
               {step === 2 && (
-                <BookingHealthProfile
+                <Step2HealthProfile 
                   formErrors={formErrors}
-                  consentDataProcessing={consentDataProcessing}
-                  setConsentDataProcessing={setConsentDataProcessing}
-                  consentSharing={consentSharing}
-                  setConsentSharing={setConsentSharing}
-                  dietaryPreference={dietaryPreference}
-                  setDietaryPreference={setDietaryPreference}
-                  selectedAllergies={selectedAllergies}
-                  toggleAllergy={toggleAllergy}
-                  otherAllergy={otherAllergy}
-                  setOtherAllergy={setOtherAllergy}
-                  physicalCondition={physicalCondition}
-                  setPhysicalCondition={setPhysicalCondition}
-                  onPrev={handlePrevStep}
-                  onNext={handleNextStep}
+                  dietaryPreference={dietaryPreference} setDietaryPreference={setDietaryPreference}
+                  selectedAllergies={selectedAllergies} toggleAllergy={toggleAllergy}
+                  otherAllergy={otherAllergy} setOtherAllergy={setOtherAllergy}
+                  physicalCondition={physicalCondition} setPhysicalCondition={setPhysicalCondition}
+                  consentDataProcessing={consentDataProcessing} setConsentDataProcessing={setConsentDataProcessing}
+                  consentSharing={consentSharing} setConsentSharing={setConsentSharing}
+                  handlePrevStep={handlePrevStep} handleNextStep={handleNextStep}
                 />
               )}
-
               {step === 3 && (
-                <BookingVillaServices
+                <Step3VillaServices 
                   villasList={villasList}
-                  servicesList={servicesList}
-                  selectedVillaId={selectedVillaId}
-                  setSelectedVillaId={setSelectedVillaId}
+                  selectedVillaId={selectedVillaId} setSelectedVillaId={setSelectedVillaId}
+                  servicesList={SERVICES_LIST}
                   selectedServiceIds={selectedServiceIds}
                   handleToggleService={handleToggleService}
-                  onPrev={handlePrevStep}
-                  onNext={handleNextStep}
+                  handlePrevStep={handlePrevStep} handleNextStep={handleNextStep}
                 />
               )}
-
               {step === 4 && (
-                <BookingConfirmation
+                <Step4MealSelection 
+                  mealBookingDays={mealBookingDays}
+                  selectedMealDate={selectedMealDate} setSelectedMealDate={setSelectedMealDate}
+                  consentDataProcessing={consentDataProcessing} consentSharing={consentSharing}
+                  packageMenuItems={PACKAGE_MENU_ITEMS}
+                  mealSelections={mealSelections}
                   guestInfo={guestInfo}
-                  nightsCount={nightsCount}
-                  dietaryPreference={dietaryPreference}
-                  selectedAllergies={selectedAllergies}
-                  otherAllergy={otherAllergy}
-                  physicalCondition={physicalCondition}
-                  selectedVilla={selectedVilla}
-                  selectedServices={selectedServices}
-                  villaTotal={villaTotal}
-                  isConfirming={isConfirming}
-                  onPrev={handlePrevStep}
-                  onConfirm={handleConfirmBooking}
+                  selectedAllergies={selectedAllergies} otherAllergy={otherAllergy}
+                  updateMealQty={updateMealQty} mealTotal={mealTotal}
+                  handlePrevStep={handlePrevStep} handleNextStep={handleNextStep}
                 />
               )}
-
               {step === 5 && (
-                <BookingPayment
-                  guestInfo={guestInfo}
-                  depositAmount={depositAmount}
-                  isVerifyingPayment={isVerifyingPayment}
-                  onVerify={handleVerifyPayment}
+                <Step5Review 
+                  guestInfo={guestInfo} nightsCount={nightsCount}
+                  dietaryPreference={dietaryPreference} selectedAllergies={selectedAllergies}
+                  otherAllergy={otherAllergy} physicalCondition={physicalCondition}
+                  selectedVilla={selectedVilla} villaTotal={villaTotal}
+                  selectedPackageId={selectedPackageId} packagesList={packagesList}
+                  packageDuration={packageDuration}
+                  selectedServices={selectedServices}
+                  mealSelections={mealSelections} packageMenuItems={PACKAGE_MENU_ITEMS}
+                  isConfirming={isConfirming}
+                  handlePrevStep={handlePrevStep} handleConfirmBooking={handleConfirmBooking}
+                />
+              )}
+              {step === 6 && (
+                <Step6Payment 
+                  qrCodeSvg={<QrCode />}
+                  handleCopyText={handleCopyText} copiedField={copiedField}
+                  depositAmount={depositAmount} guestInfo={guestInfo}
+                  isVerifyingPayment={isVerifyingPayment} handleVerifyPayment={handleVerifyPayment}
                 />
               )}
             </div>
 
-            {/* Right 4 Columns: Dynamic Booking Bill Summary Widget */}
-            <BookingSummaryWidget
-              nightsCount={nightsCount}
-              selectedServices={selectedServices}
-              guestInfo={guestInfo}
-              bookingStatus={bookingStatus}
-              paymentStatus={paymentStatus}
-              villaTotal={villaTotal}
-              totalAmount={totalAmount}
-              depositAmount={depositAmount}
-              remainingAmount={remainingAmount}
+            {/* Billing Summary Sidebar */}
+            <BookingSummary 
+              nightsCount={nightsCount} villaTotal={villaTotal}
+              mealTotal={mealTotal} selectedServices={selectedServices}
+              guestInfo={guestInfo} totalAmount={totalAmount}
+              depositAmount={depositAmount} remainingAmount={remainingAmount}
+              bookingStatus={bookingStatus} paymentStatus={paymentStatus}
             />
           </div>
         )}

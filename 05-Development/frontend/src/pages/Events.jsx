@@ -2,7 +2,7 @@ import React from "react";
 import { Calendar, Users, Target, CheckCircle2, Sliders } from "lucide-react";
 import heroBg from "../assets/hero_bg.png";
 
-import { eventsVenues as venues } from "../mockData";
+import { eventsVenues as venues } from "../data/mockData";
 
 export default function Events() {
   return (

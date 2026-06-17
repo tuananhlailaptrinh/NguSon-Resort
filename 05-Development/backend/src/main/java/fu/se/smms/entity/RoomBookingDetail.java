@@ -6,25 +6,24 @@ import java.math.BigDecimal;
 
 @Entity
 @Table(name = "room_booking_detail")
-@Getter
-@Setter
+@Data
+@Builder
 @NoArgsConstructor
 @AllArgsConstructor
-@Builder
 public class RoomBookingDetail {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "detail_id")
     private Integer detailId;
 
-    @ManyToOne
-    @JoinColumn(name = "booking_id", nullable = false)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "booking_id")
     private Booking booking;
 
-    @ManyToOne
-    @JoinColumn(name = "room_id", nullable = false)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "room_id")
     private Room room;
 
-    @Column(name = "price_at_booking", precision = 15, scale = 2, nullable = false)
+    @Column(name = "price_at_booking", nullable = false)
     private BigDecimal priceAtBooking;
 }

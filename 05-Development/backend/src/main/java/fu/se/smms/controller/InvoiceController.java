@@ -36,6 +36,11 @@ public class InvoiceController {
         return ResponseEntity.ok(invoiceService.getInvoiceById(id));
     }
 
+    @GetMapping("/booking/{bookingId}")
+    public ResponseEntity<InvoiceDTO> getInvoiceByBooking(@PathVariable Integer bookingId) {
+        return ResponseEntity.ok(invoiceService.getInvoiceByBookingId(bookingId));
+    }
+
     @GetMapping("/user/{userId}")
     public ResponseEntity<List<InvoiceDTO>> getUserInvoices(@PathVariable Integer userId) {
         return ResponseEntity.ok(invoiceService.getInvoicesByUserId(userId));

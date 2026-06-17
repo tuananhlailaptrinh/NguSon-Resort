@@ -2,9 +2,7 @@ import React, { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Mail, Lock, Eye, EyeOff, ArrowLeft, Leaf } from "lucide-react";
 import heroBg from "../assets/hero_bg.png";
-import { signInWithPopup } from "firebase/auth";
 
-import { auth, googleProvider } from "../firebase";
 export default function Login() {
   const [email, setEmail] = useState(() => localStorage.getItem("rememberedEmail") || "");
   const [password, setPassword] = useState("");
@@ -97,6 +95,7 @@ export default function Login() {
     }
     setError("");
 
+    // Kiểm tra tài khoản admin / staff (giả lập)
     const normalizedEmail = email.toLowerCase();
 
     // Tự động thêm hậu tố email nếu người dùng chỉ gõ tên đăng nhập giả lập (như admin, staff...)
@@ -110,12 +109,14 @@ export default function Login() {
       else if (email === "physio") loginEmail = "physio@nguson.com";
     }
 
-    // Kiểm tra định dạng email hợp lệ
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(loginEmail)) {
-      setError("Định dạng Email không hợp lệ (ví dụ: example@gmail.com).");
-      return;
-    }
+    // Xóa phân quyền cũ trước khi đăng nhập mới
+    localStorage.removeItem("specialistRole");
+    localStorage.removeItem("userEmail");
+    localStorage.removeItem("userRole");
+
+    // Seed roles and emails matching resort_spa_db.sql
+    let finalEmail = normalizedEmail;
+    let finalRole = "CUSTOMER";
 
     try {
       const apiBaseUrl = import.meta.env.VITE_API_BASE_URL || "http://localhost:8080/api";
@@ -190,7 +191,7 @@ export default function Login() {
       <div className="absolute inset-0 bg-[#233827]/40 backdrop-blur-sm" />
 
       {/* Login Card */}
-      <div className="relative z-10 w-full max-w-md bg-white/95 backdrop-blur-md rounded-md shadow-xl p-8 sm:p-10 transition-all duration-300">
+      <div className="relative z-10 w-full max-w-md bg-white/90 backdrop-blur-md border border-primary-100/50 rounded-[32px] shadow-2xl p-8 sm:p-10 transition-all duration-300">
         {/* Back button */}
         <Link
           to="/"
@@ -202,7 +203,7 @@ export default function Login() {
 
         {/* Branding Header */}
         <div className="text-center mb-8">
-          <div className="inline-flex p-3 bg-primary-100 rounded-md text-primary-900 mb-3">
+          <div className="inline-flex p-3 bg-primary-100 rounded-full text-primary-900 mb-3 shadow-sm">
             <Leaf className="h-6 w-6" />
           </div>
           <h2 className="font-serif text-2xl sm:text-3xl font-bold text-sage-900">
@@ -215,7 +216,7 @@ export default function Login() {
 
         {/* Error message */}
         {error && (
-          <div className="mb-6 p-4 rounded-md bg-red-50 text-red-700 text-xs sm:text-sm border border-red-100">
+          <div className="mb-6 p-4 rounded-xl bg-red-50 text-red-700 text-xs sm:text-sm border border-red-100">
             {error}
           </div>
         )}
@@ -228,7 +229,7 @@ export default function Login() {
               Email / Số Điện Thoại
             </label>
             <div className="relative">
-              <span className="absolute inset-y-0 left-0 pl-1.5 flex items-center text-sage-400">
+              <span className="absolute inset-y-0 left-0 pl-3.5 flex items-center text-sage-400">
                 <Mail className="h-4.5 w-4.5" />
               </span>
               <input
@@ -236,7 +237,7 @@ export default function Login() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="example@gmail.com"
-                className="w-full pl-9 pr-4 py-2.5 border-b border-primary-200 focus:border-primary-900 focus:outline-none bg-transparent text-sm text-sage-900 placeholder-sage-400 transition-all duration-200"
+                className="w-full pl-11 pr-4 py-3 rounded-2xl border border-primary-200/50 bg-white/70 focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary-900 focus:border-transparent text-sm text-sage-900 placeholder-sage-400 transition-all duration-200"
               />
             </div>
           </div>
@@ -247,7 +248,7 @@ export default function Login() {
               Mật Khẩu
             </label>
             <div className="relative">
-              <span className="absolute inset-y-0 left-0 pl-1.5 flex items-center text-sage-400">
+              <span className="absolute inset-y-0 left-0 pl-3.5 flex items-center text-sage-400">
                 <Lock className="h-4.5 w-4.5" />
               </span>
               <input
@@ -255,12 +256,12 @@ export default function Login() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
-                className="w-full pl-9 pr-11 py-2.5 border-b border-primary-200 focus:border-primary-900 focus:outline-none bg-transparent text-sm text-sage-900 placeholder-sage-400 transition-all duration-200"
+                className="w-full pl-11 pr-11 py-3 rounded-2xl border border-primary-200/50 bg-white/70 focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary-900 focus:border-transparent text-sm text-sage-900 placeholder-sage-400 transition-all duration-200"
               />
               <button
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
-                className="absolute inset-y-0 right-0 pr-1 flex items-center text-sage-400 hover:text-sage-600 focus:outline-none"
+                className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-sage-400 hover:text-sage-600 focus:outline-none"
               >
                 {showPassword ? (
                   <EyeOff className="h-4.5 w-4.5" />
@@ -278,7 +279,7 @@ export default function Login() {
                 type="checkbox"
                 checked={rememberMe}
                 onChange={(e) => setRememberMe(e.target.checked)}
-                className="rounded-sm border-primary-300 text-primary-900 focus:ring-primary-900 cursor-pointer"
+                className="rounded border-primary-300 text-primary-900 focus:ring-primary-900 cursor-pointer"
               />
               <span>Ghi nhớ đăng nhập</span>
             </label>
@@ -293,7 +294,7 @@ export default function Login() {
           {/* Submit button */}
           <button
             type="submit"
-            className="w-full py-3 rounded-md text-sm font-semibold bg-primary-900 hover:bg-primary-800 text-white shadow-md transition-all duration-300 hover:scale-[1.01] cursor-pointer mt-6"
+            className="w-full py-3.5 rounded-2xl text-sm font-semibold bg-primary-900 hover:bg-primary-800 text-white shadow-md transition-all duration-300 hover:scale-[1.02] cursor-pointer mt-6"
           >
             Đăng Nhập
           </button>
@@ -306,16 +307,18 @@ export default function Login() {
           </div>
           <div className="relative flex justify-center text-xs uppercase">
             <span className="bg-white/95 px-3.5 text-sage-500 font-semibold tracking-wider">
-              Hoặc đăng nhập bằng
+              Hoặc tiếp tục với
             </span>
           </div>
         </div>
 
-        {/* Social Login Button */}
-        <div className="w-full">
+        {/* Social Login Buttons */}
+        <div className="grid grid-cols-2 gap-4">
           <button
-            onClick={loginWithGoogle}
-            className="w-full flex items-center justify-center space-x-2 py-3 rounded-md bg-primary-50 hover:bg-primary-100 text-xs font-semibold text-sage-800 hover:shadow-sm transition-all duration-200 cursor-pointer"
+            onClick={() =>
+              alert("Đăng nhập bằng Google hiện chưa được kết nối.")
+            }
+            className="flex items-center justify-center space-x-2 py-3 border border-primary-200/50 rounded-2xl bg-white/70 hover:bg-white text-xs font-semibold text-sage-800 hover:shadow-sm transition-all duration-200 cursor-pointer"
           >
             <svg className="h-4 w-4" viewBox="0 0 24 24">
               <path
@@ -323,7 +326,21 @@ export default function Login() {
                 d="M12.24 10.285V14.4h6.887c-.275 1.565-1.88 4.604-6.887 4.604-4.33 0-7.859-3.579-7.859-7.989 0-4.41 3.529-7.989 7.859-7.989 2.463 0 4.116 1.015 5.054 1.916l3.257-3.132C18.318 1.928 15.538 1 12.24 1 5.922 1 1 5.922 1 12.24s4.922 11.24 11.24 11.24c6.598 0 10.985-4.636 10.985-11.168 0-.751-.081-1.326-.18-1.742H12.24z"
               />
             </svg>
-            <span>Đăng nhập với Google</span>
+            <span>Google</span>
+          </button>
+          <button
+            onClick={() =>
+              alert("Đăng nhập bằng Facebook hiện chưa được kết nối.")
+            }
+            className="flex items-center justify-center space-x-2 py-3 border border-primary-200/50 rounded-2xl bg-white/70 hover:bg-white text-xs font-semibold text-sage-800 hover:shadow-sm transition-all duration-200 cursor-pointer"
+          >
+            <svg
+              className="h-4 w-4 fill-current text-[#1877F2]"
+              viewBox="0 0 24 24"
+            >
+              <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z" />
+            </svg>
+            <span>Facebook</span>
           </button>
         </div>
 

@@ -11,6 +11,7 @@ import fu.se.smms.service.MasterDataService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 
 import java.util.List;
 import java.util.stream.Collectors;
@@ -80,13 +81,56 @@ public class MasterDataServiceImpl implements MasterDataService {
 
     @Override @Transactional(readOnly = true)
     public List<RetreatPackageDTO> getActiveRetreatPackages() {
-        return retreatPackageRepository.findAll().stream().map(this::toPackageDTO).collect(Collectors.toList());
+        return retreatPackageRepository.findByStatus("ACTIVE").stream().map(this::toPackageDTO).collect(Collectors.toList());
     }
 
     @Override @Transactional(readOnly = true)
     public RetreatPackageDTO getRetreatPackageById(Integer id) {
         return toPackageDTO(retreatPackageRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Retreat package not found with id: " + id)));
+    }
+
+    @Override @Transactional(readOnly = true)
+    public List<RetreatPackageDTO> filterPackages(PackageFilterRequest filter) {
+        String keyword    = (filter != null && StringUtils.hasText(filter.getKeyword()))
+                            ? filter.getKeyword().trim().toLowerCase() : null;
+        String healthGoal = (filter != null && StringUtils.hasText(filter.getHealthGoal()))
+                            ? filter.getHealthGoal().toUpperCase().trim() : null;
+
+        List<RetreatPackage> activeList = retreatPackageRepository.findByStatus("ACTIVE");
+
+        return activeList.stream()
+                .map(this::toPackageDTO)
+                .filter(dto -> {
+                    if (healthGoal != null && !healthGoal.equals(dto.getHealthGoal())) {
+                        return false;
+                    }
+                    if (keyword != null) {
+                        String name = dto.getName() != null ? dto.getName().toLowerCase() : "";
+                        String desc = dto.getDescription() != null ? dto.getDescription().toLowerCase() : "";
+                        if (!name.contains(keyword) && !desc.contains(keyword)) {
+                            return false;
+                        }
+                    }
+                    if (filter != null) {
+                        if (filter.getMinPrice() != null && dto.getPrice() != null && dto.getPrice().compareTo(filter.getMinPrice()) < 0) {
+                            return false;
+                        }
+                        if (filter.getMaxPrice() != null && dto.getPrice() != null && dto.getPrice().compareTo(filter.getMaxPrice()) > 0) {
+                            return false;
+                        }
+                        if (filter.getMaxDurationDays() != null && dto.getDurationDays() != null && dto.getDurationDays() > filter.getMaxDurationDays()) {
+                            return false;
+                        }
+                    }
+                    return true;
+                })
+                .sorted((a, b) -> {
+                    if (a.getPrice() == null) return 1;
+                    if (b.getPrice() == null) return -1;
+                    return a.getPrice().compareTo(b.getPrice());
+                })
+                .collect(Collectors.toList());
     }
 
     @Override
@@ -96,7 +140,7 @@ public class MasterDataServiceImpl implements MasterDataService {
         entity.setDescription(dto.getDescription());
         entity.setDuration(dto.getDurationDays() != null ? dto.getDurationDays() + " days" : null);
         entity.setBasePrice(dto.getPrice());
-        entity.setHighlights(dto.getIncludes() != null ? List.of(dto.getIncludes().split(",")) : List.of());
+        entity.setIncludes(dto.getIncludes());
         return toPackageDTO(retreatPackageRepository.save(entity));
     }
 
@@ -108,9 +152,7 @@ public class MasterDataServiceImpl implements MasterDataService {
         entity.setDescription(dto.getDescription());
         entity.setDuration(dto.getDurationDays() != null ? dto.getDurationDays() + " days" : null);
         entity.setBasePrice(dto.getPrice());
-        if (dto.getIncludes() != null) {
-            entity.setHighlights(List.of(dto.getIncludes().split(",")));
-        }
+        if (dto.getIncludes() != null) entity.setIncludes(dto.getIncludes());
         return toPackageDTO(retreatPackageRepository.save(entity));
     }
 
@@ -179,8 +221,8 @@ public class MasterDataServiceImpl implements MasterDataService {
         dto.setName(e.getPackageName());
         dto.setDescription(e.getDescription());
         
-        Integer durationDays = 1;
-        if (e.getDuration() != null) {
+        Integer durationDays = e.getDurationDays();
+        if (durationDays == null && e.getDuration() != null) {
             String clean = e.getDuration().replaceAll("[^\\d]", "");
             if (!clean.isEmpty()) {
                 try {
@@ -188,22 +230,34 @@ public class MasterDataServiceImpl implements MasterDataService {
                 } catch (Exception ex) {}
             }
         }
-        dto.setDurationDays(durationDays);
+        dto.setDurationDays(durationDays != null ? durationDays : 1);
         dto.setDuration(e.getDuration());
-        
         dto.setPrice(e.getBasePrice());
         dto.setBasePrice(e.getBasePrice());
         
-        String includes = "";
-        if (e.getHighlights() != null && !e.getHighlights().isEmpty()) {
+        String includes = e.getIncludes();
+        if (includes == null && e.getHighlights() != null && !e.getHighlights().isEmpty()) {
             includes = String.join(", ", e.getHighlights());
         }
         dto.setIncludes(includes);
-        dto.setStatus("ACTIVE");
+        dto.setStatus(e.getStatus() != null ? e.getStatus() : "ACTIVE");
         dto.setHighlights(e.getHighlights());
-        dto.setFeatures(e.getFeatures());
         dto.setGoal(e.getGoal());
-        dto.setImage(e.getImageUrl());
+        dto.setImageUrl(e.getImageUrl());
+        
+        String lowerName = e.getPackageName() != null ? e.getPackageName().toLowerCase() : "";
+        if (lowerName.contains("detox")) {
+            dto.setHealthGoal("DETOX");
+        } else if (lowerName.contains("yoga") || lowerName.contains("mindfulness")) {
+            dto.setHealthGoal("YOGA");
+        } else if (lowerName.contains("slim") || lowerName.contains("weight")) {
+            dto.setHealthGoal("WEIGHT_LOSS");
+        } else if (lowerName.contains("stress") || lowerName.contains("thư giãn")) {
+            dto.setHealthGoal("STRESS_RELIEF");
+        } else {
+            dto.setHealthGoal("GENERAL");
+        }
+        
         return dto;
     }
 
@@ -211,10 +265,10 @@ public class MasterDataServiceImpl implements MasterDataService {
         RoomTypeDTO dto = new RoomTypeDTO();
         dto.setRoomTypeId(e.getRoomTypeId());
         dto.setTypeName(e.getTypeName());
-        dto.setDescription("Biệt thự nghỉ dưỡng cao cấp");
+        dto.setDescription(e.getDescription());
         dto.setBasePricePerNight(e.getBasePrice());
         dto.setMaxOccupancy(e.getCapacity());
-        dto.setAreaSqm(65);
+        dto.setAreaSqm(e.getAreaSqm());
         return dto;
     }
 }

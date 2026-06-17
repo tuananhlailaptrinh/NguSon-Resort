@@ -5,24 +5,23 @@ import lombok.*;
 
 @Entity
 @Table(name = "room")
-@Getter
-@Setter
+@Data
+@Builder
 @NoArgsConstructor
 @AllArgsConstructor
-@Builder
 public class Room {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "room_id")
+    @Column(name = "id")
     private Integer roomId;
 
-    @ManyToOne
-    @JoinColumn(name = "room_type_id", nullable = false)
-    private RoomType roomType;
-
-    @Column(name = "room_number", nullable = false, unique = true)
+    @Column(name = "room_number", nullable = false)
     private String roomNumber;
 
     @Column(name = "status", nullable = false)
-    private String status; // 'AVAILABLE', 'OCCUPIED', 'MAINTENANCE', 'DIRTY'
+    private String status;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "room_type_id")
+    private RoomType roomType;
 }

@@ -12,7 +12,7 @@ import {
   Flame,
 } from "lucide-react";
 
-import axiosClient from "../api/axiosClient";
+import axiosClient from "../services/axiosClient";
 import {
   chefInitialAllergies as initialAllergies,
   chefInitialFeedbacks as initialFeedbacks,
@@ -20,7 +20,7 @@ import {
   chefInitialOrders as initialOrders,
   chefInitialIngredients as initialIngredients,
   chefInitialRequests as initialRequests,
-} from "../mockData";
+} from "../data/mockData";
 
 // Import sub-components
 import OperationLayout from "../layouts/OperationLayout";
@@ -302,11 +302,11 @@ export default function ChefDashboard() {
         activeTab === "inventory" ? "6. Kho Nguyên Liệu & Yêu Cầu Thu Mua" : "Quản lý bếp"
       }
       customHeaderRight={
-        <div className="flex items-center space-x-2">
-          <span className="bg-[#fef3c7] border border-[#fde68a] px-3 py-1 text-[10px] font-bold text-[#b45309] uppercase tracking-wider flex items-center space-x-1">
-            <Activity className="h-3.5 w-3.5 animate-pulse" />
-            <span>Nhà bếp hoạt động</span>
-          </span>
+        <div className="flex items-center space-x-2 bg-primary-100/70 border border-primary-200/50 rounded-none px-4 py-2 text-xs">
+          <span className="h-2 w-2 rounded-full bg-green-500 animate-pulse" />
+          <span className="font-semibold text-sage-800">Bếp Trực Resort</span>
+          <span className="text-sage-400">|</span>
+          <span className="font-semibold text-primary-900">Online</span>
         </div>
       }
     >

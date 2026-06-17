@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from "react";
 import { ChefHat, Heart, Leaf, Calendar, ShieldAlert, CheckCircle, Info, Unlock, Eye, EyeOff } from "lucide-react";
 import serviceDining from "../assets/service_dining.png";
-import { medicalApi } from "../api";
-import { ALLERGY_OPTIONS } from "../constants/options";
+import { medicalApi } from "../services/api";
+import { ALLERGY_OPTIONS } from "../constants/booking";
 
 const localMenus = [
   {

@@ -3,21 +3,17 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>NSRMS Developer API Status Dashboard</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+    <title>🌿 Ngũ Sơn Resort & Spa - API Gateway</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=Space+Grotesk:wght@400;700&display=swap" rel="stylesheet">
     <style>
         :root {
-            --bg-primary: #0b0f19;
-            --bg-secondary: rgba(17, 24, 39, 0.7);
+            --bg-color: #0b0f19;
+            --accent-green: #10b981;
+            --accent-green-glow: rgba(16, 185, 129, 0.4);
+            --card-bg: rgba(17, 25, 40, 0.65);
             --border-color: rgba(255, 255, 255, 0.08);
-            --accent-primary: #10B981;
-            --accent-secondary: #059669;
-            --accent-glow: rgba(16, 185, 129, 0.15);
-            --text-main: #f3f4f6;
-            --text-muted: #9ca3af;
-            --card-bg: rgba(31, 41, 55, 0.45);
+            --text-primary: #f3f4f6;
+            --text-secondary: #9ca3af;
         }
 
         * {
@@ -27,377 +23,160 @@
         }
 
         body {
-            font-family: 'Inter', sans-serif;
-            background-color: var(--bg-primary);
-            color: var(--text-main);
-            background-image: 
-                radial-gradient(circle at 10% 20%, rgba(16, 185, 129, 0.08) 0%, transparent 40%),
-                radial-gradient(circle at 90% 80%, rgba(59, 130, 246, 0.08) 0%, transparent 40%);
-            background-attachment: fixed;
+            font-family: 'Outfit', sans-serif;
+            background: radial-gradient(circle at 50% 0%, #1e293b 0%, var(--bg-color) 70%);
+            color: var(--text-primary);
             min-height: 100vh;
-            line-height: 1.6;
-            padding: 2rem 1rem;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow-x: hidden;
+            padding: 20px;
         }
 
         .container {
-            max-width: 1200px;
-            margin: 0 auto;
+            width: 100%;
+            max-width: 800px;
+            background: var(--card-bg);
+            backdrop-filter: blur(16px) saturate(180%);
+            -webkit-backdrop-filter: blur(16px) saturate(180%);
+            border: 1px solid var(--border-color);
+            border-radius: 24px;
+            padding: 40px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            animation: fadeIn 0.8s ease-out;
         }
 
-        header {
-            text-align: center;
-            margin-bottom: 3rem;
-            animation: fadeInDown 0.8s ease-out;
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
         }
 
-        h1 {
-            font-family: 'Outfit', sans-serif;
+        .header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 24px;
+            margin-bottom: 30px;
+        }
+
+        .logo-section h1 {
+            font-size: 28px;
             font-weight: 800;
-            font-size: 2.8rem;
-            background: linear-gradient(135deg, #34d399 0%, #10b981 50%, #059669 100%);
+            background: linear-gradient(to right, #34d399, #059669);
             -webkit-background-clip: text;
             -webkit-text-fill-color: transparent;
-            margin-bottom: 0.5rem;
-            letter-spacing: -0.025em;
+            letter-spacing: -0.5px;
         }
 
-        header p {
-            color: var(--text-muted);
-            font-size: 1.1rem;
-            font-weight: 300;
+        .logo-section p {
+            color: var(--text-secondary);
+            font-size: 14px;
+            margin-top: 4px;
         }
 
-        .status-bar {
+        .status-badge {
             display: flex;
             align-items: center;
-            justify-content: center;
-            gap: 1.5rem;
-            background: var(--bg-secondary);
-            border: 1px solid var(--border-color);
-            padding: 0.8rem 2rem;
+            background: rgba(16, 185, 129, 0.1);
+            border: 1px solid var(--accent-green);
+            padding: 8px 16px;
             border-radius: 50px;
-            backdrop-filter: blur(12px);
-            width: fit-content;
-            margin: 1.5rem auto 0;
-            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.3);
-        }
-
-        .status-indicator {
-            display: flex;
-            align-items: center;
-            gap: 0.5rem;
-            font-size: 0.9rem;
-            font-weight: 500;
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--accent-green);
+            box-shadow: 0 0 15px var(--accent-green-glow);
         }
 
         .status-dot {
             width: 8px;
             height: 8px;
-            background-color: var(--accent-primary);
+            background-color: var(--accent-green);
             border-radius: 50%;
-            display: inline-block;
-            box-shadow: 0 0 10px var(--accent-primary);
-            animation: pulse 2s infinite;
+            margin-right: 8px;
+            animation: pulse 1.8s infinite;
         }
 
-        .grid {
-            display: grid;
-            grid-template-columns: 1fr 1.2fr;
-            gap: 2rem;
-            margin-top: 1rem;
-            align-items: start;
+        @keyframes pulse {
+            0% { transform: scale(0.9); opacity: 0.6; }
+            50% { transform: scale(1.2); opacity: 1; box-shadow: 0 0 10px var(--accent-green); }
+            100% { transform: scale(0.9); opacity: 0.6; }
         }
 
-        @media (max-width: 900px) {
-            .grid {
-                grid-template-columns: 1fr;
-            }
+        .section-title {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 18px;
+            font-weight: 700;
+            margin-bottom: 16px;
+            color: #10b981;
+            text-transform: uppercase;
+            letter-spacing: 1px;
         }
 
-        .card {
-            background: var(--card-bg);
-            backdrop-filter: blur(16px);
-            -webkit-backdrop-filter: blur(16px);
+        .endpoint-card {
+            background: rgba(255, 255, 255, 0.02);
             border: 1px solid var(--border-color);
             border-radius: 16px;
-            padding: 2rem;
-            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.3);
+            padding: 20px;
+            margin-bottom: 16px;
             transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-            position: relative;
-            overflow: hidden;
         }
 
-        .card::before {
-            content: '';
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 2px;
-            background: linear-gradient(90deg, transparent, var(--accent-primary), transparent);
-            opacity: 0.7;
-        }
-
-        .card:hover {
+        .endpoint-card:hover {
             transform: translateY(-2px);
-            border-color: rgba(16, 185, 129, 0.2);
-            box-shadow: 0 12px 40px 0 rgba(0, 0, 0, 0.4);
+            background: rgba(255, 255, 255, 0.04);
+            border-color: rgba(16, 185, 129, 0.3);
+            box-shadow: 0 10px 20px -10px rgba(0,0,0,0.3);
         }
 
-        h2 {
-            font-family: 'Outfit', sans-serif;
-            font-size: 1.5rem;
-            margin-bottom: 1.5rem;
+        .endpoint-header {
             display: flex;
             align-items: center;
-            gap: 0.75rem;
-            color: #ffffff;
+            margin-bottom: 10px;
         }
 
-        .tabs {
-            display: flex;
-            gap: 0.5rem;
-            margin-bottom: 1.5rem;
-            border-bottom: 1px solid var(--border-color);
-            padding-bottom: 0.75rem;
-        }
-
-        .tab-btn {
-            background: none;
-            border: none;
-            color: var(--text-muted);
-            padding: 0.5rem 1rem;
-            cursor: pointer;
-            font-family: inherit;
-            font-weight: 500;
-            font-size: 0.9rem;
-            border-radius: 6px;
-            transition: all 0.2s;
-        }
-
-        .tab-btn:hover {
-            color: #ffffff;
-            background: rgba(255, 255, 255, 0.05);
-        }
-
-        .tab-btn.active {
-            color: #ffffff;
-            background: var(--accent-primary);
-            box-shadow: 0 0 12px var(--accent-glow);
-        }
-
-        .form-group {
-            margin-bottom: 1.25rem;
-        }
-
-        label {
-            display: block;
-            font-size: 0.85rem;
-            color: var(--text-muted);
-            margin-bottom: 0.5rem;
-            font-weight: 500;
-        }
-
-        input, select, textarea {
-            width: 100%;
-            background: rgba(17, 24, 39, 0.8);
-            border: 1px solid var(--border-color);
-            border-radius: 8px;
-            padding: 0.75rem 1rem;
-            color: var(--text-main);
-            font-family: inherit;
-            font-size: 0.95rem;
-            transition: all 0.2s;
-        }
-
-        input:focus, select:focus, textarea:focus {
-            outline: none;
-            border-color: var(--accent-primary);
-            box-shadow: 0 0 0 3px var(--accent-glow);
-        }
-
-        .btn {
-            background: linear-gradient(135deg, var(--accent-primary) 0%, var(--accent-secondary) 100%);
-            border: none;
-            color: #ffffff;
-            padding: 0.8rem 1.8rem;
-            font-weight: 600;
-            border-radius: 8px;
-            cursor: pointer;
-            transition: all 0.2s;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            gap: 0.5rem;
-            width: 100%;
-            box-shadow: 0 4px 15px rgba(16, 185, 129, 0.3);
-        }
-
-        .btn:hover {
-            transform: translateY(-1px);
-            box-shadow: 0 6px 20px rgba(16, 185, 129, 0.4);
-            filter: brightness(1.1);
-        }
-
-        .btn:active {
-            transform: translateY(0);
-        }
-
-        .console-container {
-            display: flex;
-            flex-direction: column;
-            height: 100%;
-        }
-
-        .console-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 1rem;
-        }
-
-        .token-display {
-            font-size: 0.75rem;
-            font-family: monospace;
-            background: rgba(17, 24, 39, 0.6);
-            padding: 0.3rem 0.6rem;
-            border-radius: 4px;
-            max-width: 200px;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            white-space: nowrap;
-            border: 1px solid var(--border-color);
-            color: var(--accent-primary);
-        }
-
-        .console {
-            background: #060913;
-            border: 1px solid var(--border-color);
-            border-radius: 12px;
-            padding: 1.5rem;
-            font-family: 'Courier New', Courier, monospace;
-            font-size: 0.85rem;
-            flex-grow: 1;
-            min-height: 400px;
-            max-height: 600px;
-            overflow-y: auto;
-            color: #34d399;
-            box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.8);
-        }
-
-        .console-log {
-            margin-bottom: 1rem;
-            border-left: 2px solid var(--accent-primary);
-            padding-left: 0.75rem;
-            animation: fadeIn 0.3s ease-out;
-        }
-
-        .console-time {
-            color: var(--text-muted);
-            font-size: 0.75rem;
-            margin-bottom: 0.25rem;
-        }
-
-        .console-method {
+        .method {
+            font-size: 12px;
             font-weight: bold;
-            padding: 0.1rem 0.3rem;
-            border-radius: 3px;
-            margin-right: 0.5rem;
-            font-size: 0.75rem;
-        }
-
-        .method-post { background: rgba(59, 130, 246, 0.2); color: #60a5fa; }
-        .method-get { background: rgba(16, 185, 129, 0.2); color: #34d399; }
-        .method-put { background: rgba(245, 158, 11, 0.2); color: #fbbf24; }
-
-        .console-url {
-            color: #93c5fd;
-            font-family: monospace;
-        }
-
-        pre {
-            white-space: pre-wrap;
-            word-wrap: break-word;
-            margin-top: 0.5rem;
-            background: rgba(0, 0, 0, 0.3);
-            padding: 0.75rem;
+            padding: 4px 10px;
             border-radius: 6px;
-            border: 1px solid rgba(255, 255, 255, 0.03);
-            color: #a7f3d0;
+            margin-right: 12px;
+            letter-spacing: 0.5px;
+            font-family: 'Space Grotesk', sans-serif;
         }
 
-        .consent-checkbox {
-            display: flex;
-            align-items: flex-start;
-            gap: 0.5rem;
-            cursor: pointer;
+        .method.get { background: rgba(59, 130, 246, 0.15); color: #60a5fa; border: 1px solid rgba(59, 130, 246, 0.3); }
+        .method.post { background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3); }
+
+        .path {
+            font-family: 'Space Grotesk', sans-serif;
+            font-weight: 700;
+            font-size: 16px;
+            color: var(--text-primary);
         }
 
-        .consent-checkbox input {
-            width: auto;
-            margin-top: 0.25rem;
-        }
-
-        .consent-text {
-            font-size: 0.85rem;
-            color: var(--text-muted);
-            line-height: 1.4;
+        .desc {
+            font-size: 14px;
+            color: var(--text-secondary);
+            line-height: 1.5;
         }
 
         .footer {
             text-align: center;
-            margin-top: 4rem;
-            color: var(--text-muted);
-            font-size: 0.85rem;
-            padding-bottom: 2rem;
-        }
-
-        /* Animations */
-        @keyframes fadeInDown {
-            from {
-                opacity: 0;
-                transform: translateY(-20px);
-            }
-            to {
-                opacity: 1;
-                transform: translateY(0);
-            }
-        }
-
-        @keyframes fadeIn {
-            from { opacity: 0; }
-            to { opacity: 1; }
-        }
-
-        @keyframes pulse {
-            0% {
-                transform: scale(0.95);
-                box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7);
-            }
-            70% {
-                transform: scale(1);
-                box-shadow: 0 0 0 8px rgba(16, 185, 129, 0);
-            }
-            100% {
-                transform: scale(0.95);
-                box-shadow: 0 0 0 0 rgba(16, 185, 129, 0);
-            }
+            margin-top: 30px;
+            font-size: 12px;
+            color: var(--text-secondary);
+            opacity: 0.6;
         }
     </style>
 </head>
 <body>
     <div class="container">
-        <header>
-            <h1>Ngũ Sơn Resort & Spa</h1>
-            <p>Management System API Status Dashboard & Integration Panel</p>
-            <div class="status-bar">
-                <div class="status-indicator">
-                    <span class="status-dot"></span>
-                    <span>Module 1 Online</span>
-                </div>
-                <div class="status-indicator" style="color: var(--text-muted)">
-                    <span>SQL Server connected</span>
-                </div>
+        <div class="header">
+            <div class="logo-section">
+                <h1>🌿 NGŨ SƠN RESORT & SPA</h1>
+                <p>Payment & Folio API Microservice Skeletons</p>
             </div>
         </header>
 
@@ -409,6 +188,7 @@
                     <button class="tab-btn active" onclick="switchTab('auth')">Auth</button>
                     <button class="tab-btn" onclick="switchTab('profile')">User Profile</button>
                     <button class="tab-btn" onclick="switchTab('medical')">Medical Log</button>
+                    <button class="tab-btn" onclick="switchTab('checkout')">Checkout (Staff)</button>
                 </div>
 
                 <!-- Tab: Auth -->
@@ -534,25 +314,87 @@
                         </form>
                     </div>
                 </div>
-            </div>
 
-            <!-- Right Panel: Console Log -->
-            <div class="console-container">
-                <div class="console-header">
-                    <h2>🖥️ Response Ledger</h2>
-                    <div class="token-display" id="token-display">No JWT Token Stored</div>
-                </div>
-                <div class="console" id="console">
-                    <div class="console-log">
-                        <div class="console-time">Console Ready</div>
-                        <div>Welcome to NSRMS Developer Console. Select an action on the left. Register an account and sign in to generate a secure JWT token.</div>
+                <!-- Tab: Checkout (Staff) -->
+                <div id="tab-checkout" class="tab-content" style="display: none;">
+                    <div style="margin-bottom: 1.5rem; padding: 1.5rem; border: 1px solid var(--border-color); border-radius: 12px; background: rgba(16, 185, 129, 0.05);">
+                        <h3 style="font-size: 1.2rem; margin-bottom: 1rem; color: #10B981; display: flex; align-items: center; gap: 0.5rem;">
+                            <span>📋</span> Guest Invoice Lookup
+                        </h3>
+                        <div class="form-group">
+                            <label>Booking ID (Mã đặt phòng)</label>
+                            <input type="number" id="checkout-booking-id" placeholder="e.g. 101" style="border-color: rgba(16, 185, 129, 0.3);">
+                        </div>
+                        <button class="btn" onclick="fetchCheckoutInvoice()" style="background: linear-gradient(135deg, #059669 0%, #047857 100%);">
+                            View Remaining Balance (UC21)
+                        </button>
+                    </div>
+
+                    <div id="checkout-result" style="display: none; animation: fadeIn 0.5s;">
+                        <h3 style="font-size: 1.1rem; margin-bottom: 1rem; color: #ffffff;">Invoice Summary</h3>
+                        <div style="background: rgba(0,0,0,0.3); padding: 1rem; border-radius: 8px; border: 1px solid var(--border-color);">
+                            <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
+                                <span style="color: var(--text-muted);">Total Amount:</span>
+                                <span id="res-total" style="font-weight: bold; color: #ffffff;">0 VND</span>
+                            </div>
+                            <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
+                                <span style="color: var(--text-muted);">Paid Amount:</span>
+                                <span id="res-paid" style="font-weight: bold; color: #34d399;">0 VND</span>
+                            </div>
+                            <div style="display: flex; justify-content: space-between; padding-top: 0.5rem; border-top: 1px solid var(--border-color);">
+                                <span style="color: #ffffff; font-weight: 600;">Remaining Balance:</span>
+                                <span id="res-remaining" style="font-weight: 800; color: #f87171; font-size: 1.2rem;">0 VND</span>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
         </div>
 
+        <h2 class="section-title">Checkout & Payment Endpoints</h2>
+        
+        <div class="endpoint-card">
+            <div class="endpoint-header">
+                <span class="method get">GET</span>
+                <span class="path">/api/invoices/{id}</span>
+            </div>
+            <p class="desc">Retrieve checkout details and invoice folio information by ID.</p>
+        </div>
+
+        <div class="endpoint-card">
+            <div class="endpoint-header">
+                <span class="method get">GET</span>
+                <span class="path">/api/invoices/user/{userId}</span>
+            </div>
+            <p class="desc">Retrieve all checkout invoices associated with a specific customer ID.</p>
+        </div>
+
+        <div class="endpoint-card">
+            <div class="endpoint-header">
+                <span class="method post">POST</span>
+                <span class="path">/api/invoices/create</span>
+            </div>
+            <p class="desc">Generate a new consolidated guest folio invoice from a room booking ID.</p>
+        </div>
+
+        <div class="endpoint-card">
+            <div class="endpoint-header">
+                <span class="method post">POST</span>
+                <span class="path">/api/invoices/{id}/payment-url</span>
+            </div>
+            <p class="desc">Acquire VNPay payment link to process the online deposit or final checkout settlement.</p>
+        </div>
+
+        <div class="endpoint-card">
+            <div class="endpoint-header">
+                <span class="method get">GET</span>
+                <span class="path">/api/invoices/vnpay-callback</span>
+            </div>
+            <p class="desc">Handler route for VNPay gateway webhook/IPN secure callback processing.</p>
+        </div>
+
         <div class="footer">
-            <p>Ngũ Sơn Resort & Spa Management System Backend Panel © 2026. AES-256 GCM Security Compliant.</p>
+            SWP391 - G3 Resort & Spa Management System © 2026. Java Spring Boot backend active.
         </div>
     </div>
 
@@ -718,6 +560,27 @@
                 explicitConsentSigned: document.getElementById('med-consent').checked
             };
             await makeRequest(`${baseUrl}/medical-profiles/me`, 'POST', body);
+        }
+
+        async function fetchCheckoutInvoice() {
+            const bookingId = document.getElementById('checkout-booking-id').value;
+            if (!bookingId) {
+                alert('Please input a Booking ID');
+                return;
+            }
+
+            const res = await makeRequest(`${baseUrl}/invoices/booking/${bookingId}`, 'GET');
+            if (res.status === 200 && res.data) {
+                document.getElementById('checkout-result').style.display = 'block';
+                
+                const fmt = (val) => new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(val);
+                
+                document.getElementById('res-total').innerText = fmt(res.data.totalAmount);
+                document.getElementById('res-paid').innerText = fmt(res.data.paidAmount);
+                document.getElementById('res-remaining').innerText = fmt(res.data.remainingAmount);
+            } else {
+                document.getElementById('checkout-result').style.display = 'none';
+            }
         }
     </script>
 </body>

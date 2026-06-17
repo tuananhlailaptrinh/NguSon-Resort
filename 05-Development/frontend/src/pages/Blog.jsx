@@ -11,7 +11,7 @@ import {
 import {
   blogPostsList as blogPosts,
   blogCategoriesList as categories,
-} from "../mockData";
+} from "../data/mockData";
 
 export default function Blog() {
   const [selectedCategory, setSelectedCategory] = useState("Tất cả");

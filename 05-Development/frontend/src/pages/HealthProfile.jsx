@@ -12,7 +12,7 @@ import {
   Info,
 } from "lucide-react";
 import heroBg from "../assets/hero_bg.png";
-import { medicalApi } from "../api";
+import { medicalApi } from "../services/api";
 
 import { ALLERGY_OPTIONS, DIET_OPTIONS } from "../constants/options";
 

@@ -1,38 +1,35 @@
 import React, { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
-import { BedDouble, Sparkles, BadgeCheck, Clock, Dumbbell, Leaf } from "lucide-react";
+import { BedDouble, Sparkles, Dumbbell, Leaf, Clock, BadgeCheck } from "lucide-react";
 import { userApi } from "../../services/api";
-import { ROOM_STATUS_MAP, SPA_STATUS_MAP } from "../../constants/statusMaps";
-import { fmtDate, fmtDateTime, fmtCurrency } from "../../utils/format";
+
+const ROOM_STATUS_MAP = {
+  PENDING: { label: "Chờ xác nhận", color: "bg-amber-100 text-amber-800 border-amber-200" },
+  CONFIRMED: { label: "Đã xác nhận", color: "bg-blue-100 text-blue-800 border-blue-200" },
+  CHECKED_IN: { label: "Đã nhận phòng", color: "bg-emerald-100 text-emerald-800 border-emerald-200" },
+  CHECKED_OUT: { label: "Đã trả phòng", color: "bg-gray-100 text-gray-600 border-gray-200" },
+  CANCELLED: { label: "Đã huỷ", color: "bg-red-100 text-red-700 border-red-200" },
+};
+const SPA_STATUS_MAP = {
+  PENDING: { label: "Chờ xác nhận", color: "bg-amber-100 text-amber-800 border-amber-200" },
+  CONFIRMED: { label: "Đã xác nhận", color: "bg-blue-100 text-blue-800 border-blue-200" },
+  COMPLETED: { label: "Hoàn thành", color: "bg-emerald-100 text-emerald-800 border-emerald-200" },
+  CANCELLED: { label: "Đã huỷ", color: "bg-red-100 text-red-700 border-red-200" },
+  NO_SHOW: { label: "Không đến", color: "bg-gray-100 text-gray-500 border-gray-200" },
+};
 
 function StatusBadge({ status, map }) {
-  const { label, color } = map[status] || {
-    label: status,
-    color: "bg-gray-100 text-gray-600 border-gray-200",
-  };
+  const { label, color } = map[status] || { label: status, color: "bg-gray-100 text-gray-600 border-gray-200" };
   return (
-    <span
-      className={`inline-flex items-center px-2.5 py-0.5 rounded-sm text-[11px] font-semibold border ${color}`}
-    >
+    <span className={`inline-flex items-center px-2.5 py-0.5 rounded-sm text-[11px] font-semibold border ${color}`}>
       {label}
     </span>
   );
 }
 
-const EmptyState = ({ icon: Icon, message }) => (
-  <div className="flex flex-col items-center justify-center py-16 text-center">
-    <div className="inline-flex p-4 rounded-md bg-primary-50 text-primary-300 mb-4">
-      <Icon className="h-8 w-8" />
-    </div>
-    <p className="text-sage-500 text-sm">{message}</p>
-    <Link
-      to="/dat-lich"
-      className="mt-4 px-5 py-2 rounded-md text-xs font-semibold bg-primary-900 text-white hover:bg-primary-800 transition"
-    >
-      Đặt lịch ngay
-    </Link>
-  </div>
-);
+const fmtDate = (val) => val ? new Date(val).toLocaleDateString("vi-VN", { day: "2-digit", month: "2-digit", year: "numeric" }) : "—";
+const fmtDateTime = (val) => val ? new Date(val).toLocaleString("vi-VN", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "—";
+const fmtCurrency = (val) => val != null ? Number(val).toLocaleString("vi-VN") + " ₫" : "—";
 
 export default function HistoryTab() {
   const [activeCategory, setActiveCategory] = useState("rooms"); // "rooms" or "others"
@@ -60,7 +57,6 @@ export default function HistoryTab() {
     fetchHistory();
   }, []);
 
-  // Mocked other services (Yoga and Food) for connection and preview
   const MOCK_YOGA_BOOKINGS = [
     {
       spaBookingId: "yoga-1",
@@ -72,7 +68,7 @@ export default function HistoryTab() {
       priceAtBooking: 250000,
       therapistName: "Guru Minh Tuấn",
       isPackageIncluded: true,
-      type: "yoga",
+      type: "yoga"
     },
     {
       spaBookingId: "yoga-2",
@@ -84,8 +80,8 @@ export default function HistoryTab() {
       priceAtBooking: 300000,
       therapistName: "Guru Minh Tuấn",
       isPackageIncluded: false,
-      type: "yoga",
-    },
+      type: "yoga"
+    }
   ];
 
   const MOCK_FOOD_ORDERS = [
@@ -99,7 +95,7 @@ export default function HistoryTab() {
       priceAtBooking: 320000,
       isPackageIncluded: false,
       type: "food",
-      specialNote: "Không bột ngọt, ít muối",
+      specialNote: "Không bột ngọt, ít muối"
     },
     {
       spaBookingId: "food-2",
@@ -111,52 +107,45 @@ export default function HistoryTab() {
       priceAtBooking: 95000,
       isPackageIncluded: true,
       type: "food",
-      specialNote: "Không đường, nhiều đá",
-    },
+      specialNote: "Không đường, nhiều đá"
+    }
   ];
 
   const allOtherServices = [
-    ...spaBookings.map((s) => ({ ...s, type: "spa" })),
+    ...spaBookings.map(s => ({ ...s, type: "spa" })),
     ...MOCK_YOGA_BOOKINGS,
-    ...MOCK_FOOD_ORDERS,
+    ...MOCK_FOOD_ORDERS
   ];
 
-  const filteredOtherServices = allOtherServices.filter((item) => {
+  const filteredOtherServices = allOtherServices.filter(item => {
     if (serviceFilter === "all") return true;
     return item.type === serviceFilter;
   });
 
+  const EmptyState = ({ icon: Icon, message }) => (
+    <div className="flex flex-col items-center justify-center py-16 text-center">
+      <div className="inline-flex p-4 rounded-md bg-primary-50 text-primary-300 mb-4">
+        <Icon className="h-8 w-8" />
+      </div>
+      <p className="text-sage-500 text-sm">{message}</p>
+      <Link to="/dat-lich" className="mt-4 px-5 py-2 rounded-md text-xs font-semibold bg-primary-900 text-white hover:bg-primary-800 transition">
+        Đặt lịch ngay
+      </Link>
+    </div>
+  );
+
   return (
     <div className="space-y-5">
-      {/* Category selector */}
       <div className="flex gap-2 bg-primary-50 p-1 rounded-md w-fit">
         {[
           { key: "rooms", label: "Đặt Phòng", icon: BedDouble, count: roomBookings.length },
-          {
-            key: "others",
-            label: "Dịch Vụ Khác (Spa, Yoga, Food)",
-            icon: Sparkles,
-            count: allOtherServices.length,
-          },
+          { key: "others", label: "Dịch Vụ Khác (Spa, Yoga, Food)", icon: Sparkles, count: allOtherServices.length },
         ].map(({ key, label, icon: Icon, count }) => (
-          <button
-            key={key}
-            onClick={() => setActiveCategory(key)}
-            className={`flex items-center gap-1.5 px-4 py-2 rounded-md text-xs font-semibold transition-all cursor-pointer ${
-              activeCategory === key
-                ? "bg-white text-primary-900 shadow-sm"
-                : "text-sage-600 hover:text-sage-800"
-            }`}
-          >
+          <button key={key} onClick={() => setActiveCategory(key)}
+            className={`flex items-center gap-1.5 px-4 py-2 rounded-md text-xs font-semibold transition-all cursor-pointer ${activeCategory === key ? "bg-white text-primary-900 shadow-sm" : "text-sage-600 hover:text-sage-800"}`}>
             <Icon className="h-3.5 w-3.5" />
             {label}
-            <span
-              className={`ml-1 px-1.5 py-0.5 rounded-md text-[10px] font-bold ${
-                activeCategory === key
-                  ? "bg-primary-100 text-primary-800"
-                  : "bg-sage-200 text-sage-600"
-              }`}
-            >
+            <span className={`ml-1 px-1.5 py-0.5 rounded-md text-[10px] font-bold ${activeCategory === key ? "bg-primary-100 text-primary-800" : "bg-sage-200 text-sage-600"}`}>
               {count}
             </span>
           </button>
@@ -205,18 +194,14 @@ export default function HistoryTab() {
                   <span className="text-xs text-sage-400 flex items-center gap-1">
                     <Clock className="h-3.5 w-3.5" /> Đặt ngày {fmtDate(b.createdAt)}
                   </span>
-                  <span className="text-xs font-bold text-sage-900">
-                    Cọc: {fmtCurrency(b.totalDeposit)}
-                  </span>
+                  <span className="text-xs font-bold text-sage-900">Cọc: {fmtCurrency(b.totalDeposit)}</span>
                 </div>
               </div>
             ))}
           </div>
         )
       ) : (
-        /* Category: others */
         <div className="space-y-4">
-          {/* Sub filters */}
           <div className="flex gap-2 flex-wrap">
             {[
               { key: "all", label: "Tất cả dịch vụ" },
@@ -224,15 +209,8 @@ export default function HistoryTab() {
               { key: "yoga", label: "Yoga & Thiền" },
               { key: "food", label: "Ẩm thực dưỡng sinh" },
             ].map(({ key, label }) => (
-              <button
-                key={key}
-                onClick={() => setServiceFilter(key)}
-                className={`px-3 py-1.5 rounded-md text-xs font-semibold border transition-all cursor-pointer ${
-                  serviceFilter === key
-                    ? "bg-primary-900 text-white border-primary-900 shadow-sm"
-                    : "bg-white border-primary-200 text-sage-600 hover:border-primary-400"
-                }`}
-              >
+              <button key={key} onClick={() => setServiceFilter(key)}
+                className={`px-3 py-1.5 rounded-md text-xs font-semibold border transition-all cursor-pointer ${serviceFilter === key ? "bg-primary-900 text-white border-primary-900 shadow-sm" : "bg-white border-primary-200 text-sage-600 hover:border-primary-400"}`}>
                 {label}
               </button>
             ))}
@@ -247,11 +225,7 @@ export default function HistoryTab() {
                   <div className="flex items-start justify-between gap-3 mb-2">
                     <div>
                       <p className="text-[10px] text-sage-400 font-bold uppercase tracking-wider mb-1">
-                        {s.type === "spa"
-                          ? "Spa Booking"
-                          : s.type === "yoga"
-                          ? "Yoga Booking"
-                          : "Room Service Food"}
+                        {s.type === "spa" ? "Spa Booking" : s.type === "yoga" ? "Yoga Booking" : "Room Service Food"}
                       </p>
                       <p className="text-sm font-semibold text-sage-900">{s.serviceName}</p>
                       {s.serviceCategory && (
@@ -266,9 +240,7 @@ export default function HistoryTab() {
                         <p className="text-xs text-sage-500 mt-1">Hướng dẫn: {s.therapistName}</p>
                       )}
                       {s.specialNote && (
-                        <p className="text-xs text-amber-700 bg-amber-50 px-2.5 py-1 rounded-sm mt-2 w-fit">
-                          Ghi chú: {s.specialNote}
-                        </p>
+                        <p className="text-xs text-amber-700 bg-amber-50 px-2.5 py-1 rounded-sm mt-2 w-fit">Ghi chú: {s.specialNote}</p>
                       )}
                     </div>
                     <StatusBadge status={s.status} map={SPA_STATUS_MAP} />
@@ -276,9 +248,7 @@ export default function HistoryTab() {
                   <div className="flex items-center justify-between text-xs text-sage-500 mt-3 pt-3 border-t border-primary-50">
                     <span className="flex items-center gap-1">
                       <Clock className="h-3.5 w-3.5" />
-                      {s.type === "food"
-                        ? fmtDate(s.startDatetime)
-                        : `${fmtDateTime(s.startDatetime)} — ${fmtDateTime(s.endDatetime)}`}
+                      {s.type === "food" ? fmtDate(s.startDatetime) : `${fmtDateTime(s.startDatetime)} — ${fmtDateTime(s.endDatetime)}`}
                     </span>
                     <span className="font-bold text-sage-900">{fmtCurrency(s.priceAtBooking)}</span>
                   </div>

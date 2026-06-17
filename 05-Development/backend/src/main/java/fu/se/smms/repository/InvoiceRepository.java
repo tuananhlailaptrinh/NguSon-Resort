@@ -16,6 +16,54 @@ public interface InvoiceRepository extends JpaRepository<Invoice, Integer> {
     List<Invoice> findByBooking_BookingId(Integer bookingId);
     Optional<Invoice> findFirstByBooking_BookingId(Integer bookingId);
 
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT i FROM Invoice i WHERE i.booking.bookingId = :bookingId")
+    Optional<Invoice> findByRoomBookingIdForUpdate(@Param("bookingId") Integer bookingId);
+
+    // ─── Aggregation queries for recalculate() ──────────────────────────────
+
+    @Query(value = """
+            SELECT COALESCE(
+                CASE
+                    WHEN b.package_id IS NOT NULL THEN p.price
+                    ELSE (
+                        SELECT SUM(d.price_at_booking) * DATEDIFF(day, b.check_in_date, b.check_out_date)
+                        FROM dbo.room_booking_detail d
+                        WHERE d.booking_id = b.booking_id
+                    )
+                END,
+                0
+            )
+            FROM dbo.booking b
+            LEFT JOIN dbo.retreat_packages p ON p.package_id = b.package_id
+            OUTER APPLY (
+                SELECT SUM(d.price_at_booking) * DATEDIFF(day, b.check_in_date, b.check_out_date) AS room_subtotal
+                FROM dbo.room_booking_detail d
+                WHERE d.booking_id = b.id
+            ) room_charge
+            WHERE b.id = :bookingId
+            """, nativeQuery = true)
+    BigDecimal sumRoomSubtotal(@Param("bookingId") Integer bookingId);
+
+    @Query(value = """
+            SELECT COALESCE(SUM(price_at_booking), 0)
+            FROM dbo.spa_booking
+            WHERE booking_id = :bookingId
+              AND is_package_included = 0
+              AND status IN ('CONFIRMED', 'COMPLETED')
+            """, nativeQuery = true)
+    BigDecimal sumSpaSubtotal(@Param("bookingId") Integer bookingId);
+
+    @Query(value = """
+            SELECT COALESCE(SUM(d.quantity * d.price_at_order), 0)
+            FROM dbo.food_order_detail d
+            INNER JOIN dbo.food_order o ON o.order_id = d.order_id
+            WHERE o.booking_id = :bookingId
+              AND d.is_package_included = 0
+              AND o.status IN ('READY', 'DELIVERED')
+            """, nativeQuery = true)
+    BigDecimal sumFoodSubtotal(@Param("bookingId") Integer bookingId);
+
     // ─── Checkout lock guard - BR-15: block checkout if pending orders exist ──
 
     /**

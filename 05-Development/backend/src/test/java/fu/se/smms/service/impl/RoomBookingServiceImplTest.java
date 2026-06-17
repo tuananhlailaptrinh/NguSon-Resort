@@ -29,7 +29,12 @@ class RoomBookingServiceImplTest {
     private RetreatPackageRepository retreatPackageRepository;
     private RoomTypeRepository roomTypeRepository;
     private UserRepository userRepository;
+    private SpaBookingRepository spaBookingRepository;
+    private FoodOrderRepository foodOrderRepository;
+    private SpaServiceRepository spaServiceRepository;
+    private FoodMenuRepository foodMenuRepository;
     private jakarta.persistence.EntityManager entityManager;
+    private ItineraryServiceImpl itineraryService;
     private RoomBookingServiceImpl service;
 
     @BeforeEach
@@ -41,7 +46,12 @@ class RoomBookingServiceImplTest {
         retreatPackageRepository = mock(RetreatPackageRepository.class);
         roomTypeRepository = mock(RoomTypeRepository.class);
         userRepository = mock(UserRepository.class);
+        spaBookingRepository = mock(SpaBookingRepository.class);
+        foodOrderRepository = mock(FoodOrderRepository.class);
+        spaServiceRepository = mock(SpaServiceRepository.class);
+        foodMenuRepository = mock(FoodMenuRepository.class);
         entityManager = mock(jakarta.persistence.EntityManager.class);
+        itineraryService = mock(ItineraryServiceImpl.class);
 
         service = new RoomBookingServiceImpl(
                 roomBookingRepository,
@@ -51,7 +61,12 @@ class RoomBookingServiceImplTest {
                 retreatPackageRepository,
                 roomTypeRepository,
                 userRepository,
-                entityManager
+                spaBookingRepository,
+                foodOrderRepository,
+                spaServiceRepository,
+                foodMenuRepository,
+                entityManager,
+                itineraryService
         );
     }
 
@@ -64,7 +79,7 @@ class RoomBookingServiceImplTest {
         User user = new User();
         user.setUserId(1);
 
-        RoomBooking booking = new RoomBooking();
+        Booking booking = new Booking();
         booking.setBookingId(bookingId);
         booking.setUser(user);
         booking.setStatus("CONFIRMED");
@@ -97,7 +112,7 @@ class RoomBookingServiceImplTest {
         // Mock pessimistic lock call
         when(roomRepository.findAvailableRoomsForUpdate(roomType.getRoomTypeId())).thenReturn(Collections.singletonList(room));
         
-        when(roomBookingRepository.save(any(RoomBooking.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(roomBookingRepository.save(any(Booking.class))).thenAnswer(inv -> inv.getArgument(0));
         when(roomRepository.save(any(Room.class))).thenAnswer(inv -> inv.getArgument(0));
         when(roomBookingDetailRepository.save(any(RoomBookingDetail.class))).thenAnswer(inv -> {
             RoomBookingDetail detail = inv.getArgument(0);
@@ -132,13 +147,29 @@ class RoomBookingServiceImplTest {
     @Test
     void getItineraryTimeline_Success_M02_TC_005() {
         Integer bookingId = 10;
-        RoomBooking booking = new RoomBooking();
-        booking.setBookingId(bookingId);
-        booking.setCheckInDate(LocalDateTime.of(2026, 6, 12, 14, 0));
-        booking.setCheckOutDate(LocalDateTime.of(2026, 6, 17, 12, 0));
-        booking.setStatus("CONFIRMED");
-
-        when(roomBookingRepository.findById(bookingId)).thenReturn(Optional.of(booking));
+        
+        ItineraryDTO dummyDto = new ItineraryDTO();
+        dummyDto.setBookingId(bookingId);
+        
+        ItineraryDTO.TimelineEvent checkInItem = new ItineraryDTO.TimelineEvent();
+        checkInItem.setStartTime(LocalDateTime.of(2026, 6, 12, 14, 0));
+        checkInItem.setType("ROOM_CHECK_IN");
+        checkInItem.setTitle("Nhận phòng (Check-In)");
+        
+        ItineraryDTO.TimelineEvent spaItem = new ItineraryDTO.TimelineEvent();
+        spaItem.setStartTime(LocalDateTime.of(2026, 6, 13, 10, 0));
+        spaItem.setType("SPA");
+        
+        ItineraryDTO.TimelineEvent dietaryItem = new ItineraryDTO.TimelineEvent();
+        dietaryItem.setStartTime(LocalDateTime.of(2026, 6, 14, 12, 0));
+        dietaryItem.setType("DIETARY");
+        
+        ItineraryDTO.TimelineEvent checkOutItem = new ItineraryDTO.TimelineEvent();
+        checkOutItem.setStartTime(LocalDateTime.of(2026, 6, 17, 12, 0));
+        checkOutItem.setType("ROOM_CHECK_OUT");
+        
+        dummyDto.setTimeline(Arrays.asList(checkInItem, spaItem, dietaryItem, checkOutItem));
+        when(itineraryService.getTimeline(bookingId)).thenReturn(dummyDto);
 
         // Act
         ItineraryDTO itinerary = service.getItineraryTimeline(bookingId);
@@ -147,23 +178,22 @@ class RoomBookingServiceImplTest {
         assertNotNull(itinerary);
         assertEquals(bookingId, itinerary.getBookingId());
         assertNotNull(itinerary.getTimeline());
-        assertTrue(itinerary.getTimeline().size() >= 2);
+        assertTrue(itinerary.getTimeline().size() >= 4);
 
-        // Check chronological order and specific activities
         LocalDateTime lastTime = LocalDateTime.MIN;
         boolean hasCheckIn = false;
         boolean hasCheckOut = false;
         boolean hasSpa = false;
         boolean hasDietary = false;
 
-        for (ItineraryDTO.ItineraryItem item : itinerary.getTimeline()) {
-            assertTrue(item.getTime().isAfter(lastTime) || item.getTime().isEqual(lastTime), "Timeline items are not in chronological order!");
-            lastTime = item.getTime();
+        for (ItineraryDTO.TimelineEvent item : itinerary.getTimeline()) {
+            assertTrue(item.getStartTime().isAfter(lastTime) || item.getStartTime().isEqual(lastTime), "Timeline items are not in chronological order!");
+            lastTime = item.getStartTime();
 
-            if ("ROOM_CHECK_IN".equals(item.getActivityType())) hasCheckIn = true;
-            if ("ROOM_CHECK_OUT".equals(item.getActivityType())) hasCheckOut = true;
-            if ("SPA".equals(item.getActivityType())) hasSpa = true;
-            if ("DIETARY".equals(item.getActivityType())) hasDietary = true;
+            if ("ROOM_CHECK_IN".equals(item.getType())) hasCheckIn = true;
+            if ("ROOM_CHECK_OUT".equals(item.getType())) hasCheckOut = true;
+            if ("SPA".equals(item.getType())) hasSpa = true;
+            if ("DIETARY".equals(item.getType())) hasDietary = true;
         }
 
         assertTrue(hasCheckIn);

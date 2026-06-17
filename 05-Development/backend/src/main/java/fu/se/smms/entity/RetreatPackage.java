@@ -7,11 +7,10 @@ import java.util.List;
 
 @Entity
 @Table(name = "retreat_packages")
-@Getter
-@Setter
+@Data
+@Builder
 @NoArgsConstructor
 @AllArgsConstructor
-@Builder
 public class RetreatPackage {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -21,43 +20,44 @@ public class RetreatPackage {
     @Column(name = "package_name", nullable = false)
     private String packageName;
 
-    @Column(name = "description", length = 1000)
+    @Column(name = "description")
     private String description;
 
-    @Column(name = "base_price", precision = 15, scale = 2)
+    @Column(name = "base_price", nullable = false)
     private BigDecimal basePrice;
 
     @Column(name = "duration_days")
     private Integer durationDays;
 
-    public String getDuration() {
-        return durationDays != null ? durationDays + " days" : null;
-    }
+    @Column(name = "duration_text")
+    private String duration; // e.g. "5 days"
 
-    public void setDuration(String duration) {
-        if (duration != null) {
-            String clean = duration.replaceAll("[^\\d]", "");
-            if (!clean.isEmpty()) {
-                try {
-                    this.durationDays = Integer.parseInt(clean);
-                } catch (Exception ex) {}
-            }
-        }
-    }
+    @ElementCollection
+    @CollectionTable(name = "package_highlights", joinColumns = @JoinColumn(name = "package_id"))
+    @Column(name = "highlight")
+    private List<String> highlights;
+
+    @Column(name = "includes", columnDefinition = "NVARCHAR(MAX)")
+    private String includes;
+
+    @ElementCollection
+    @CollectionTable(name = "package_features", joinColumns = @JoinColumn(name = "package_id"))
+    @Column(name = "feature")
+    private List<String> features;
 
     @Column(name = "goal")
     private String goal;
 
+    @Column(name = "status")
+    private String status;
+
     @Column(name = "image_url")
     private String imageUrl;
 
-    @ElementCollection(fetch = FetchType.EAGER)
-    @CollectionTable(name = "retreat_package_highlights", joinColumns = @JoinColumn(name = "package_id"))
-    @Column(name = "highlight")
-    private List<String> highlights;
+    @Column(name = "created_at")
+    private java.time.LocalDateTime createdAt;
 
-    @ElementCollection(fetch = FetchType.EAGER)
-    @CollectionTable(name = "retreat_package_features", joinColumns = @JoinColumn(name = "package_id"))
-    @Column(name = "feature")
-    private List<String> features;
+    // Helper methods for DTO mapping
+    public String getName() { return packageName; }
+    public BigDecimal getPrice() { return basePrice; }
 }

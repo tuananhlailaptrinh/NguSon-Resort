@@ -73,18 +73,6 @@ CREATE TABLE dbo.customer (
 );
 GO
 
--- 2.1a Medical Profile Table (Sensitive medical notes, 1-1 with User)
-CREATE TABLE dbo.medical_profile (
-    profile_id INT IDENTITY(1,1) PRIMARY KEY,
-    user_id INT NOT NULL UNIQUE,
-    physical_condition_encrypted NVARCHAR(MAX) NULL, -- Sensitive diagnosis details encrypted
-    food_allergies_encrypted NVARCHAR(MAX) NULL, -- Allergy details encrypted
-    explicit_consent_signed BIT NOT NULL DEFAULT 0, -- Decree 356/2025/ND-CP compliance flag
-    updated_at DATETIME2 NOT NULL DEFAULT GETDATE(),
-    
-    CONSTRAINT FK_medical_profile_User FOREIGN KEY (user_id) REFERENCES dbo.users(user_id) ON DELETE CASCADE
-);
-GO
 
 -- 2.2 Retreat Packages Table
 CREATE TABLE dbo.retreat_packages (
@@ -320,8 +308,8 @@ GO
 CREATE TABLE dbo.medical_profile (
     profile_id INT IDENTITY(1,1) PRIMARY KEY,
     user_id INT UNIQUE NOT NULL REFERENCES dbo.customer(id) ON DELETE CASCADE,
-    physical_condition NVARCHAR(MAX) NULL,
-    food_allergies NVARCHAR(MAX) NULL,
+    physical_condition_encrypted NVARCHAR(MAX) NULL,
+    food_allergies_encrypted NVARCHAR(MAX) NULL,
     explicit_consent_signed BIT NOT NULL DEFAULT 0,
     updated_at DATETIME2 NOT NULL DEFAULT GETDATE()
 );

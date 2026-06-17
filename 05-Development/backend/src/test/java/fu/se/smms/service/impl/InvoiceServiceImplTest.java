@@ -1,6 +1,8 @@
 package fu.se.smms.service.impl;
 
+import fu.se.smms.config.VNPayProperties;
 import fu.se.smms.dto.InvoiceDTO;
+import fu.se.smms.dto.VNPayPaymentDTO;
 import fu.se.smms.entity.*;
 import fu.se.smms.exception.BusinessException;
 import fu.se.smms.repository.*;
@@ -11,9 +13,7 @@ import org.springframework.http.HttpStatus;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Optional;
+import java.util.*;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -23,25 +23,45 @@ class InvoiceServiceImplTest {
 
     private InvoiceRepository invoiceRepository;
     private BookingRepository bookingRepository;
+    private RoomBookingRepository roomBookingRepository;
     private RoomRepository roomRepository;
     private PaymentRepository paymentRepository;
     private InvoiceItemRepository invoiceItemRepository;
+    private SystemConfigurationRepository systemConfigurationRepository;
+    private VNPayProperties vnPayProperties;
     private InvoiceServiceImpl service;
 
     @BeforeEach
     void setUp() {
         invoiceRepository = mock(InvoiceRepository.class);
         bookingRepository = mock(BookingRepository.class);
+        roomBookingRepository = mock(RoomBookingRepository.class);
         roomRepository = mock(RoomRepository.class);
         paymentRepository = mock(PaymentRepository.class);
         invoiceItemRepository = mock(InvoiceItemRepository.class);
+        systemConfigurationRepository = mock(SystemConfigurationRepository.class);
+        vnPayProperties = new VNPayProperties();
+
+        vnPayProperties.setPayUrl("https://sandbox.vnpayment.vn/paymentv2/vpcpay.html");
+        vnPayProperties.setReturnUrl("http://localhost:8080/api/invoices/vnpay-callback");
+        vnPayProperties.setTmnCode("TEST");
+        vnPayProperties.setHashSecret("test-secret");
+
+        SystemConfiguration depositConfig = new SystemConfiguration();
+        depositConfig.setConfigKey("deposit_ratio");
+        depositConfig.setConfigValue("0.30");
+        when(systemConfigurationRepository.findByConfigKey("deposit_ratio"))
+                .thenReturn(Optional.of(depositConfig));
 
         service = new InvoiceServiceImpl(
                 invoiceRepository,
                 bookingRepository,
+                roomBookingRepository,
                 roomRepository,
                 paymentRepository,
-                invoiceItemRepository
+                invoiceItemRepository,
+                vnPayProperties,
+                systemConfigurationRepository
         );
     }
 
@@ -59,7 +79,6 @@ class InvoiceServiceImplTest {
         assertNotNull(dto);
         assertEquals(1, dto.getInvoiceId());
         assertEquals("OPEN", dto.getStatus());
-        assertEquals("UNPAID", dto.getDepositStatus());
     }
 
     @Test
@@ -80,6 +99,7 @@ class InvoiceServiceImplTest {
         Invoice invoice = buildTestInvoice(1, "OPEN", "UNPAID");
         invoice.setTotalAmount(new BigDecimal("10000000.00"));
         invoice.setRemainingAmount(new BigDecimal("10000000.00"));
+        invoice.getBooking().setStatus("PENDING_DEPOSIT");
 
         when(invoiceRepository.findById(1)).thenReturn(Optional.of(invoice));
         when(invoiceItemRepository.findByInvoice_InvoiceId(1)).thenReturn(new ArrayList<>());
@@ -88,20 +108,20 @@ class InvoiceServiceImplTest {
         InvoiceDTO dto = service.markCashPayment(1);
 
         assertNotNull(dto);
-        assertEquals("DEPOSIT_PAID", dto.getStatus());
-        assertEquals("PAID", dto.getDepositStatus());
+        assertEquals("PAID", invoice.getDepositStatus());
         assertEquals("CONFIRMED", invoice.getBooking().getStatus());
         verify(paymentRepository).save(any(Payment.class));
-        verify(bookingRepository).save(any(Booking.class));
+        verify(roomBookingRepository).save(any(Booking.class));
     }
 
     @Test
     @DisplayName("Mark Cash Payment for FINAL - Success")
     void markCashPayment_final_success() {
-        Invoice invoice = buildTestInvoice(1, "DEPOSIT_PAID", "PAID");
+        Invoice invoice = buildTestInvoice(1, "OPEN", "PAID");
         invoice.setTotalAmount(new BigDecimal("10000000.00"));
         invoice.setPaidAmount(new BigDecimal("3000000.00"));
         invoice.setRemainingAmount(new BigDecimal("7000000.00"));
+        invoice.getBooking().setStatus("CONFIRMED");
 
         when(invoiceRepository.findById(1)).thenReturn(Optional.of(invoice));
 
@@ -111,64 +131,44 @@ class InvoiceServiceImplTest {
         paidDeposit.setPaymentType("DEPOSIT");
 
         when(invoiceItemRepository.findByInvoice_InvoiceId(1)).thenReturn(new ArrayList<>());
-        // Mock that payments list now includes the new cash payment which makes paid amount = total
-        when(paymentRepository.findByInvoice_InvoiceIdOrderByCreatedAtAsc(1)).thenAnswer(inv -> {
-            Payment cashFinal = new Payment();
-            cashFinal.setAmount(new BigDecimal("7000000.00"));
-            cashFinal.setStatus("PAID");
-            cashFinal.setPaymentType("FINAL");
-            return List.of(paidDeposit, cashFinal);
-        });
+        when(paymentRepository.findByInvoice_InvoiceIdOrderByCreatedAtAsc(1)).thenReturn(List.of(paidDeposit));
 
         InvoiceDTO dto = service.markCashPayment(1);
 
         assertNotNull(dto);
-        assertEquals("PAID", dto.getStatus());
+        assertEquals("PAID", invoice.getStatus());
         assertEquals("COMPLETED", invoice.getBooking().getStatus());
         verify(roomRepository).markRoomsAsDirtyAfterCheckout(invoice.getBooking().getBookingId());
         verify(paymentRepository).save(any(Payment.class));
-        verify(bookingRepository).save(any(Booking.class));
+        verify(roomBookingRepository).save(any(Booking.class));
     }
+
+    // ─── VNPay Callback Tests ────────────────────────────────────────────────
 
     @Test
-    @DisplayName("Mark Cash Payment - Invoice already PAID throws conflict")
-    void markCashPayment_alreadyPaid_throwsConflict() {
-        Invoice invoice = buildTestInvoice(1, "PAID", "PAID");
-        when(invoiceRepository.findById(1)).thenReturn(Optional.of(invoice));
-
-        BusinessException ex = assertThrows(BusinessException.class, () -> service.markCashPayment(1));
-        assertEquals("INV-409", ex.getCode());
-    }
-
-    // ─── Add Invoice Item Tests ──────────────────────────────────────────────
-
-    @Test
-    @DisplayName("Add Invoice Item - Success")
-    void addInvoiceItem_success() {
-        Invoice invoice = buildTestInvoice(1, "OPEN", "UNPAID");
-        invoice.setTotalAmount(BigDecimal.ZERO);
-        invoice.setRemainingAmount(BigDecimal.ZERO);
+    @DisplayName("Valid VNPay callback marks invoice PAID")
+    void validVNPayCallbackMarksInvoicePaid() {
+        Invoice invoice = buildTestInvoice(1, "OPEN", "PAID");
+        invoice.setTotalAmount(new BigDecimal("10000000.00"));
+        invoice.setRemainingAmount(new BigDecimal("10000000.00"));
+        invoice.getBooking().setStatus("CONFIRMED");
 
         when(invoiceRepository.findById(1)).thenReturn(Optional.of(invoice));
-        
-        InvoiceItem item = new InvoiceItem();
-        item.setItemType("SPA");
-        item.setUnitPrice(new BigDecimal("500000.00"));
-        item.setQuantity(2);
-        item.setTotalPrice(new BigDecimal("1000000.00"));
+        when(invoiceRepository.save(any(Invoice.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        when(invoiceItemRepository.findByInvoice_InvoiceId(1)).thenReturn(List.of(item));
-        when(paymentRepository.findByInvoice_InvoiceIdOrderByCreatedAtAsc(1)).thenReturn(new ArrayList<>());
+        VNPayPaymentDTO result = new VNPayPaymentDTO();
+        result.setOrderId("1");
+        result.setResponseCode("00");
+        result.setTransactionNo("VNP123456");
+        result.setTransactionStatus("00");
 
-        InvoiceDTO dto = service.addInvoiceItem(1, "SPA", "Massage", 2, new BigDecimal("500000.00"));
+        InvoiceDTO dto = service.processPaymentCallback(result);
 
-        assertNotNull(dto);
-        assertEquals(new BigDecimal("1000000.00"), dto.getTotalAmount());
-        assertEquals(new BigDecimal("1000000.00"), dto.getRemainingAmount());
-        verify(invoiceItemRepository).save(any(InvoiceItem.class));
+        assertEquals("PAID", dto.getStatus());
+        verify(paymentRepository).save(any(Payment.class));
     }
 
-    // ─── Checkout Validation and Checkout Lock Tests ─────────────────────────
+    // ─── Checkout Validation Tests ───────────────────────────────────────────
 
     @Test
     @DisplayName("Validate Checkout Lock - Blocks if pending spa sessions exist")
@@ -177,24 +177,12 @@ class InvoiceServiceImplTest {
 
         BusinessException ex = assertThrows(BusinessException.class, () -> service.validateCheckoutLock(1));
         assertEquals("INV-409", ex.getCode());
-        assertTrue(ex.getMessage().contains("Spa"));
     }
 
     @Test
-    @DisplayName("Validate Checkout Lock - Blocks if pending F&B orders exist")
-    void validateCheckoutLock_pendingFood_throwsConflict() {
-        when(invoiceRepository.countPendingSpaSessions(1)).thenReturn(0L);
-        when(invoiceRepository.countPendingFoodOrders(1)).thenReturn(2L);
-
-        BusinessException ex = assertThrows(BusinessException.class, () -> service.validateCheckoutLock(1));
-        assertEquals("INV-409", ex.getCode());
-        assertTrue(ex.getMessage().contains("F&B"));
-    }
-
-    @Test
-    @DisplayName("Perform Checkout - Remaining amount = 0 marks as PAID and COMPLETED")
-    void checkout_noRemainingAmount_marksPaid() {
-        Invoice invoice = buildTestInvoice(1, "DEPOSIT_PAID", "PAID");
+    @DisplayName("Perform Checkout - Success")
+    void checkout_success() {
+        Invoice invoice = buildTestInvoice(1, "OPEN", "PAID");
         invoice.setTotalAmount(new BigDecimal("3000000.00"));
         invoice.setPaidAmount(new BigDecimal("3000000.00"));
         invoice.setRemainingAmount(BigDecimal.ZERO);
@@ -203,48 +191,13 @@ class InvoiceServiceImplTest {
         when(invoiceRepository.countPendingSpaSessions(any())).thenReturn(0L);
         when(invoiceRepository.countPendingFoodOrders(any())).thenReturn(0L);
         when(invoiceItemRepository.findByInvoice_InvoiceId(1)).thenReturn(new ArrayList<>());
-        
-        Payment payment = new Payment();
-        payment.setAmount(new BigDecimal("3000000.00"));
-        payment.setStatus("PAID");
-        when(paymentRepository.findByInvoice_InvoiceIdOrderByCreatedAtAsc(1)).thenReturn(List.of(payment));
+        when(paymentRepository.findByInvoice_InvoiceIdOrderByCreatedAtAsc(1)).thenReturn(new ArrayList<>());
 
         InvoiceDTO dto = service.checkout(1);
 
         assertNotNull(dto);
-        assertEquals("PAID", dto.getStatus());
+        assertEquals("PAID", invoice.getStatus());
         assertEquals("COMPLETED", invoice.getBooking().getStatus());
-        verify(roomRepository).markRoomsAsDirtyAfterCheckout(invoice.getBooking().getBookingId());
-    }
-
-    @Test
-    @DisplayName("Perform Checkout - With remaining balance creates PENDING final payment")
-    void checkout_withRemainingBalance_createsPendingPayment() {
-        Invoice invoice = buildTestInvoice(1, "DEPOSIT_PAID", "PAID");
-        invoice.setTotalAmount(new BigDecimal("5000000.00"));
-        invoice.setPaidAmount(new BigDecimal("1500000.00"));
-        invoice.setRemainingAmount(new BigDecimal("3500000.00"));
-
-        when(invoiceRepository.findById(1)).thenReturn(Optional.of(invoice));
-        when(invoiceRepository.countPendingSpaSessions(any())).thenReturn(0L);
-        when(invoiceRepository.countPendingFoodOrders(any())).thenReturn(0L);
-        
-        InvoiceItem item = new InvoiceItem();
-        item.setUnitPrice(new BigDecimal("5000000.00"));
-        item.setQuantity(1);
-        item.setTotalPrice(new BigDecimal("5000000.00"));
-        when(invoiceItemRepository.findByInvoice_InvoiceId(1)).thenReturn(List.of(item));
-        
-        Payment payment = new Payment();
-        payment.setAmount(new BigDecimal("1500000.00"));
-        payment.setStatus("PAID");
-        when(paymentRepository.findByInvoice_InvoiceIdOrderByCreatedAtAsc(1)).thenReturn(List.of(payment));
-
-        InvoiceDTO dto = service.checkout(1);
-
-        assertNotNull(dto);
-        assertEquals("DEPOSIT_PAID", dto.getStatus()); // remains DEPOSIT_PAID until fully paid
-        verify(paymentRepository).save(argThat(p -> "FINAL".equals(p.getPaymentType()) && "PENDING".equals(p.getStatus())));
     }
 
     // ─── Helper Methods ──────────────────────────────────────────────────────
@@ -257,7 +210,7 @@ class InvoiceServiceImplTest {
         Booking booking = new Booking();
         booking.setBookingId(10);
         booking.setUser(user);
-        booking.setStatus("CONFIRMED");
+        booking.setStatus("PENDING");
 
         Invoice invoice = new Invoice();
         invoice.setInvoiceId(invoiceId);

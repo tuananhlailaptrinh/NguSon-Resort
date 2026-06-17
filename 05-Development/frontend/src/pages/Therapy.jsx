@@ -8,7 +8,7 @@ import {
 } from "lucide-react";
 import serviceTherapy from "../assets/service_therapy.png";
 
-import { therapyTreatments as treatments } from "../mockData";
+import { therapyTreatments as treatments } from "../data/mockData";
 
 export default function Therapy() {
   return (

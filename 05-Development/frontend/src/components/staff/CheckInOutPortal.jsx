@@ -16,7 +16,7 @@ import {
   CalendarCheck,
   Loader2,
 } from "lucide-react";
-import axiosClient from "../../api/axiosClient";
+import axiosClient from "../../services/axiosClient";
 
 const villasList = [
   {

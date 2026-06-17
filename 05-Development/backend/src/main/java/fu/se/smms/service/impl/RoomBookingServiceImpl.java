@@ -5,6 +5,7 @@ import fu.se.smms.entity.*;
 import fu.se.smms.exception.BusinessException;
 import fu.se.smms.repository.*;
 import fu.se.smms.service.RoomBookingService;
+import fu.se.smms.service.impl.ItineraryServiceImpl;
 import fu.se.smms.util.EncryptionUtils;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -31,7 +32,12 @@ public class RoomBookingServiceImpl implements RoomBookingService {
     private final RetreatPackageRepository retreatPackageRepository;
     private final RoomTypeRepository roomTypeRepository;
     private final UserRepository userRepository;
+    private final SpaBookingRepository spaBookingRepository;
+    private final FoodOrderRepository foodOrderRepository;
+    private final SpaServiceRepository spaServiceRepository;
+    private final FoodMenuRepository foodMenuRepository;
     private final EntityManager entityManager;
+    private final ItineraryServiceImpl itineraryService;
 
     public RoomBookingServiceImpl(RoomBookingRepository roomBookingRepository,
                                   RoomRepository roomRepository,
@@ -40,7 +46,12 @@ public class RoomBookingServiceImpl implements RoomBookingService {
                                   RetreatPackageRepository retreatPackageRepository,
                                   RoomTypeRepository roomTypeRepository,
                                   UserRepository userRepository,
-                                  EntityManager entityManager) {
+                                  SpaBookingRepository spaBookingRepository,
+                                  FoodOrderRepository foodOrderRepository,
+                                  SpaServiceRepository spaServiceRepository,
+                                  FoodMenuRepository foodMenuRepository,
+                                  EntityManager entityManager,
+                                  ItineraryServiceImpl itineraryService) {
         this.roomBookingRepository = roomBookingRepository;
         this.roomRepository = roomRepository;
         this.roomBookingDetailRepository = roomBookingDetailRepository;
@@ -48,7 +59,12 @@ public class RoomBookingServiceImpl implements RoomBookingService {
         this.retreatPackageRepository = retreatPackageRepository;
         this.roomTypeRepository = roomTypeRepository;
         this.userRepository = userRepository;
+        this.spaBookingRepository = spaBookingRepository;
+        this.foodOrderRepository = foodOrderRepository;
+        this.spaServiceRepository = spaServiceRepository;
+        this.foodMenuRepository = foodMenuRepository;
         this.entityManager = entityManager;
+        this.itineraryService = itineraryService;
     }
 
     @Override
@@ -146,16 +162,34 @@ public class RoomBookingServiceImpl implements RoomBookingService {
                 String srvId = srv.getServiceId();
                 int qty = srv.getQuantity() != null ? srv.getQuantity() : 1;
 
-                if ("srv-spa".equals(srvId)) {
-                    servicesPrice = servicesPrice.add(BigDecimal.valueOf(800000L * qty));
-                } else if ("srv-yoga".equals(srvId)) {
-                    servicesPrice = servicesPrice.add(BigDecimal.valueOf(500000L * qty));
-                } else if ("srv-physio".equals(srvId)) {
-                    servicesPrice = servicesPrice.add(BigDecimal.valueOf(1200000L * qty));
-                } else if ("srv-pickup".equals(srvId)) {
-                    servicesPrice = servicesPrice.add(BigDecimal.valueOf(600000L)); // flat
-                } else if ("srv-meals".equals(srvId)) {
-                    servicesPrice = servicesPrice.add(BigDecimal.valueOf(1000000L * qty * nightsCount));
+                if (srvId.startsWith("srv-")) {
+                    // Try to find matching spa service or food menu
+                    if ("srv-meals".equals(srvId)) {
+                        // For demonstration, fetch first food menu item if available
+                        FoodMenu fm = foodMenuRepository.findAll().stream().findFirst().orElse(null);
+                        BigDecimal price = (fm != null) ? fm.getPrice() : BigDecimal.valueOf(1000000L);
+                        servicesPrice = servicesPrice.add(price.multiply(BigDecimal.valueOf(qty * nightsCount)));
+                    } else {
+                        // Try to find a spa service that matches category or name
+                        String category = srvId.substring(4).toUpperCase(); // e.g., SPA, YOGA, PHYSIO
+                        SpaService ss = spaServiceRepository.findAll().stream()
+                                .filter(s -> s.getCategory() != null && s.getCategory().equalsIgnoreCase(category))
+                                .findFirst()
+                                .orElse(null);
+                        
+                        BigDecimal price;
+                        if (ss != null) {
+                            price = ss.getPrice();
+                        } else {
+                            // Fallback to legacy hardcoded prices if not found in DB
+                            if ("srv-spa".equals(srvId)) price = BigDecimal.valueOf(800000L);
+                            else if ("srv-yoga".equals(srvId)) price = BigDecimal.valueOf(500000L);
+                            else if ("srv-physio".equals(srvId)) price = BigDecimal.valueOf(1200000L);
+                            else if ("srv-pickup".equals(srvId)) price = BigDecimal.valueOf(600000L);
+                            else price = BigDecimal.ZERO;
+                        }
+                        servicesPrice = servicesPrice.add(price.multiply(BigDecimal.valueOf(qty)));
+                    }
                 }
             }
         }
@@ -182,54 +216,42 @@ public class RoomBookingServiceImpl implements RoomBookingService {
                 String srvId = srv.getServiceId();
                 int qty = srv.getQuantity() != null ? srv.getQuantity() : 1;
 
-                if ("srv-spa".equals(srvId)) {
-                    entityManager.createNativeQuery("INSERT INTO dbo.spa_booking (user_id, room_booking_id, spa_id, therapist_id, treatment_room_id, start_datetime, end_datetime, status, price_at_booking, is_package_included) VALUES (?1, ?2, 2, 3, 1, ?3, ?4, 'CONFIRMED', ?5, 0)")
-                    .setParameter(1, u.getUserId())
-                    .setParameter(2, saved.getBookingId())
-                    .setParameter(3, saved.getCheckInDate().plusHours(3))
-                    .setParameter(4, saved.getCheckInDate().plusHours(4))
-                    .setParameter(5, BigDecimal.valueOf(800000L * qty))
-                    .executeUpdate();
-                } else if ("srv-yoga".equals(srvId)) {
-                    entityManager.createNativeQuery("INSERT INTO dbo.spa_booking (user_id, room_booking_id, spa_id, therapist_id, treatment_room_id, start_datetime, end_datetime, status, price_at_booking, is_package_included) VALUES (?1, ?2, 2, 3, 1, ?3, ?4, 'CONFIRMED', ?5, 0)")
-                    .setParameter(1, u.getUserId())
-                    .setParameter(2, saved.getBookingId())
-                    .setParameter(3, saved.getCheckInDate().plusHours(4))
-                    .setParameter(4, saved.getCheckInDate().plusHours(5))
-                    .setParameter(5, BigDecimal.valueOf(500000L * qty))
-                    .executeUpdate();
-                } else if ("srv-physio".equals(srvId)) {
-                    entityManager.createNativeQuery("INSERT INTO dbo.spa_booking (user_id, room_booking_id, spa_id, therapist_id, treatment_room_id, start_datetime, end_datetime, status, price_at_booking, is_package_included) VALUES (?1, ?2, 3, 3, 2, ?3, ?4, 'CONFIRMED', ?5, 0)")
-                    .setParameter(1, u.getUserId())
-                    .setParameter(2, saved.getBookingId())
-                    .setParameter(3, saved.getCheckInDate().plusHours(5))
-                    .setParameter(4, saved.getCheckInDate().plusHours(6))
-                    .setParameter(5, BigDecimal.valueOf(1200000L * qty))
-                    .executeUpdate();
-                } else if ("srv-pickup".equals(srvId)) {
-                    entityManager.createNativeQuery("INSERT INTO dbo.spa_booking (user_id, room_booking_id, spa_id, therapist_id, treatment_room_id, start_datetime, end_datetime, status, price_at_booking, is_package_included) VALUES (?1, ?2, 2, 3, 1, ?3, ?4, 'CONFIRMED', ?5, 0)")
-                    .setParameter(1, u.getUserId())
-                    .setParameter(2, saved.getBookingId())
-                    .setParameter(3, saved.getCheckInDate().plusHours(1))
-                    .setParameter(4, saved.getCheckInDate().plusHours(2))
-                    .setParameter(5, BigDecimal.valueOf(600000L))
-                    .executeUpdate();
-                } else if ("srv-meals".equals(srvId)) {
-                    BigDecimal mealTotal = BigDecimal.valueOf(1000000L * qty * nightsCount);
-                    entityManager.createNativeQuery("INSERT INTO dbo.food_order (user_id, room_booking_id, order_time, status, total_amount) VALUES (?1, ?2, GETDATE(), 'DELIVERED', ?3)")
-                    .setParameter(1, u.getUserId())
-                    .setParameter(2, saved.getBookingId())
-                    .setParameter(3, mealTotal)
-                    .executeUpdate();
+                if ("srv-meals".equals(srvId)) {
+                    FoodMenu fm = foodMenuRepository.findAll().stream().findFirst().orElse(null);
+                    BigDecimal price = (fm != null) ? fm.getPrice() : BigDecimal.valueOf(1000000L);
+                    
+                    FoodOrder order = FoodOrder.builder()
+                            .user(u)
+                            .booking(saved)
+                            .orderTime(LocalDateTime.now())
+                            .status("DELIVERED")
+                            .totalAmount(price.multiply(BigDecimal.valueOf(qty * nightsCount)))
+                            .build();
+                    foodOrderRepository.save(order);
+                } else if (srvId.startsWith("srv-")) {
+                    String category = srvId.substring(4).toUpperCase();
+                    SpaService ss = spaServiceRepository.findAll().stream()
+                            .filter(s -> s.getCategory() != null && s.getCategory().equalsIgnoreCase(category))
+                            .findFirst()
+                            .orElse(null);
+                    
+                    if (ss == null && !"srv-pickup".equals(srvId)) {
+                        // Fallback: use first active service if no category match
+                        ss = spaServiceRepository.findByStatus("ACTIVE").stream().findFirst().orElse(null);
+                    }
 
-                    Integer orderId = (Integer) entityManager.createNativeQuery("SELECT TOP 1 order_id FROM dbo.food_order WHERE room_booking_id = ?1 ORDER BY order_id DESC")
-                    .setParameter(1, saved.getBookingId())
-                    .getSingleResult();
-
-                    entityManager.createNativeQuery("INSERT INTO dbo.food_order_detail (order_id, food_id, quantity, price_at_order, special_note, is_package_included) VALUES (?1, 3, ?2, 1000000.00, N'Gói ăn dinh dưỡng hàng ngày', 0)")
-                    .setParameter(1, orderId)
-                    .setParameter(2, (int)(qty * nightsCount))
-                    .executeUpdate();
+                    if (ss != null) {
+                        SpaBooking sb = new SpaBooking();
+                        sb.setUser(u);
+                        sb.setBooking(saved);
+                        sb.setSpaService(ss);
+                        sb.setStartDatetime(saved.getCheckInDate().plusHours(3)); // Default mock time
+                        sb.setEndDatetime(saved.getCheckInDate().plusHours(4));
+                        sb.setStatus(SpaBookingStatus.CONFIRMED);
+                        sb.setPriceAtBooking(ss.getPrice().multiply(BigDecimal.valueOf(qty)));
+                        sb.setIsPackageIncluded(false);
+                        spaBookingRepository.save(sb);
+                    }
                 }
             }
         }
@@ -308,61 +330,16 @@ public class RoomBookingServiceImpl implements RoomBookingService {
 
     @Override
     public ItineraryDTO getItineraryTimeline(Integer bookingId) {
-        Booking booking = roomBookingRepository.findById(bookingId)
-                .orElseThrow(() -> new BusinessException("BKG-001", HttpStatus.NOT_FOUND, "Booking not found"));
-
-        List<ItineraryDTO.ItineraryItem> items = new ArrayList<>();
-
-        items.add(ItineraryDTO.ItineraryItem.builder()
-                .time(booking.getCheckInDate())
-                .activityType("ROOM_CHECK_IN")
-                .title("Nhận phòng (Check-In)")
-                .description("Bắt đầu kì nghỉ dưỡng tại resort")
-                .build());
-
-        items.add(ItineraryDTO.ItineraryItem.builder()
-                .time(booking.getCheckInDate().plusHours(3))
-                .activityType("SPA")
-                .title("Lịch tập Yoga & Thiền")
-                .description("Lịch tập yoga phục hồi Thân - Tâm - Trí tại vườn thiền Ngũ Sơn")
-                .build());
-
-        items.add(ItineraryDTO.ItineraryItem.builder()
-                .time(booking.getCheckInDate().plusHours(5))
-                .activityType("DIETARY")
-                .title("Ẩm thực dưỡng sinh")
-                .description("Bữa tối thực dưỡng nhẹ nhàng được chuẩn bị bởi Bếp trưởng")
-                .build());
-
-        items.add(ItineraryDTO.ItineraryItem.builder()
-                .time(booking.getCheckInDate().plusDays(1).plusHours(2))
-                .activityType("SPA")
-                .title("Massage đá nóng")
-                .description("Trị liệu thải độc bằng đá nóng núi lửa và thảo dược bản địa")
-                .build());
-
-        items.add(ItineraryDTO.ItineraryItem.builder()
-                .time(booking.getCheckOutDate())
-                .activityType("ROOM_CHECK_OUT")
-                .title("Trả phòng (Check-Out)")
-                .description("Hoàn tất kì nghỉ dưỡng và thanh toán hóa đơn folio")
-                .build());
-
-        items.sort(Comparator.comparing(ItineraryDTO.ItineraryItem::getTime));
-
-        return ItineraryDTO.builder()
-                .bookingId(bookingId)
-                .timeline(items)
-                .build();
+        return itineraryService.getTimeline(bookingId);
     }
-
+ 
     @Override
     public ItineraryDTO getItineraryTimelineByPhone(String phone) {
         List<Booking> bookings = roomBookingRepository.findByUserPhoneOrderByBookingIdDesc(phone);
         if (bookings.isEmpty()) {
             throw new fu.se.smms.exception.BusinessException("BKG-002", HttpStatus.NOT_FOUND, "Không tìm thấy lịch trình đặt phòng nào cho số điện thoại này");
         }
-        return getItineraryTimeline(bookings.get(0).getBookingId());
+        return itineraryService.getTimeline(bookings.get(0).getBookingId());
     }
 
     private BookingResponseDTO convertToResponseDTO(Booking booking, List<RoomBookingDetail> details) {

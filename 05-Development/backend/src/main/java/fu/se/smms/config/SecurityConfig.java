@@ -44,28 +44,41 @@ public class SecurityConfig {
                         .permitAll()
                         // Auth endpoints – Public (UC01)
                         .requestMatchers("/auth/**").permitAll()
-                        // VNPay callback / IPN / return endpoints – Public (called by VNPay server or
-                        // browser redirect)
+                        // VNPay callback / IPN / return endpoints – Public (called by VNPay server or browser redirect)
                         .requestMatchers("/payments/vnpay/ipn", "/payments/vnpay/return", "/payments/vnpay/verify",
                                 "/invoices/vnpay-return", "/invoices/vnpay-callback", "/invoices/vnpay-ipn")
                         .permitAll()
-                        // Booking creation – Public (supports both logged-in and anonymous guests,
-                        // controller has fallback email)
-                        .requestMatchers(HttpMethod.POST, "/bookings").permitAll()
-                        // Module 5 (Payment, Feedback, Revenue, Bookings) – Authenticated users only
-                        .requestMatchers("/invoices/**", "/feedback/**", "/revenue/**", "/payments/**", "/bookings/**")
-                        .authenticated()
                         // Public read-only Master Data endpoints (Guest can browse)
-                        .requestMatchers(HttpMethod.GET, "/spa-services", "/retreat-packages", "/room-types")
+                        .requestMatchers(HttpMethod.GET, "/spa-services/**", "/retreat-packages/**", "/room-types/**")
                         .permitAll()
+                        .requestMatchers(HttpMethod.POST, "/retreat-packages/filter").permitAll()
+                        
                         // Chef and Kitchen Hub endpoints
                         .requestMatchers("/chef/**", "/guest/**").permitAll()
+                        
+                        // Booking creation – Public in HEAD (supports anonymous guests)
+                        .requestMatchers(HttpMethod.POST, "/bookings").permitAll()
+                        
+                        // Feedback – submit requires auth; reading public reviews can be open
+                        .requestMatchers(HttpMethod.GET, "/feedback/**").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/feedback/**").authenticated()
+                        .requestMatchers(HttpMethod.PATCH, "/feedback/**").authenticated()
+
+                        // Module 5 payments/invoices – Authenticated users only
+                        .requestMatchers("/invoices/**", "/payments/**").authenticated()
+                        // Revenue dashboard
+                        .requestMatchers("/revenue/**").authenticated()
+                        
                         // Admin-only endpoints (UC03, UC04)
                         .requestMatchers("/admin/**").hasRole("ADMIN")
                         // Medical profiles – Authenticated users only (UC02, UC05)
                         .requestMatchers("/medical-profiles/**").authenticated()
                         // User profile endpoints
                         .requestMatchers("/users/**").authenticated()
+                        
+                        // Module 2: Booking, Check-In, Villa, Itinerary APIs (UC07-UC10)
+                        .requestMatchers("/v1/**").authenticated()
+                        
                         // Everything else requires auth
                         .anyRequest().authenticated())
                 .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class);

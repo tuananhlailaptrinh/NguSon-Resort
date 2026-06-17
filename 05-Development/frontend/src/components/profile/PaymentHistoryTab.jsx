@@ -1,53 +1,49 @@
 import React, { useState, useEffect } from "react";
-import { CreditCard } from "lucide-react";
-import { fmtDateTime, fmtCurrency } from "../../utils/format";
+import { CreditCard, AlertTriangle } from "lucide-react";
+import { paymentApi } from "../../services/api";
 
-export default function PaymentHistoryTab() {
+const fmtDateTime = (val) => val ? new Date(val).toLocaleString("vi-VN", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "—";
+const fmtCurrency = (val) => val != null ? Number(val).toLocaleString("vi-VN") + " ₫" : "—";
+
+function getUserIdFromToken() {
+  try {
+    const token = localStorage.getItem("token") || sessionStorage.getItem("token");
+    if (!token) return null;
+    const payloadBase64 = token.split(".")[1];
+    const payloadJson = atob(payloadBase64);
+    const payload = JSON.parse(payloadJson);
+    return payload.userId || payload.sub || null;
+  } catch {
+    return null;
+  }
+}
+
+export default function PaymentHistoryTab({ profile }) {
   const [invoices, setInvoices] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
   useEffect(() => {
-    // Current backend doesn't have an invoices controller endpoint yet.
-    // We mock the database seed invoices from resort_spa_db.sql so users can see how they look.
-    const mockInvoices = [
-      {
-        invoiceId: 1,
-        roomBookingId: 1,
-        roomSubtotal: 12500000,
-        spaSubtotal: 0,
-        foodSubtotal: 320000,
-        taxAndFees: 1282000,
-        finalAmount: 14102000,
-        depositAmount: 3750000,
-        amountDue: 10352000,
-        status: "UNPAID",
-        vnpayTranId: null,
-        paymentTime: null,
-        createdAt: new Date(Date.now() - 86400000 * 2).toISOString(),
-      },
-      {
-        invoiceId: 2,
-        roomBookingId: 2,
-        roomSubtotal: 9000000,
-        spaSubtotal: 1500000,
-        foodSubtotal: 415000,
-        taxAndFees: 1091500,
-        finalAmount: 12006500,
-        depositAmount: 2700000,
-        amountDue: 0,
-        status: "PAID",
-        vnpayTranId: "VNP14328905",
-        paymentTime: new Date(Date.now() - 86400000).toISOString(),
-        createdAt: new Date(Date.now() - 86400000).toISOString(),
-      },
-    ];
-
-    const timer = setTimeout(() => {
-      setInvoices(mockInvoices);
+    const userId = profile?.userId || getUserIdFromToken();
+    if (!userId) {
       setLoading(false);
-    }, 400);
-    return () => clearTimeout(timer);
-  }, []);
+      setError("Không thể xác định tài khoản. Vui lòng đăng nhập lại.");
+      return;
+    }
+    setLoading(true);
+    setError("");
+    paymentApi.getInvoicesByUserId(userId)
+      .then((data) => {
+        setInvoices(data || []);
+      })
+      .catch((err) => {
+        console.error("Lỗi khi tải lịch sử thanh toán:", err);
+        setError("Không thể tải lịch sử thanh toán. Vui lòng thử lại sau.");
+      })
+      .finally(() => {
+        setLoading(false);
+      });
+  }, [profile]);
 
   const EmptyState = () => (
     <div className="flex flex-col items-center justify-center py-16 text-center">
@@ -60,6 +56,12 @@ export default function PaymentHistoryTab() {
 
   return (
     <div className="space-y-4">
+      {error && (
+        <div className="p-3.5 rounded-md bg-red-50 text-red-700 text-sm border border-red-200 flex items-start gap-2">
+          <AlertTriangle className="h-4 w-4 flex-shrink-0 mt-0.5" />
+          <span>{error}</span>
+        </div>
+      )}
       {loading ? (
         <div className="flex items-center justify-center py-16">
           <div className="w-8 h-8 border-3 border-primary-800 border-t-transparent rounded-full animate-spin" />
@@ -75,59 +77,78 @@ export default function PaymentHistoryTab() {
                   <h4 className="text-sm font-bold text-sage-900">Hóa đơn #{inv.invoiceId}</h4>
                   <p className="text-xs text-sage-400 mt-0.5">Ngày tạo: {fmtDateTime(inv.createdAt)}</p>
                 </div>
-                <span
-                  className={`inline-flex items-center px-2.5 py-0.5 rounded-sm text-xs font-semibold ${
-                    inv.status === "PAID"
-                      ? "bg-emerald-50 text-emerald-800 border border-emerald-200"
-                      : "bg-red-50 text-red-800 border border-red-200"
-                  }`}
-                >
-                  {inv.status === "PAID" ? "Đã thanh toán" : "Chưa thanh toán"}
-                </span>
+                {(() => {
+                  let badgeLabel = "Đang mở";
+                  let badgeClass = "bg-gray-50 text-gray-600 border-gray-200";
+                  if (inv.status === "OPEN") {
+                    badgeLabel = "Đang mở";
+                    badgeClass = "bg-gray-50 text-gray-600 border-gray-200";
+                  } else if (inv.status === "PAID") {
+                    badgeLabel = "Đã thanh toán";
+                    badgeClass = "bg-emerald-50 text-emerald-800 border-emerald-200";
+                  } else if (inv.status === "DEPOSIT_PAID") {
+                    badgeLabel = "Đã cọc (30%)";
+                    badgeClass = "bg-blue-50 text-blue-800 border-blue-200";
+                  } else if (inv.status === "CANCELLED") {
+                    badgeLabel = "Đã hủy";
+                    badgeClass = "bg-red-50 text-red-800 border-red-200";
+                  }
+                  return (
+                    <span className={`inline-flex items-center px-2.5 py-0.5 rounded-sm text-xs font-semibold border ${badgeClass}`}>
+                      {badgeLabel}
+                    </span>
+                  );
+                })()}
               </div>
 
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs">
-                <div>
-                  <span className="text-sage-400 block mb-0.5">Tổng tiền phòng</span>
-                  <span className="font-semibold text-sage-800">{fmtCurrency(inv.roomSubtotal)}</span>
+              <div className="space-y-2 text-xs text-sage-600">
+                <div className="flex justify-between">
+                  <span>Đặt phòng tham chiếu:</span>
+                  <span className="font-semibold text-sage-800">Booking #{inv.bookingId}</span>
                 </div>
-                <div>
-                  <span className="text-sage-400 block mb-0.5">Dịch vụ & Dưỡng sinh</span>
-                  <span className="font-semibold text-sage-800">
-                    {fmtCurrency(inv.spaSubtotal + inv.foodSubtotal)}
-                  </span>
+                <div className="flex justify-between pl-3 border-l-2 border-primary-100">
+                  <span>Tiền phòng:</span>
+                  <span>{fmtCurrency(inv.roomSubtotal)}</span>
                 </div>
-                <div>
-                  <span className="text-sage-400 block mb-0.5">Thuế & Phí dịch vụ</span>
-                  <span className="font-semibold text-sage-800">{fmtCurrency(inv.taxAndFees)}</span>
+                <div className="flex justify-between pl-3 border-l-2 border-primary-100">
+                  <span>Tiền dịch vụ Spa:</span>
+                  <span>{fmtCurrency(inv.spaSubtotal)}</span>
                 </div>
-                <div>
-                  <span className="text-sage-400 block mb-0.5">Đã đặt cọc (30%)</span>
-                  <span className="font-semibold text-green-700">{fmtCurrency(inv.depositAmount)}</span>
+                <div className="flex justify-between pl-3 border-l-2 border-primary-100">
+                  <span>Tiền ẩm thực dưỡng sinh:</span>
+                  <span>{fmtCurrency(inv.foodSubtotal)}</span>
                 </div>
-              </div>
+                <div className="flex justify-between pl-3 border-l-2 border-primary-100">
+                  <span>Thuế & Phí phục vụ (10%):</span>
+                  <span>{fmtCurrency(inv.taxAndFees)}</span>
+                </div>
+                <div className="border-t border-primary-50 my-2" />
+                <div className="flex justify-between text-sm font-bold text-sage-900">
+                  <span>Tổng tiền hóa đơn:</span>
+                  <span>{fmtCurrency(inv.finalAmount != null ? inv.finalAmount : inv.totalAmount)}</span>
+                </div>
+                <div className="flex justify-between text-xs text-emerald-700">
+                  <span>Đã thanh toán:</span>
+                  <span>-{fmtCurrency(inv.paidAmount)}</span>
+                </div>
+                <div className="flex justify-between text-xs font-semibold text-rose-700">
+                  <span>Còn lại cần trả:</span>
+                  <span>{fmtCurrency(inv.remainingAmount != null ? inv.remainingAmount : inv.amountDue)}</span>
+                </div>
 
-              <div className="flex justify-between items-center mt-4 pt-3 border-t border-primary-50 flex-wrap gap-2 text-xs">
-                <div className="flex gap-4">
-                  {inv.vnpayTranId && (
-                    <div>
-                      <span className="text-sage-400">Giao dịch VNPAY: </span>
-                      <span className="font-mono font-semibold text-sage-800">{inv.vnpayTranId}</span>
+                {inv.vnpayTranId && (
+                  <div className="mt-4 pt-3 border-t border-primary-50 space-y-1 bg-emerald-50/40 p-2.5 rounded-sm">
+                    <p className="font-semibold text-emerald-800 text-[11px] uppercase tracking-wider">Thông tin giao dịch VNPAY</p>
+                    <div className="flex justify-between text-[11px] text-emerald-700 mt-1">
+                      <span>Mã giao dịch:</span>
+                      <span className="font-mono font-medium">{inv.vnpayTranId}</span>
                     </div>
-                  )}
-                  {inv.paymentTime && (
-                    <div>
-                      <span className="text-sage-400">Thời gian: </span>
-                      <span className="font-semibold text-sage-800">{fmtDateTime(inv.paymentTime)}</span>
+                    <div className="flex justify-between text-[11px] text-emerald-700">
+                      <span>Thời gian thanh toán:</span>
+                      <span>{fmtDateTime(inv.paymentTime)}</span>
                     </div>
-                  )}
-                </div>
-                <div className="text-right">
-                  <span className="text-sage-500 font-medium">Tổng thanh toán: </span>
-                  <span className="text-sm font-bold text-primary-950 font-serif">
-                    {fmtCurrency(inv.finalAmount)}
-                  </span>
-                </div>
+                  </div>
+                )}
               </div>
             </div>
           ))}

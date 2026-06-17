@@ -1,14 +1,16 @@
 package fu.se.smms.entity;
 
 import jakarta.persistence.*;
+import lombok.*;
+
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
-/**
- * Entity mapping the spa_booking table.
- */
 @Entity
 @Table(name = "spa_booking")
+@Data
+@AllArgsConstructor
+@Builder
 public class SpaBooking {
 
     @Id
@@ -21,8 +23,20 @@ public class SpaBooking {
     private User user;
 
     @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "booking_id", referencedColumnName = "id")
+    private Booking booking;
+
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "spa_id", referencedColumnName = "service_id")
     private SpaService spaService;
+
+    @ManyToOne
+    @JoinColumn(name = "therapist_id")
+    private User therapist;
+
+    @ManyToOne
+    @JoinColumn(name = "treatment_room_id")
+    private TreatmentRoom treatmentRoom;
 
     @Column(name = "start_datetime", nullable = false)
     private LocalDateTime startDatetime;
@@ -30,8 +44,8 @@ public class SpaBooking {
     @Column(name = "end_datetime", nullable = false)
     private LocalDateTime endDatetime;
 
-    @Column(name = "status", nullable = false, length = 20)
-    private String status; // PENDING, CONFIRMED, COMPLETED, CANCELLED, NO_SHOW
+    @Enumerated(EnumType.STRING)
+    private SpaBookingStatus status;
 
     @Column(name = "price_at_booking", precision = 15, scale = 2, nullable = false)
     private BigDecimal priceAtBooking;
@@ -41,7 +55,7 @@ public class SpaBooking {
 
     @PrePersist
     protected void onCreate() {
-        if (status == null) status = "PENDING";
+        if (status == null) status = SpaBookingStatus.PENDING;
         if (isPackageIncluded == null) isPackageIncluded = false;
     }
 
@@ -54,6 +68,9 @@ public class SpaBooking {
     public User getUser() { return user; }
     public void setUser(User user) { this.user = user; }
 
+    public Booking getBooking() { return booking; }
+    public void setBooking(Booking booking) { this.booking = booking; }
+
     public SpaService getSpaService() { return spaService; }
     public void setSpaService(SpaService spaService) { this.spaService = spaService; }
 
@@ -63,8 +80,6 @@ public class SpaBooking {
     public LocalDateTime getEndDatetime() { return endDatetime; }
     public void setEndDatetime(LocalDateTime endDatetime) { this.endDatetime = endDatetime; }
 
-    public String getStatus() { return status; }
-    public void setStatus(String status) { this.status = status; }
 
     public BigDecimal getPriceAtBooking() { return priceAtBooking; }
     public void setPriceAtBooking(BigDecimal priceAtBooking) { this.priceAtBooking = priceAtBooking; }

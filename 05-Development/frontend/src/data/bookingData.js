@@ -1,5 +1,4 @@
-// Mock data list for Villas (matching room items from mockData.js or rooms page)
-export const villasList = [
+export const MOCK_VILLAS_LIST = [
   {
     id: "wood-bungalow",
     title: "Bungalow Gỗ Hướng Suối",
@@ -42,8 +41,7 @@ export const villasList = [
   },
 ];
 
-// Mock data list for Wellness Services
-export const servicesList = [
+export const SERVICES_LIST = [
   {
     id: "srv-spa",
     title: "Spa & Trị Liệu Thảo Dược Cổ Truyền",
@@ -79,4 +77,68 @@ export const servicesList = [
     price: 600000,
     type: "flat",
   },
+];
+
+export const PACKAGE_MENU_ITEMS = [
+  {
+    foodId: 1,
+    dishName: "Organic Avocado Quinoa Salad",
+    description: "Salad diêm mạch hữu cơ với bơ sáp cắt lát, hạt bí ngô và sốt chanh mật ong.",
+    price: 180000,
+    dietaryTags: "Vegan, Gluten-Free",
+    image: "https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=600&q=80",
+    isPackageIncluded: true,
+  },
+  {
+    foodId: 2,
+    dishName: "Ginseng Chicken Soup",
+    description: "Canh gà hầm sâm và táo đỏ bổ trung ích khí, hỗ trợ phục hồi sức khỏe.",
+    price: 320000,
+    dietaryTags: "Keto, Healthy",
+    image: "https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&fit=crop&w=600&q=80",
+    isPackageIncluded: false,
+  },
+  {
+    foodId: 3,
+    dishName: "Green Detox Juice",
+    description: "Nước ép giải độc gan từ cần tây hữu cơ, táo xanh, cải xoăn và gừng.",
+    price: 95000,
+    dietaryTags: "Vegan, Detox",
+    image: "https://images.unsplash.com/photo-1610970881699-44a5587caa90?auto=format&fit=crop&w=600&q=80",
+    isPackageIncluded: true,
+  },
+  {
+    foodId: 4,
+    dishName: "Nấm nướng lá lốt cốt dừa",
+    description: "Nấm đùi gà cuộn lá lốt nướng than hoa, đậu phộng rang giòn.",
+    price: 320000,
+    dietaryTags: "Vegan, Peanut",
+    image: "https://images.unsplash.com/photo-1599021456807-25db0f974333?auto=format&fit=crop&w=600&q=80",
+    isPackageIncluded: false,
+  },
+  {
+    foodId: 5,
+    dishName: "Tôm rim tỏi ớt (Món mặn)",
+    description: "Tôm sú biển tươi rim tỏi ớt thơm lừng, giàu protein.",
+    price: 390000,
+    dietaryTags: "Healthy, Seafood",
+    image: "https://images.unsplash.com/photo-1559737607-3578909a3636?auto=format&fit=crop&w=600&q=80",
+    isPackageIncluded: false,
+  },
+];
+
+export const MOCK_PACKAGES_LIST = [
+  { packageId: 8, name: "Gói Tái Tạo Năng Lượng Nhanh", durationDays: 2, description: "Kỳ nghỉ ngắn 2 ngày 1 đêm giúp phục hồi thể chất nhanh chóng cho người bận rộn." },
+  { packageId: 2, name: "Gói Trị Liệu Ngắn Ngày", durationDays: 3, description: "Phù hợp cho kỳ nghỉ cuối tuần tái tạo năng lượng." },
+  { packageId: 1, name: "Gói Trị Liệu Chuyên Sâu", durationDays: 5, description: "Liệu trình phục hồi sức khỏe toàn diện trong 5 ngày." },
+  { packageId: 3, name: "Gói Detox Thanh Lọc Cơ Thể", durationDays: 4, description: "Tập trung đào thải độc tố và cân bằng hệ tiêu hóa." },
+  { packageId: 4, name: "Gói Yoga & Thiền Định Phục Hồi", durationDays: 3, description: "Tìm lại sự tĩnh lặng trong tâm hồn qua các buổi thiền chuông và yoga." },
+  { packageId: 5, name: "Gói Trị Liệu Cột Sống Chuyên Sâu", durationDays: 5, description: "Chương trình đặc trị các vấn đề về xương khớp và cột sống." },
+  { packageId: 6, name: "Gói Nghỉ Dưỡng Trường Thọ (Senior)", durationDays: 7, description: "Thiết kế riêng cho người cao tuổi với nhịp độ nhẹ nhàng, chăm sóc tận tâm." },
+];
+
+export const MEAL_PERIODS_DATA = [
+  { key: "Breakfast", label: "Bữa Sáng", time: "06:30 - 09:30" },
+  { key: "Lunch", label: "Bữa Trưa", time: "11:30 - 14:00" },
+  { key: "Dinner", label: "Bữa Tối", time: "18:00 - 21:00" },
 ];

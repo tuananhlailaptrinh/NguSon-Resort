@@ -6,13 +6,14 @@ import {
   CircleDollarSign,
   Download,
   Home,
+  Info,
   Loader2,
   Printer,
   ReceiptText,
   ShieldCheck,
   XCircle,
 } from "lucide-react";
-import { paymentApi } from "../api";
+import { paymentApi } from "../services/api";
 
 const SUCCESS_STATUSES = ["PAID", "DEPOSIT_PAID"];
 
@@ -42,6 +43,20 @@ export default function PaymentResult() {
       .then((data) => {
         setInvoice(data);
         setLoading(false);
+
+        const isDepositSuccess =
+          data.bookingStatus === "CONFIRMED" &&
+          data.status === "UNPAID" &&
+          Number(data.depositAmount || 0) > 0;
+
+        if (data.status === "PAID") {
+          paymentApi.performCheckout(data.invoiceId)
+            .catch((err) => {
+              console.warn("Auto-checkout warning: ", err.message);
+            });
+        } else if (isDepositSuccess) {
+          // Deposit payment: booking confirmed, no checkout yet
+        }
       })
       .catch((err) => {
         setLoading(false);
@@ -67,6 +82,13 @@ export default function PaymentResult() {
     }));
   }, [invoice]);
 
+  const isDepositSuccess =
+    invoice?.bookingStatus === "CONFIRMED" &&
+    invoice?.status === "UNPAID" &&
+    Number(invoice?.depositAmount || 0) > 0;
+  const isFullPaymentSuccess = invoice?.status === "PAID";
+  const isPaymentSuccess = isDepositSuccess || isFullPaymentSuccess;
+
   if (loading) {
     return (
       <ReturnShell>
@@ -83,7 +105,7 @@ export default function PaymentResult() {
     );
   }
 
-  if (errorMsg || !isSuccess) {
+  if (errorMsg || (invoice && !isPaymentSuccess)) {
     return (
       <ReturnShell>
         <div className="mx-auto max-w-2xl border border-red-100 bg-white p-12 text-center shadow-lg">
@@ -125,13 +147,41 @@ export default function PaymentResult() {
                 <div className="inline-flex items-center border border-primary-200 bg-white/90 px-4 py-2 text-[10px] font-bold uppercase tracking-[0.15em] text-primary-800 shadow-sm backdrop-blur-sm">
                   <ShieldCheck className="mr-2 h-4 w-4 text-primary-600" /> Giao dịch đã được xác thực
                 </div>
-                <h1 className="mt-6 font-serif text-4xl font-normal leading-tight text-sage-950 sm:text-5xl lg:text-6xl">
-                  Thanh toán thành công
+                <h1 className="mt-6 font-serif text-4xl font-normal leading-tight text-sage-955 sm:text-5xl lg:text-6xl">
+                  {isDepositSuccess ? "Thanh toán cọc thành công!" : "Thanh toán thành công!"}
                 </h1>
                 <p className="mt-5 max-w-xl text-sm font-light leading-relaxed text-sage-600 sm:text-base">
-                  Cảm ơn quý khách đã tin tưởng dịch vụ của Ngũ Sơn Resort. Hệ thống đã ghi nhận giao dịch và cập nhật hóa đơn đặt phòng của bạn.
+                  {isDepositSuccess
+                    ? "Cảm ơn quý khách đã thanh toán tiền đặt cọc. Đặt phòng của bạn đã được xác nhận thành công. Số dư còn lại sẽ thanh toán khi trả phòng."
+                    : "Cảm ơn quý khách đã tin tưởng dịch vụ của Ngũ Sơn Resort. Hệ thống đã ghi nhận giao dịch và cập nhật hóa đơn đặt phòng của bạn."}
                 </p>
               </div>
+
+              {/* Right Column: Actions and prints */}
+              <div className="space-y-6">
+                {!isDepositSuccess && (
+                  <div className="bg-sage-50/50 border border-primary-200/30 p-5 space-y-3 leading-relaxed text-xs font-light text-sage-600">
+                    <div className="flex items-center space-x-1.5 text-primary-850 font-bold">
+                      <Info className="h-4 w-4" />
+                      <span className="uppercase text-[9px] tracking-wider">Thông báo dọn phòng</span>
+                    </div>
+                    <p>
+                      Theo quy định trả phòng <strong>BR-14</strong>, phòng nghỉ của quý khách đã được chuyển sang trạng thái <strong>DIRTY (Đang dọn dẹp)</strong> để bộ phận buồng phòng tiến hành vệ sinh và khử trùng bằng thảo dược chuẩn bị cho lượt khách tiếp theo.
+                    </p>
+                  </div>
+                )}
+
+                {isDepositSuccess && (
+                  <div className="bg-primary-50/50 border border-primary-200/30 p-5 space-y-3 leading-relaxed text-xs font-light text-sage-600">
+                    <div className="flex items-center space-x-1.5 text-primary-850 font-bold">
+                      <Info className="h-4 w-4" />
+                      <span className="uppercase text-[9px] tracking-wider">Xác nhận đặt phòng</span>
+                    </div>
+                    <p>
+                      Tiền cọc đã được ghi nhận. Đặt phòng của quý khách đang ở trạng thái <strong>CONFIRMED</strong>. Số dư còn lại sẽ thanh toán khi trả phòng.
+                    </p>
+                  </div>
+                )}
 
               <div className="border border-primary-100 bg-white/60 p-6 shadow-sm backdrop-blur-md">
                 <div className="flex items-start justify-between gap-4 border-b border-primary-50 pb-6">
@@ -155,8 +205,9 @@ export default function PaymentResult() {
               </div>
             </div>
           </div>
+        </div>
 
-          {/* Details Section */}
+        {/* Details Section */}
           <div className="grid gap-12 px-6 py-12 sm:px-12 lg:grid-cols-[1fr_360px]">
             <div className="min-w-0">
               <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
@@ -233,6 +284,14 @@ export default function PaymentResult() {
               >
                 <Printer className="mr-2 h-4 w-4" /> In hóa đơn
               </button>
+              {invoice?.bookingId && (
+                <Link
+                  to={`/danh-gia?bookingId=${invoice.bookingId}`}
+                  className="inline-flex items-center justify-center bg-amber-700 px-8 py-4 text-[11px] font-bold uppercase tracking-widest text-white transition-all hover:bg-amber-800 active:translate-y-px"
+                >
+                  ⭐ Gửi đánh giá (UC23)
+                </Link>
+              )}
               <Link
                 to="/tai-khoan/lich-su-thanh-toan"
                 className="inline-flex items-center justify-center bg-sage-950 px-8 py-4 text-[11px] font-bold uppercase tracking-widest text-white transition-all hover:bg-black active:translate-y-px"
