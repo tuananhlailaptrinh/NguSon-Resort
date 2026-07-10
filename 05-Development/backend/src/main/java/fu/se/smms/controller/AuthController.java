@@ -73,7 +73,7 @@ public class AuthController {
         }
     }
 
-    // UC01 – Register
+    // UC01 – Đăng ký tài khoản mới, trả về profile sau khi tạo thành công
     @PostMapping("/register")
     public ResponseEntity<?> registerUser(@Valid @RequestBody SignUpRequest signUpRequest) {
         try {
@@ -84,7 +84,7 @@ public class AuthController {
         }
     }
 
-    // UC01 – Registration Verification
+    // UC01 – Xác thực OTP sau khi đăng ký, kích hoạt tài khoản
     @PostMapping("/verify-registration")
     public ResponseEntity<?> verifyRegistration(@Valid @RequestBody VerifyOtpRequest request) {
         try {
