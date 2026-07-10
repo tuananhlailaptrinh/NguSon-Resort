@@ -33,15 +33,16 @@ export default function Payment() {
   const [isProcessing, setIsProcessing] = useState(false);
   const [isPaid, setIsPaid] = useState(false);
 
+  // Lấy role từ storage để xác định quyền hiển thị các tính năng dành cho nhân viên
   const userRole = (localStorage.getItem("userRole") || sessionStorage.getItem("userRole") || "").toUpperCase();
   const isStaff = ["RECEPTIONIST", "STAFF", "ADMIN", "MANAGER"].includes(userRole);
 
-  // Countdown Timer states (5 minutes timeout)
+  // Countdown Timer states (5 minutes = 300 giây timeout cho phiên thanh toán)
   const [timeLeft, setTimeLeft] = useState(300);
   const [showTimeoutModal, setShowTimeoutModal] = useState(false);
   const [isCancelling, setIsCancelling] = useState(false);
 
-  // Reset countdown whenever invoiceId changes
+  // Reset bộ đếm khi invoiceId thay đổi (người dùng chuyển sang hóa đơn khác)
   useEffect(() => {
     setTimeLeft(300);
     setShowTimeoutModal(false);
