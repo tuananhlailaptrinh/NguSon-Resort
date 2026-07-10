@@ -21,10 +21,13 @@ export default function Login() {
     return !!(saved && saved !== "null" && saved !== "undefined" && saved.trim() !== "");
   });
   const [error, setError] = useState("");
+  // State lưu trạng thái loading khi submit form
+  const [loading, setLoading] = useState(false);
   
   // Custom states for animated floating placeholders
   const [emailFocused, setEmailFocused] = useState(false);
   const [passwordFocused, setPasswordFocused] = useState(false);
+  // mounted dùng để trigger animation khi component được render lần đầu
   const [mounted, setMounted] = useState(false);
 
   const navigate = useNavigate();
