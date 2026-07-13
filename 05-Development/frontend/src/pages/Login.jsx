@@ -5,8 +5,10 @@ import heroBg from "../assets/hero_bg.png";
 import { signInWithPopup } from "firebase/auth";
 
 import { auth, googleProvider } from "../firebase";
+import { useLanguage } from "../context/LanguageContext";
 
 export default function Login() {
+  const { t } = useLanguage();
   const [email, setEmail] = useState(() => {
     const saved = localStorage.getItem("rememberedEmail");
     return (saved && saved !== "null" && saved !== "undefined") ? saved : "";
@@ -91,7 +93,7 @@ export default function Login() {
           localStorage.removeItem("rememberedPassword");
         }
 
-        alert(`Đăng nhập Google thành công! Chào mừng ${data.fullName}`);
+        alert(t("auth.login.googleSuccess").replace("{name}", data.fullName));
         
         const role = data.role.toUpperCase();
         localStorage.removeItem("specialistRole");
@@ -113,18 +115,18 @@ export default function Login() {
           navigate("/");
         }
       } else {
-        setError(data.message || "Đăng nhập Google qua Backend thất bại.");
+        setError(data.message || t("auth.login.googleBackendFail"));
       }
     } catch (error) {
       console.error("Lỗi đăng nhập Google:", error);
-      setError(error.message || "Lỗi kết nối hệ thống. Không thể đăng nhập bằng Google.");
+      setError(error.message || t("auth.login.systemError"));
     }
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!email || !password) {
-      setError("Vui lòng điền đầy đủ các thông tin đăng nhập.");
+      setError(t("auth.login.errEmpty"));
       return;
     }
     setError("");
@@ -140,11 +142,12 @@ export default function Login() {
       else if (email === "yoga") loginEmail = "yoga@nguson.com";
       else if (email === "physio") loginEmail = "physio@nguson.com";
     }
-
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(loginEmail)) {
-      setError("Định dạng Email không hợp lệ (ví dụ: example@gmail.com).");
-      return;
+    if (email.includes("@")) {
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      if (!emailRegex.test(email)) {
+        setError(t("auth.login.errEmailInvalid"));
+        return;
+      }
     }
 
     try {
@@ -199,12 +202,12 @@ export default function Login() {
         }
         return;
       } else {
-        setError(data.message || "Tên đăng nhập hoặc mật khẩu không đúng.");
+        setError(data.message || t("auth.login.errCredentials"));
         return;
       }
     } catch (err) {
       console.error("Không kết nối được với Backend:", err);
-      setError("Không thể kết nối đến máy chủ. Vui lòng kiểm tra lại kết nối mạng hoặc thử lại sau.");
+      setError(t("auth.login.errServer"));
     }
   };
 
@@ -233,7 +236,7 @@ export default function Login() {
             className="inline-flex items-center space-x-2 text-xs font-semibold text-sage-600 hover:text-[#b28a50] transition-colors duration-200 mb-6 group cursor-pointer"
           >
             <ArrowLeft className="h-4 w-4 transition-transform duration-200 group-hover:-translate-x-1" />
-            <span>Quay lại trang chủ</span>
+            <span>{t("auth.login.backToHome")}</span>
           </Link>
         </div>
 
@@ -246,10 +249,10 @@ export default function Login() {
             <Crown className="h-6 w-6" />
           </div>
           <h2 className="font-serif text-2xl sm:text-3xl font-light text-[#1a2f23] tracking-wide">
-            Chào Mừng Trở Lại
+            {t("auth.login.welcomeBack")}
           </h2>
           <p className="text-xs text-sage-650 font-light leading-relaxed">
-            Đăng nhập tài khoản để tiếp tục hành trình chăm sóc sức khỏe hoàng gia tại Ngũ Sơn Resort.
+            {t("auth.login.subtitle")}
           </p>
         </div>
 
@@ -278,7 +281,7 @@ export default function Login() {
                     : "top-2 text-sage-500 text-xs font-light"
                 }`}
               >
-                Email / Số Điện Thoại
+                {t("auth.login.emailOrPhone")}
               </label>
               <span className="absolute left-0 top-2 flex items-center text-[#b28a50]/70">
                 <Mail className="h-4.5 w-4.5" />
@@ -308,7 +311,7 @@ export default function Login() {
                     : "top-2 text-sage-500 text-xs font-light"
                 }`}
               >
-                Mật Khẩu
+                {t("auth.login.password")}
               </label>
               <span className="absolute left-0 top-2 flex items-center text-[#b28a50]/70">
                 <Lock className="h-4.5 w-4.5" />
@@ -348,13 +351,13 @@ export default function Login() {
                 onChange={(e) => setRememberMe(e.target.checked)}
                 className="rounded-sm border-[#cda250]/40 bg-transparent text-[#b28a50] focus:ring-0 focus:ring-offset-0 cursor-pointer"
               />
-              <span>Ghi nhớ đăng nhập</span>
+              <span>{t("auth.login.rememberMe")}</span>
             </label>
             <Link
               to="/quen-mat-khau"
               className="font-bold text-[#b28a50] hover:text-[#1a2f23] transition-colors"
             >
-              Quên mật khẩu?
+              {t("auth.login.forgotPassword")}
             </Link>
           </div>
 
@@ -367,7 +370,7 @@ export default function Login() {
               type="submit"
               className="w-full py-4 rounded-xl text-xs font-bold uppercase tracking-widest bg-gradient-to-r from-[#cda250] to-[#b1893c] hover:from-[#d9b360] hover:to-[#c29a4a] text-[#070e0a] shadow-md shadow-[#cda250]/10 hover:shadow-lg transition-all duration-300 hover:-translate-y-0.5 cursor-pointer mt-4"
             >
-              Đăng Nhập
+              {t("auth.login.submit")}
             </button>
           </div>
         </form>
@@ -382,7 +385,7 @@ export default function Login() {
           </div>
           <div className="relative flex justify-center text-[10px] uppercase tracking-wider">
             <span className="bg-white px-4 text-sage-500 font-bold">
-              Hoặc đăng nhập bằng
+              {t("auth.login.orLoginWith")}
             </span>
           </div>
         </div>
@@ -402,7 +405,7 @@ export default function Login() {
                 d="M12.24 10.285V14.4h6.887c-.275 1.565-1.88 4.604-6.887 4.604-4.33 0-7.859-3.579-7.859-7.989 0-4.41 3.529-7.989 7.859-7.989 2.463 0 4.116 1.015 5.054 1.916l3.257-3.132C18.318 1.928 15.538 1 12.24 1 5.922 1 12.24s4.922 11.24 11.24 11.24c6.598 0 10.985-4.636 10.985-11.168 0-.751-.081-1.326-.18-1.742H12.24z"
               />
             </svg>
-            <span>Đăng nhập với Google</span>
+            <span>{t("auth.login.googleLogin")}</span>
           </button>
         </div>
 
@@ -411,12 +414,12 @@ export default function Login() {
           className={`text-center mt-8 pt-4 border-t border-[#cda250]/15 text-xs transition-all duration-700 transform ${mounted ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4"}`}
           style={{ transitionDelay: "900ms" }}
         >
-          <span className="text-sage-500">Bạn chưa có tài khoản? </span>
+          <span className="text-sage-500">{t("auth.login.noAccount")}</span>
           <Link
             to="/dang-ky"
             className="font-bold text-[#b28a50] hover:text-[#1a2f23] transition-colors"
           >
-            Đăng ký ngay
+            {t("auth.login.registerNow")}
           </Link>
         </div>
 
