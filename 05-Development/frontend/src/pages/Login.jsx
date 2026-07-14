@@ -81,6 +81,12 @@ export default function Login() {
       const data = await response.json();
 
       if (response.ok) {
+        // Clear stale auth items from both storages first to prevent conflicts
+        ["token", "userEmail", "userRole", "userFullName", "userSpecialty", "specialistRole"].forEach((k) => {
+          localStorage.removeItem(k);
+          sessionStorage.removeItem(k);
+        });
+
         const storage = rememberMe ? localStorage : sessionStorage;
         storage.setItem("token", data.token);
         storage.setItem("userEmail", data.email);
@@ -167,6 +173,12 @@ export default function Login() {
       const data = await response.json();
 
       if (response.ok) {
+        // Clear stale auth items from both storages first to prevent conflicts
+        ["token", "userEmail", "userRole", "userFullName", "userSpecialty", "specialistRole"].forEach((k) => {
+          localStorage.removeItem(k);
+          sessionStorage.removeItem(k);
+        });
+
         const storage = rememberMe ? localStorage : sessionStorage;
         storage.setItem("token", data.token);
         storage.setItem("userEmail", data.email);

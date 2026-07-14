@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { Search, Edit, X, Shield, AlertCircle, Loader2, Eye, Users, Bed, CreditCard, Calendar, Plus, LogOut } from "lucide-react";
-import { staffApi, bookingApi, masterDataApi, paymentApi, spaApi } from "../../api";
+import { Search, Edit, X, Shield, AlertCircle, Loader2, Eye, Users, Bed, CreditCard, Calendar, Plus, LogOut, UserCheck, CheckCircle } from "lucide-react";
+import { staffApi, bookingApi, masterDataApi, paymentApi, spaApi, bookingLookupApi } from "../../api";
 
 /**
  * UC08: ManageBookings — Arrivals Dashboard & Check-In Management.
@@ -25,6 +25,8 @@ export default function ManageBookings({
   const [arrivals, setArrivals] = useState([]);
   const [villas, setVillas] = useState([]);
   const [packages, setPackages] = useState([]);
+  const [foodMenu, setFoodMenu] = useState([]);
+  const [spaServices, setSpaServices] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
@@ -112,21 +114,16 @@ export default function ManageBookings({
     });
   }, [walkInForm.guestsCount, walkInForm.childrenUnder5, walkInForm.children5to12]);
 
-  // Load all operational data from API
-  useEffect(() => {
-    loadAllData();
-  }, []);
-
   const loadAllData = async () => {
     setLoading(true);
     setError(null);
     try {
       const [arrivalsData, villasData, packagesData, foodData, spaData] = await Promise.all([
-        staffApi.getArrivals(),
-        staffApi.getVillas(),
-        masterDataApi.getRetreatPackages(),
-        staffApi.getFoodMenu().catch(() => []),
-        masterDataApi.getSpaServices().catch(() => [])
+        staffApi.getArrivals().catch((err) => { console.error("Error getArrivals:", err); return []; }),
+        staffApi.getVillas().catch((err) => { console.error("Error getVillas:", err); return []; }),
+        masterDataApi.getRetreatPackages().catch((err) => { console.error("Error getRetreatPackages:", err); return []; }),
+        staffApi.getFoodMenu().catch((err) => { console.error("Error getFoodMenu:", err); return []; }),
+        masterDataApi.getSpaServices().catch((err) => { console.error("Error getSpaServices:", err); return []; })
       ]);
       setArrivals(arrivalsData || []);
       setVillas(villasData || []);
@@ -134,6 +131,7 @@ export default function ManageBookings({
       setFoodMenu(foodData || []);
       setSpaServices(spaData || []);
     } catch (err) {
+      console.error("Lỗi khi tải dữ liệu vận hành:", err);
       setError(err.message || "Không thể tải danh sách dữ liệu vận hành.");
       setArrivals([]);
       setVillas([]);
@@ -142,6 +140,11 @@ export default function ManageBookings({
       setLoading(false);
     }
   };
+
+  // Load all operational data from API
+  useEffect(() => {
+    loadAllData();
+  }, []);
 
   // Open Check-In modal
   const openCheckInModal = (booking) => {
@@ -796,18 +799,23 @@ export default function ManageBookings({
     }
   };
 
+  // Status text label mapping
   const getStatusLabel = (status) => {
     switch (status) {
-      case "CONFIRMED": return "Chờ Check-in";
-      case "CHECKED_IN": return "Đang lưu trú";
-      case "CHECKED_OUT": return "Đã trả phòng";
-      case "PENDING_DEPOSIT": return "Chờ đặt cọc";
-      default: return status;
+      case "CONFIRMED":
+        return "Chờ Check-in";
+      case "CHECKED_IN":
+        return "Đang lưu trú";
+      case "CHECKED_OUT":
+        return "Đã trả phòng";
+      case "PENDING_DEPOSIT":
+        return "Chờ đặt cọc";
+      case "CANCELLED":
+        return "Đã hủy";
+      default:
+        return status || "Chưa xác định";
     }
   };
-
-
-
   return (
     <div className="space-y-6 animate-fade-in text-left">
       {/* Header */}
@@ -820,13 +828,19 @@ export default function ManageBookings({
             Danh sách đặt phòng từ hệ thống. Thực hiện check-in với xác minh CCCD/Hộ chiếu (Luật Cư trú 2020).
           </p>
         </div>
-        <div className="flex items-center gap-2 w-full sm:w-auto">
+        <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
           <button
-            onClick={() => navigate("/dat-lich")}
-            className="px-4 py-2 bg-[#cda250] hover:bg-[#b0873a] text-white text-xs font-semibold uppercase tracking-wider cursor-pointer flex items-center gap-1.5 transition-all duration-300"
+            onClick={openWalkInModal}
+            className="px-4 py-2 bg-primary-800 hover:bg-primary-900 text-white text-xs font-semibold uppercase tracking-wider cursor-pointer flex items-center gap-1.5 transition-all duration-300 shadow-sm"
           >
             <Plus className="h-3.5 w-3.5" />
-            Đặt Mới
+            Nhận Khách Vãng Lai (Walk-in)
+          </button>
+          <button
+            onClick={() => navigate("/dat-lich")}
+            className="px-3 py-2 bg-[#cda250] hover:bg-[#b0873a] text-white text-xs font-semibold uppercase tracking-wider cursor-pointer flex items-center gap-1.5 transition-all duration-300"
+          >
+            Đặt Mới Online
           </button>
           <button
             onClick={loadAllData}

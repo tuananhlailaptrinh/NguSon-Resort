@@ -6,10 +6,24 @@
 const BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:8080/api";
 
 /**
- * Returns Authorization header with JWT token from localStorage.
+ * Gets JWT token from active sessionStorage or remembered localStorage.
+ */
+export function getAuthToken() {
+  return sessionStorage.getItem("token") || localStorage.getItem("token");
+}
+
+/**
+ * Gets user role from active sessionStorage or remembered localStorage.
+ */
+export function getUserRole() {
+  return sessionStorage.getItem("userRole") || localStorage.getItem("userRole");
+}
+
+/**
+ * Returns Authorization header with JWT token.
  */
 export function getAuthHeaders() {
-  const token = localStorage.getItem("token") || sessionStorage.getItem("token");
+  const token = getAuthToken();
   return {
     "Content-Type": "application/json",
     ...(token ? { Authorization: `Bearer ${token}` } : {}),

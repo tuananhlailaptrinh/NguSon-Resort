@@ -43,3 +43,29 @@ Deposit Paid: 15,301,935 VNĐ
 Amount Due: 35,704,515 VNĐ
 Time Sent: 2026-07-02T11:24:17.782355600
 ========================================
+========================================
+ROOM BOOKING CONFIVERMATION EMAIL
+Email: nghia2@gmail.com
+Guest Name: thành 
+Booking ID: #NS-137
+Check-in: 2026-07-04T14:00
+Check-out: 2026-07-06T12:00
+Rooms: Biệt Thự Đồi Trà Thiền Định (Phòng BT-103)
+Total Amount: 21,648,000 VNĐ
+Deposit Paid: 6,494,400 VNĐ
+Amount Due: 15,153,600 VNĐ
+Time Sent: 2026-07-04T18:31:03.542170700
+========================================
+========================================
+ROOM BOOKING CONFIVERMATION EMAIL
+Email: nghiacoc2562005@gmail.com
+Guest Name: b
+Booking ID: #NS-138
+Check-in: 2026-07-16T14:00
+Check-out: 2026-07-18T12:00
+Rooms: Bungalow Gỗ Hướng Suối (Phòng BG-103), Bungalow Gỗ Hướng Suối (Phòng BG-104), Bungalow Gỗ Hướng Suối (Phòng BG-105)
+Total Amount: 33,792,000 VNĐ
+Deposit Paid: 10,137,600 VNĐ
+Amount Due: 23,654,400 VNĐ
+Time Sent: 2026-07-13T08:57:53.771551900
+========================================
