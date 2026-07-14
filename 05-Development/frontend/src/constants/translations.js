@@ -32,6 +32,69 @@ export const translations = {
       guest: "Khách hàng",
       member: "Hội viên Ngũ Sơn Resort",
       bookNowExperience: "Đặt lịch trải nghiệm",
+      support: "Liên hệ hỗ trợ",
+      adminPage: "Trang Quản Trị",
+    },
+    auth: {
+      login: {
+        backToHome: "Quay lại trang chủ",
+        welcomeBack: "Chào Mừng Trở Lại",
+        subtitle: "Đăng nhập tài khoản để tiếp tục hành trình chăm sóc sức khỏe hoàng gia tại Ngũ Sơn Resort.",
+        emailOrPhone: "Email / Số Điện Thoại",
+        password: "Mật Khẩu",
+        rememberMe: "Ghi nhớ đăng nhập",
+        forgotPassword: "Quên mật khẩu?",
+        submit: "Đăng Nhập",
+        orLoginWith: "Hoặc đăng nhập bằng",
+        googleLogin: "Đăng nhập với Google",
+        noAccount: "Bạn chưa có tài khoản? ",
+        registerNow: "Đăng ký ngay",
+        errEmpty: "Vui lòng điền đầy đủ các thông tin đăng nhập.",
+        errEmailInvalid: "Định dạng Email không hợp lệ (ví dụ: example@gmail.com).",
+        errCredentials: "Tên đăng nhập hoặc mật khẩu không đúng.",
+        errServer: "Không thể kết nối đến máy chủ. Vui lòng kiểm tra lại kết nối mạng hoặc thử lại sau.",
+        googleSuccess: "Đăng nhập Google thành công! Chào mừng {name}",
+        googleBackendFail: "Đăng nhập Google qua Backend thất bại.",
+        systemError: "Lỗi kết nối hệ thống. Không thể đăng nhập bằng Google."
+      },
+      register: {
+        backToHome: "Quay lại trang chủ",
+        backToRegister: "Quay lại đăng ký",
+        title: "Đăng Ký Thành Viên",
+        verifyEmail: "Xác Thực Email",
+        subtitle: "Trở thành hội viên để nhận đặc quyền và ưu đãi nghỉ dưỡng tốt nhất",
+        otpSentTo: "Mã OTP kích hoạt tài khoản đã được gửi đến: {email}",
+        fullName: "Họ và Tên",
+        email: "Địa Chỉ Email",
+        phone: "Số Điện Thoại",
+        password: "Mật Khẩu",
+        confirmPassword: "Nhập Lại Mật Khẩu",
+        agreeTo: "Tôi đồng ý với các ",
+        privacyPolicy: "Chính sách bảo mật",
+        and: " và ",
+        termsOfService: "Điều khoản hội viên",
+        ofResort: " của khu nghỉ dưỡng.",
+        submitting: "Đang gửi yêu cầu...",
+        submit: "Đăng Ký Tài Khoản",
+        enterOtp: "Nhập Mã Kích Hoạt OTP",
+        resendIn: "Gửi lại mã sau ",
+        resendBtn: "Gửi lại mã OTP",
+        activating: "Đang kích hoạt...",
+        activateBtn: "Kích Hoạt Tài Khoản",
+        alreadyHaveAccount: "Bạn đã có tài khoản? ",
+        loginNow: "Đăng nhập ngay",
+        alertOtpSent: "Mã OTP kích hoạt mới đã được gửi tới hòm thư của bạn.",
+        errResendFail: "Không thể gửi lại mã OTP.",
+        alertRegSuccess: "Đăng ký thành công! Hãy kiểm tra hòm thư của bạn để lấy mã kích hoạt tài khoản.",
+        alertVerifySuccess: "Tài khoản của bạn đã được xác thực thành công. Bạn sẽ được chuyển hướng sang trang Đăng nhập.",
+        errEmptyFields: "Vui lòng nhập đầy đủ tất cả các thông tin.",
+        errMismatchPassword: "Mật khẩu xác nhận không khớp.",
+        errAgreeTerms: "Bạn cần đồng ý với các Điều khoản & Chính sách của Resort.",
+        errRegFail: "Đăng ký không thành công. Vui lòng kiểm tra lại dữ liệu.",
+        errServer: "Không thể kết nối đến máy chủ. Vui lòng kiểm tra lại kết nối mạng hoặc thử lại sau.",
+        errOtpEmpty: "Vui lòng nhập đầy đủ mã xác thực gồm 6 chữ số.",
+        errOtpInvalid: "Mã OTP không đúng hoặc đã hết hạn."
+      }
     },
     footer: {
       brandDesc: "Nơi kết hợp tinh hoa của thiên nhiên núi rừng và các liệu pháp trị liệu cổ truyền, giúp khơi nguồn sức sống mới và nuôi dưỡng tâm hồn bạn.",
@@ -297,6 +360,388 @@ export const translations = {
       supportErrorContent: "Vui lòng nhập nội dung báo cáo / yêu cầu.",
       supportSuccessSubmit: "Gửi yêu cầu hỗ trợ thành công! Nhân viên sẽ xử lý và phản hồi bạn sớm nhất.",
       supportErrorSubmit: "Gửi yêu cầu thất bại. Vui lòng thử lại.",
+    },
+    home: {
+      hero: {
+        signatureLiving: "Ngũ Sơn Signature Living",
+        title: "NƠI TRẢI NGHIỆM",
+        titleItalic: "Trị Liệu Tự Nhiên",
+        desc: "Hãy đặt chân vào vùng đất của tĩnh lặng và phục hồi. Nơi mỗi vị khách đều được đón tiếp như những vị hoàng đế, trải nghiệm các liệu trình y học cổ truyền và tận hưởng đặc quyền sống chánh niệm trọn vẹn.",
+        adminBtn: "Truy cập trang quản trị ({role})",
+        bookBtn: "Đặt lịch trải nghiệm",
+        consultBtn: "Nhận tư vấn Trị Liệu",
+      },
+      consultModal: {
+        title: "Đăng Ký Tư Vấn Trị Liệu",
+        fullName: "Họ và tên",
+        fullNamePlaceholder: "Nguyễn Văn A",
+        phone: "Số điện thoại",
+        phonePlaceholder: "0901234567",
+        email: "Địa chỉ Email",
+        emailPlaceholder: "khach@gmail.com",
+        interest: "Lộ trình trị liệu cần tư vấn",
+        interestSpa: "Spa & Tắm Lá Thuốc Cổ Truyền",
+        interestYoga: "Thiền & Hatha Yoga Phục Hồi",
+        interestPhysio: "Vật Lý Trị Liệu Xương Khớp Cột Sống",
+        interestMeals: "Chế Độ Thực Dưỡng Chữa Lành",
+        interestGeneral: "Hạng Phòng / Căn Biệt Thự Nghỉ Dưỡng",
+        message: "Ghi chú tình trạng sức khỏe / Mong muốn đặc biệt",
+        messagePlaceholder: "VD: Cần tư vấn lộ trình giảm đau khớp gối...",
+        cancel: "Hủy bỏ",
+        submit: "Gửi yêu cầu",
+        submitting: "Đang gửi...",
+        successTitle: "Gửi Yêu Cầu Thành Công!",
+        successDesc: "Cảm ơn quý khách {name} đã đăng ký. Đội ngũ chuyên viên tư vấn trị liệu của Ngũ Sơn Resort sẽ liên hệ hỗ trợ bạn qua SĐT {phone} trong vòng 15 phút.",
+        close: "Đóng hộp thoại",
+        errFullName: "Vui lòng nhập họ và tên.",
+        errPhone: "Vui lòng nhập số điện thoại.",
+        errPhoneFormat: "Số điện thoại không đúng định dạng.",
+        errEmail: "Vui lòng nhập địa chỉ email.",
+        errEmailFormat: "Địa chỉ email không hợp lệ.",
+      },
+      philosophy: {
+        tagline: "NỀN TẢNG CHỮA LÀNH",
+        title: "Triết Lý Sống Chậm Thân - Tâm - Trí",
+        desc: "Tại Ngũ Sơn, sự thư thái và tái sinh đích thực đạt được khi ba yếu tố cốt lõi của sinh mệnh được kết nối đồng điệu với nhịp đập tự nhiên.",
+        bodyLabel: "Thân",
+        bodyTitle: "Nuôi Dưỡng Bản Thể",
+        bodyDesc: "Giải phóng mọi tắc nghẽn thể chất bằng liệu pháp tắm lá thuốc Dao Đỏ, ngâm mình trong dòng khoáng nóng gỗ Tuyết Tùng và các chế độ dinh dưỡng trị liệu thực dưỡng.",
+        bodyList: [
+          "Ẩm thực hữu cơ 100% tự nhiên",
+          "Ngâm lá thuốc Dao Đỏ lộ thiên",
+          "Phục hồi cơ khớp cột sống"
+        ],
+        mindLabel: "Tâm",
+        mindTitle: "Tìm Về Tĩnh Lặng",
+        mindDesc: "Lắng nghe hơi thở giữa sương mai đồi thông. Xoa dịu tâm trí thông qua những buổi Hatha Yoga phục hồi sức sống và âm thanh trầm bổng từ chuông xoay Tây Tạng.",
+        mindList: [
+          "Thiền định Forest Bathing sớm mai",
+          "Yoga dòng chảy năng lượng phục hồi",
+          "Liệu pháp chuông xoay Tây Tạng"
+        ],
+        spiritLabel: "Trí",
+        spiritTitle: "Khai Mở Tuệ Giác",
+        spiritDesc: "Khám phá sự uyên bác từ y học cổ truyền. Khởi động chương trình Digital Detox để ngắt kết nối với thế giới công nghệ ồn ào và quay về đối thoại nội tâm.",
+        spiritList: [
+          "Không gian Digital Detox ngắt kết nối",
+          "Thư viện sách sức khỏe & triết học",
+          "Trà đạo đàm đạo y học tự nhiên"
+        ]
+      },
+      experiences: {
+        tagline: "LỘ TRÌNH ĐỘC BẢN",
+        title: "Liệu Pháp Chữa Lành Trị Liệu Cao Cấp",
+        desc: "Các phương pháp chăm sóc sức khỏe chủ động được nghiên cứu và thiết kế chuyên biệt bởi các bác sĩ đầu ngành y học tự nhiên.",
+        detailTitle: "Liệu trình chi tiết bao gồm",
+        contactBtn: "Liên hệ đặt lịch",
+        items: {
+          spa: {
+            title: "Spa & Trị Liệu Thảo Dược Cổ Truyền",
+            description: "Lấy cảm hứng từ y học dân gian Việt Nam và các phương pháp thư giãn châu Á, liệu trình tắm lá Dao Đỏ, mát-xa đá bazan và tinh dầu hữu cơ giúp đả thông kinh mạch, lưu thông khí huyết hiệu quả.",
+            tag: "Phục Hồi Thể Chất",
+            benefits: [
+              "Ngâm tắm lá thuốc Dao Đỏ",
+              "Massage đá nóng núi lửa",
+              "Xông hơi thảo mộc Hoàng Thổ",
+            ]
+          },
+          yoga: {
+            title: "Yoga & Thiền Định Giữa Rừng Thông",
+            description: "Được hướng dẫn bởi các huấn luyện viên chuyên nghiệp quốc tế, lớp học Hatha Yoga phục hồi và thiền chuông xoay Tây Tạng giúp xoa dịu những lo âu, mở ra chiều sâu tĩnh lặng trong tâm thức của bạn.",
+            tag: "Tĩnh Tâm Trị Liệu",
+            benefits: [
+              "Thiền định forest-bathing",
+              "Yoga trị liệu đau mỏi cổ vai gáy",
+              "Liệu pháp âm thanh Chuông Xoay",
+            ]
+          },
+          therapy: {
+            title: "Vật Lý Trị Liệu Chuyên Sâu Cột Sống",
+            description: "Chương trình phục hồi chức năng xương khớp, thoát vị đĩa đệm sử dụng các máy xung điện, kéo giãn cột sống hiện đại kết hợp các bài tập nắn chỉnh cơ liên kết chuyên khoa bởi đội ngũ y bác sĩ đầu ngành.",
+            tag: "Chăm Sóc Y Khoa",
+            benefits: [
+              "Kéo giãn cột sống công nghệ cao",
+              "Trị liệu laser mềm chống viêm",
+              "Bài tập nắn chỉnh khớp cột sống",
+            ]
+          }
+        }
+      },
+      rooms: {
+        tagline: "BIỆT THỰ NGHỈ DƯỠNG",
+        title: "Không Gian Lưu Trú Độc Bản Gần Gũi Thiên Nhiên",
+        desc: "Tọa lạc riêng tư bên bờ suối róc rách hay ẩn mình giữa vạt thông xanh. Từng căn Bungalow, Villa được xây dựng hoàn toàn từ gỗ tuyết tùng, đá cuội và lá tranh organic mang lại năng lượng phong thủy vượng khí.",
+        area: "Diện tích",
+        capacity: "Sức chứa",
+        dining: "Dịch vụ",
+        diningValue: "Thực dưỡng",
+        priceRef: "Giá tham khảo",
+        perNight: "/ đêm",
+        viewDetails: "Xem chi tiết",
+        exploreAll: "Khám Phá Tất Cả Hạng Phòng",
+        items: {
+          bungalowStream: {
+            title: "Bungalow Gỗ Hướng Suối",
+            description: "Nằm ẩn mình dưới tán cây cổ thụ bên khe suối nhỏ. Thiết kế mở với vách kính lớn đón sương mai, hiên trà bằng tre mộc mạc và bồn tắm gỗ Hinoki thơm ngát ngoài trời.",
+            amenity: "Ban công suối",
+            size: "65 m²",
+            capacity: "2 Người",
+            price: "3.200.000 ₫"
+          },
+          bungalowForest: {
+            title: "Bungalow Đá Cuội Bên Rừng",
+            description: "Thiết kế vách đá cuội tự nhiên mộc mạc và sang trọng, nép mình bên sườn đồi thông thơ mộng. Sở hữu bồn tắm đá lộ thiên riêng tư và mái kính ngắm sao đêm tuyệt đẹp.",
+            amenity: "Mái kính ngắm sao",
+            size: "75 m²",
+            capacity: "3 Người",
+            price: "3.800.000 ₫"
+          },
+          villaTea: {
+            title: "Biệt Thự Đồi Trà Thiền Định",
+            description: "Tọa lạc trên đỉnh đồi lộng gió với tầm nhìn 360 độ ra thung lũng Ngũ Sơn xanh biếc. Tích hợp phòng tập yoga riêng biệt và hồ bơi khoáng nóng mini tràn viền.",
+            amenity: "Bể bơi riêng",
+            size: "120 m²",
+            capacity: "4 Người lớn",
+            price: "5.800.000 ₫"
+          }
+        }
+      },
+      timeline: {
+        tagline: "NHỊP ĐIỆU HOÀNG GIA",
+        title: "Một Ngày Trải Nghiệm Chánh Niệm",
+        desc: "Hành trình nghỉ dưỡng được thiết kế khoa học dựa theo nhịp sinh học tự nhiên của cơ thể để tối ưu khả năng tự chữa lành của tế bào.",
+        items: [
+          {
+            time: "06:30",
+            title: "Bình Minh Thiền Định Rừng Thông",
+            description: "Đón nhận tia nắng đầu tiên xuyên qua kẽ lá, hít thở bầu không khí tinh khiết và bắt đầu ngày mới bằng bài thiền hành giải phóng căng thẳng.",
+            activity: "Thiền Định & Prana Breathing",
+          },
+          {
+            time: "08:00",
+            title: "Bữa Sáng Thực Dưỡng Hữu Cơ",
+            description: "Thực đơn chế biến từ rau xanh, nấm thảo dược thu hoạch ngay tại vườn hữu cơ của resort, cung cấp nguồn dinh dưỡng sạch khởi đầu ngày mới.",
+            activity: "Trị Liệu Dinh Dưỡng Sạch",
+          },
+          {
+            time: "14:00",
+            title: "Liệu Trình Tắm Thảo Dược & Ngâm Khoáng",
+            description: "Lá thuốc Dao Đỏ đun trong nồi đồng kết hợp bùn khoáng nóng thiên nhiên giúp thư giãn cơ sâu, đào thải kim loại nặng qua da.",
+            activity: "Spa Trị Liệu Phục Hồi Thể Chất",
+          },
+          {
+            time: "17:30",
+            title: "Trà Chiều Hoàng Hôn Thung Lũng",
+            description: "Thưởng trà hoa cúc mật ong rừng và các loại bánh yến mạch thô, ngắm hoàng hôn buông xuống thung lũng Ngũ Sơn lãng mạn.",
+            activity: "Thực Hành Chánh Niệm",
+          },
+          {
+            time: "20:00",
+            title: "Ẩm Thực Thực Dưỡng Trị Liệu Tối",
+            description: "Bữa tối nhẹ nhàng với súp sâm bổ lượng, cơm gạo lứt hạt sen, nuôi dưỡng hệ tiêu hóa và chuẩn bị cho giấc ngủ sâu.",
+            activity: "Organic Dinner & Sleep Therapy",
+          }
+        ]
+      },
+      guestStories: {
+        tagline: "CẢM NHẬN KHÁCH LƯU TRÚ",
+        title: "Nhật Ký Trải Nghiệm Chữa Lành",
+        desc: "Những bức thư cảm ơn từ những tâm hồn đã tìm lại nguồn sức sống sảng khoái và sự thư thái viên mãn tại Ngũ Sơn.",
+        loyalGuest: "Khách Thân Thiết",
+        items: [
+          {
+            name: "Nguyễn Bích Phương",
+            stayDate: "Tháng 4, 2026",
+            title: "Hành trình trọn vẹn tái sinh Thân - Tâm - Trí",
+            text: "Sau 3 ngày ngắt kết nối với công việc, được ngâm mình trong thảo dược lá tắm Dao Đỏ cổ truyền và thiền chuông xoay, tôi cảm giác như cơ thể mình được thanh lọc hoàn toàn. Cảm ơn sự tận tâm của đội ngũ trị liệu tại Ngũ Sơn.",
+            roomType: "Sen Sanctuary Villa",
+          },
+          {
+            name: "Trần Minh Hoàng",
+            stayDate: "Tháng 5, 2026",
+            title: "Khôi phục cột sống sau nhiều năm đau nhức",
+            text: "Các bài tập vật lý trị liệu cột sống kết hợp máy laser chuyên dụng cùng các bữa ăn thực dưỡng giàu hydro đã làm khớp gối của tôi dịu đi rất nhiều. Đây là resort duy nhất tôi thấy tập trung sâu sắc vào trị liệu y khoa thực tế.",
+            roomType: "Thông Forest Villa",
+          },
+          {
+            name: "Elizabeth Vance",
+            stayDate: "Tháng 3, 2026",
+            title: "A true wellness retreat that exceeded my expectations",
+            text: "The sunrise yoga sessions and fresh farm-to-table organic foods were incredible. No TV, no notifications - just the sound of wind in the pine forest. My sleep quality improved instantly. I will definitely return next year.",
+            roomType: "Mây Valley Premium Villa",
+          }
+        ]
+      },
+      cta: {
+        tagline: "Royal Invitation",
+        title: "Khởi Đầu Hành Trình",
+        titleItalic: "Tái Sinh Sức Khỏe",
+        desc: "Chọn biệt thự nghỉ dưỡng lý tưởng bên sườn đồi, lên lịch trình spa trị liệu cá nhân hóa và các buổi thiền định chuyên sâu. Mọi đặc quyền cao cấp nhất đang đón chờ hành trình chữa lành của quý khách.",
+        bookBtn: "Đặt biệt thự & Liệu trình trị liệu",
+        benefits: [
+          "Bảo mật giao dịch tuyệt đối",
+          "Lộ trình cá nhân hóa 1:1",
+          "Hoàn hủy phòng linh hoạt 48h"
+        ]
+      }
+    },
+    roomsPage: {
+      lookbook: {
+        space: "01 // KHÔNG GIAN",
+        suites: "02 // HẠNG PHÒNG",
+        comparison: "03 // BẢNG SO SÁNH",
+        reviews: "04 // REVIEW"
+      },
+      hero: {
+        tagline: "Ngũ Sơn Signature Living",
+        title: "KHÔNG GIAN NGHỈ DƯỠNG",
+        titleItalic: "Độc Bản & Trị Liệu",
+        desc: "Được kiến tạo từ nguồn cảm hứng sâu sắc với thiên nhiên rừng núi, từng căn Bungalow mộc mạc bên suối hay các Biệt thự đồi trà biệt lập đều mở ra hành trình chữa lành, cân bằng trọn vẹn thân - tâm - trí."
+      },
+      categories: {
+        all: "Tất cả",
+        double: "Phòng Đôi/Bungalow",
+        family: "Phòng Gia Đình/Villa",
+        community: "Phòng Cộng Đồng/Tập Thể"
+      },
+      items: {
+        bungalowStream: {
+          title: "Bungalow Gỗ Hướng Suối",
+          description: "Nằm ẩn mình dưới tán cây cổ thụ bên khe suối nhỏ. Thiết kế mở với vách kính lớn đón sương mai, hiên trà bằng tre mộc mạc và bồn tắm gỗ Hinoki thơm ngát ngoài trời.",
+          amenity: "Ban công suối",
+          capacity: "2 Người lớn",
+        },
+        bungalowForest: {
+          title: "Bungalow Đá Cuội Bên Rừng",
+          description: "Thiết kế vách đá cuội tự nhiên mộc mạc và sang trọng, nép mình bên sườn đồi thông thơ mộng. Sở hữu bồn tắm đá lộ thiên riêng tư và mái kính ngắm sao đêm tuyệt đẹp.",
+          amenity: "Mái kính ngắm sao",
+          capacity: "3 Người lớn",
+        },
+        villaTea: {
+          title: "Biệt Thự Đồi Trà Thiền Định",
+          description: "Tọa lạc trên đỉnh đồi lộng gió với tầm nhìn 360 độ ra thung lũng Ngũ Sơn xanh biếc. Tích hợp phòng tập yoga riêng biệt và hồ bơi khoáng nóng mini tràn viền.",
+          amenity: "Bể bơi riêng",
+          capacity: "4 Người lớn",
+        },
+        villaLotus: {
+          title: "Biệt Thự Gia Đình Sen Trắng",
+          description: "Nằm biệt lập bên đồi thông yên tĩnh với vườn hoa sen bao quanh. Thiết kế 3 phòng ngủ tiện nghi, phòng khách và bếp nấu ăn đầy đủ dụng cụ, mang lại cảm giác ấm cúng như chính ngôi nhà của bạn.",
+          amenity: "Sân vườn & Bếp riêng",
+          capacity: "6 - 8 Người lớn",
+        },
+        dormCommunity: {
+          title: "Nhà Sàn Cộng Đồng Đông Sơn",
+          description: "Công trình kiến trúc nhà sàn gỗ truyền thống quy mô lớn, thiết kế mở đón gió mát núi rừng. Trang bị đệm nằm futon organic cao cấp, không gian sinh hoạt chung rộng rãi phù hợp cho các hoạt động bonding, làm việc nhóm hoặc lửa trại ngoài trời của các công ty.",
+          amenity: "Phù hợp Teambuilding",
+          capacity: "15 - 25 Khách",
+        },
+        dormValley: {
+          title: "Nhà Chung 50 Thung Lũng Xanh",
+          description: "Tọa lạc giữa thung lũng xanh mướt, bao bọc bởi đồi thông và suối ngàn. Thiết kế sang trọng pha trộn gỗ mộc, sở hữu khuôn viên vườn và hồ bơi tràn đồi riêng biệt. Không gian lý tưởng cho các buổi khóa tu trị liệu, hội ngộ gia đình quy mô lớn hoặc sự kiện teambuilding đặc biệt.",
+          amenity: "Hồ bơi tràn đồi & Vườn riêng",
+          capacity: "30 - 50 Khách",
+        }
+      },
+      catalog: {
+        space: "Không gian",
+        capacity: "Sức chứa",
+        method: "Phương pháp",
+        methodValue: "Trị liệu",
+        included: "Tiện ích đi kèm",
+        includedItems: [
+          "Bồn tắm khoáng nóng gỗ Hinoki",
+          "Ban công thông xanh viễn cảnh",
+          "Hồ khoáng tràn đồi riêng biệt"
+        ],
+        therapy: "Liệu trình trị liệu",
+        therapyItems: [
+          "Lớp Thiền & Yoga tĩnh tâm sáng",
+          "Nước kiềm hydro đào thải độc",
+          "Trà an thần hữu cơ thảo mộc"
+        ],
+        priceRef: "Báo giá trọn gói",
+        priceFrom: "Giá từ",
+        perNight: "/ đêm",
+        requestBtn: "Yêu cầu báo giá"
+      },
+      matrix: {
+        tagline: "So Sánh Đặc Quyền",
+        title: "Lựa Chọn Không Gian Phù Hợp",
+        headers: [
+          "Hạng phòng / Villa",
+          "Diện tích",
+          "Sức chứa tối đa",
+          "Bồn tắm / Trị liệu",
+          "Hồ bơi riêng",
+          "Đặc trưng tầm nhìn"
+        ],
+        row1: [
+          "Bungalow Hướng Suối / Rừng",
+          "65 - 75 m²",
+          "2 Người lớn",
+          "Bồn gỗ Hinoki lộ thiên ngoài trời",
+          "Không có (Hồ bơi tràn chung)",
+          "Khe suối tự nhiên hoặc sườn rừng thông"
+        ],
+        row2: [
+          "Biệt Thự Đồi Trà / Sen Trắng",
+          "120 - 180 m²",
+          "4 - 8 Người lớn",
+          "Hồ khoáng nóng mini & Yoga deck riêng",
+          "Có (Hồ bơi khoáng tràn viền riêng)",
+          "Tầm nhìn 360 độ đỉnh đồi trà hoặc hồ sen"
+        ],
+        row3: [
+          "Nhà Sàn / Biệt Thự Tập Thể",
+          "110 - 320 m²",
+          "8 - 30 Người lớn",
+          "Khu thiền chung & bồn khoáng lớn",
+          "Tùy hạng biệt thự view hồ",
+          "Rừng thông bạt ngàn hoặc mặt hồ yên ả"
+        ]
+      },
+      reviews: {
+        tagline: "Trải Nghiệm Thực Tế",
+        title: "Chia Sẻ Từ Khách Lưu Trú",
+        items: [
+          {
+            text: "Mọi chi tiết trong Bungalow gỗ hướng suối đều toát lên vẻ tinh tế, mộc mạc và sang trọng. Nằm ngâm mình trong bồn Hinoki thơm lừng ngoài trời nghe tiếng suối róc rách, sương mai lùa qua ô cửa kính mang lại cảm giác bình yên đến lạ kỳ mà không resort nào có được.",
+            name: "Chị Khánh Chi",
+            roomInfo: "Bungalow 101 • 05/2026"
+          },
+          {
+            text: "Chúng tôi tổ chức kỳ nghỉ teambuilding cho công ty tại khu Nhà sàn Đông Sơn. Kiến trúc trần tre gỗ cao rộng mát mẻ, đệm nằm êm ái organic sạch sẽ. Buổi tối đốt lửa trại giữa ngút ngàn thông reo là kỉ niệm vô cùng tuyệt vời cho toàn phòng ban.",
+            name: "Anh Hoàng Minh",
+            roomInfo: "Nhà sàn 501 • 06/2026"
+          }
+        ]
+      },
+      workflow: {
+        tagline: "Đặt Phòng Đơn Giản",
+        title: "Quy Trình Liên Hệ Trực Quan",
+        items: [
+          {
+            step: "01",
+            title: "Chọn Hạng Phòng",
+            desc: "Tham khảo danh sách phòng đôi, biệt thự đồi trà hoặc khu nhà sàn lớn phù hợp với nhu cầu."
+          },
+          {
+            step: "02",
+            title: "Gửi Thông Tin Yêu Cầu",
+            desc: "Click nút 'Nhận tư vấn báo giá' để gửi thông tin về đoàn khách và thời gian mong muốn nghỉ dưỡng."
+          },
+          {
+            step: "03",
+            title: "Nhận Tư Vấn Chi Tiết",
+            desc: "CSKH sẽ liên lạc lại trong vòng 2 giờ để gửi chiết khấu đặc biệt kèm theo thực đơn trị liệu đi kèm."
+          },
+          {
+            step: "04",
+            title: "Tận Hưởng Kỳ Nghỉ",
+            desc: "Hoàn tất đặt lịch cọc và chuẩn bị sẵn sàng cho hành trình cân bằng năng lượng tuyệt diệu tại Ngũ Sơn."
+          }
+        ]
+      }
     }
   },
   ENG: {
@@ -332,6 +777,69 @@ export const translations = {
       guest: "Guest",
       member: "Ngu Son Resort Member",
       bookNowExperience: "Book Experience",
+      support: "Contact Support",
+      adminPage: "Admin Panel",
+    },
+    auth: {
+      login: {
+        backToHome: "Back to Home",
+        welcomeBack: "Welcome Back",
+        subtitle: "Sign in to continue your royal wellness journey at Ngu Son Resort.",
+        emailOrPhone: "Email / Phone Number",
+        password: "Password",
+        rememberMe: "Remember me",
+        forgotPassword: "Forgot password?",
+        submit: "Sign In",
+        orLoginWith: "Or login with",
+        googleLogin: "Login with Google",
+        noAccount: "Don't have an account? ",
+        registerNow: "Register now",
+        errEmpty: "Please enter your login details.",
+        errEmailInvalid: "Invalid Email format (e.g. example@gmail.com).",
+        errCredentials: "Incorrect username or password.",
+        errServer: "Cannot connect to server. Please check your network connection or try again later.",
+        googleSuccess: "Google login successful! Welcome, {name}",
+        googleBackendFail: "Google login via Backend failed.",
+        systemError: "System connection error. Unable to login with Google."
+      },
+      register: {
+        backToHome: "Back to Home",
+        backToRegister: "Back to Register",
+        title: "Member Registration",
+        verifyEmail: "Verify Email",
+        subtitle: "Become a member to receive exclusive wellness privileges and best rates.",
+        otpSentTo: "Account activation OTP has been sent to: {email}",
+        fullName: "Full Name",
+        email: "Email Address",
+        phone: "Phone Number",
+        password: "Password",
+        confirmPassword: "Confirm Password",
+        agreeTo: "I agree to the ",
+        privacyPolicy: "Privacy Policy",
+        and: " and ",
+        termsOfService: "Membership Terms",
+        ofResort: " of the resort.",
+        submitting: "Submitting request...",
+        submit: "Register Account",
+        enterOtp: "Enter OTP Activation Code",
+        resendIn: "Resend code in ",
+        resendBtn: "Resend OTP code",
+        activating: "Activating...",
+        activateBtn: "Activate Account",
+        alreadyHaveAccount: "Already have an account? ",
+        loginNow: "Login now",
+        alertOtpSent: "A new activation OTP has been sent to your email.",
+        errResendFail: "Unable to resend OTP.",
+        alertRegSuccess: "Registration successful! Please check your mailbox for your account activation code.",
+        alertVerifySuccess: "Your account has been successfully verified. You will be redirected to the Login page.",
+        errEmptyFields: "Please enter all required information.",
+        errMismatchPassword: "Password confirmation does not match.",
+        errAgreeTerms: "You need to agree to the Resort's Terms & Policies.",
+        errRegFail: "Registration failed. Please check your inputs.",
+        errServer: "Cannot connect to server. Please check your network connection or try again later.",
+        errOtpEmpty: "Please enter all 6 digits of the verification code.",
+        errOtpInvalid: "OTP is incorrect or has expired."
+      }
     },
     footer: {
       brandDesc: "Integrating mountain wilderness with local heritage therapies, restoring vitality and nurturing your inner being.",
@@ -597,6 +1105,389 @@ export const translations = {
       supportErrorContent: "Please enter issue description.",
       supportSuccessSubmit: "Request submitted successfully! Staff will process and respond to you as soon as possible.",
       supportErrorSubmit: "Failed to submit request. Please try again.",
+    },
+    home: {
+      hero: {
+        signatureLiving: "Ngũ Sơn Signature Living",
+        title: "EXPERIENCE",
+        titleItalic: "Natural Therapy",
+        desc: "Step into a sanctuary of tranquility and restoration. Where every guest is welcomed like royalty, experiencing traditional therapies and enjoying the ultimate privilege of mindful living.",
+        adminBtn: "Access Admin Dashboard ({role})",
+        bookBtn: "Book an Experience",
+        consultBtn: "Request Therapy Consultation",
+      },
+      consultModal: {
+        title: "Request Therapy Consultation",
+        fullName: "Full Name",
+        fullNamePlaceholder: "Nguyen Van A",
+        phone: "Phone Number",
+        phonePlaceholder: "0901234567",
+        email: "Email Address",
+        emailPlaceholder: "guest@gmail.com",
+        interest: "Primary Wellness Interest",
+        interestSpa: "Spa & Herbal Therapy Bath",
+        interestYoga: "Meditation & Restorative Hatha Yoga",
+        interestPhysio: "Spine & Joint Physiotherapy",
+        interestMeals: "Healing Organic Diet Therapy",
+        interestGeneral: "Villa & Accommodation Options",
+        message: "Health Notes / Special Requests",
+        messagePlaceholder: "e.g., Request advice on knee pain recovery...",
+        cancel: "Cancel",
+        submit: "Submit Request",
+        submitting: "Submitting...",
+        successTitle: "Request Sent Successfully!",
+        successDesc: "Thank you, {name}. Our wellness consultants at Ngu Son Resort will contact you at {phone} within 15 minutes.",
+        close: "Close Dialog",
+        errFullName: "Please enter your full name.",
+        errPhone: "Please enter your phone number.",
+        errPhoneFormat: "Invalid phone number format.",
+        errEmail: "Please enter your email address.",
+        errEmailFormat: "Invalid email address.",
+      },
+      philosophy: {
+        tagline: "HEALING FOUNDATION",
+        title: "Slow Living: Body, Mind & Spirit",
+        desc: "At Ngu Son, true relaxation and rebirth are achieved when the three core elements of being are connected in harmony with the rhythm of nature.",
+        bodyLabel: "Body",
+        bodyTitle: "Nurturing the Vessel",
+        bodyDesc: "Release physical fatigue through custom Red Dao herbal baths, Cedar wood hot spring soak, and tailored organic nutritional therapies.",
+        bodyList: [
+          "100% Organic Diet Therapy",
+          "Open-air Red Dao Herbal Soak",
+          "Spine & Joint Rehabilitation"
+        ],
+        mindLabel: "Mind",
+        mindTitle: "Finding Inner Peace",
+        mindDesc: "Listen to the breath amidst the morning pine forest. Calm the busy mind with restorative Hatha Yoga and the deep vibration of Tibetan singing bowls.",
+        mindList: [
+          "Morning Pine Forest Meditative Walk",
+          "Restorative Energy Flow Yoga",
+          "Tibetan Singing Bowl Sound Therapy"
+        ],
+        spiritLabel: "Spirit",
+        spiritTitle: "Awakening Wisdom",
+        spiritDesc: "Discover the wisdom of traditional heritage. Start a Digital Detox program to unplug from technology and turn inward for personal reflection.",
+        spiritList: [
+          "Digital Detox Unplugged Space",
+          "Wellness & Philosophical Library",
+          "Tea Ceremony & Natural Medicine Chats"
+        ]
+      },
+      experiences: {
+        tagline: "EXCLUSIVE ITINERARY",
+        title: "Premium Healing & Restorative Therapies",
+        desc: "Active wellness programs researched and designed specifically by leading natural medicine doctors.",
+        detailTitle: "Detailed therapy sessions include",
+        contactBtn: "Book Now",
+        items: {
+          spa: {
+            title: "Spa & Traditional Herbal Therapy",
+            description: "Inspired by Vietnamese folk medicine and Asian relaxation techniques, the Red Dao herbal bath, basalt hot stone massage, and organic essential oils help clear meridians and improve blood circulation.",
+            tag: "Physical Recovery",
+            benefits: [
+              "Red Dao Herbal Bath Soak",
+              "Volcanic Hot Stone Massage",
+              "Herbal Yellow Clay Sauna",
+            ]
+          },
+          yoga: {
+            title: "Pine Forest Yoga & Meditation",
+            description: "Guided by certified international instructors, the restorative Hatha Yoga sessions and Tibetan singing bowl meditation soothe anxiety and unlock deep inner silence.",
+            tag: "Mental Calmness",
+            benefits: [
+              "Forest-bathing Meditation",
+              "Therapy Yoga for neck & shoulder relief",
+              "Singing Bowl Sound Therapy",
+            ]
+          },
+          therapy: {
+            title: "Spine Physiotherapy & Rehabilitation",
+            description: "A specialized joint and disc recovery program utilizing advanced electrotherapy, spinal decompression, and targeted alignment exercises guided by leading medical experts.",
+            tag: "Medical Care",
+            benefits: [
+              "High-tech Spinal Decompression",
+              "Soft Anti-inflammatory Laser Therapy",
+              "Spine Joint Alignment Exercises",
+            ]
+          }
+        }
+      },
+      rooms: {
+        tagline: "RETREAT VILLAS",
+        title: "Exclusive Sanctuary Close to Nature",
+        desc: "Located privately by whispering streams or nestled inside the green pine woods. Each Bungalow and Villa is constructed entirely of cedarwood, river stones, and organic thatch to boost positive energy.",
+        area: "Area",
+        capacity: "Capacity",
+        dining: "Dining",
+        diningValue: "Organic Diet",
+        priceRef: "Starting Price",
+        perNight: "/ night",
+        viewDetails: "View Details",
+        exploreAll: "Explore All Room Categories",
+        items: {
+          bungalowStream: {
+            title: "Stream-facing Wooden Bungalow",
+            description: "Nestled under ancient trees next to a small running stream. Open design with large glass panels, a rustic bamboo tea deck, and an aromatic outdoor Hinoki wood tub.",
+            amenity: "Stream balcony",
+            size: "65 m²",
+            capacity: "2 Guests",
+            price: "3,200,000 ₫"
+          },
+          bungalowForest: {
+            title: "Forest-edge Stone Bungalow",
+            description: "Featuring a rustic and luxurious natural cobblestone wall, nestled by a romantic pine hill. Features a private open-air stone bathtub and a star-gazing glass roof.",
+            amenity: "Star-gazing roof",
+            size: "75 m²",
+            capacity: "3 Guests",
+            price: "3,800,000 ₫"
+          },
+          villaTea: {
+            title: "Tea Hill Meditation Villa",
+            description: "Located on a windy hilltop with 360-degree views of the lush Ngu Son Valley. Features a private yoga room and a heated hot mineral plunge pool.",
+            amenity: "Private pool",
+            size: "120 m²",
+            capacity: "4 Guests",
+            price: "5,800,000 ₫"
+          }
+        }
+      },
+      timeline: {
+        tagline: "ROYAL RHYTHM",
+        title: "A Day of Mindful Living",
+        desc: "A wellness journey scientifically structured around the body's natural circadian rhythm to optimize cellular self-healing.",
+        items: [
+          {
+            time: "06:30",
+            title: "Pine Forest Sunrise Meditation",
+            description: "Welcome the first rays of light through the pine needles, breathe the pure air, and start your day with a stress-relieving walking meditation.",
+            activity: "Meditation & Prana Breathing",
+          },
+          {
+            time: "08:00",
+            title: "Organic Diet Therapy Breakfast",
+            description: "A menu prepared with green vegetables and herbal mushrooms harvested right from the resort's organic garden, providing clean energy to start your day.",
+            activity: "Clean Nutrition Therapy",
+          },
+          {
+            time: "14:00",
+            title: "Herbal Bath & Mineral Soak Session",
+            description: "Red Dao medicinal herbs boiled in copper pots combined with natural hot mineral mud help relax deep muscles and detoxify the skin.",
+            activity: "Physical Recovery Spa",
+          },
+          {
+            time: "17:30",
+            title: "Sunset Valley Afternoon Tea",
+            description: "Enjoy wild forest honey chamomile tea and raw oat cakes while watching the sunset set over the romantic Ngu Son Valley.",
+            activity: "Mindfulness Practice",
+          },
+          {
+            time: "20:00",
+            title: "Restorative Organic Dinner",
+            description: "A light dinner with ginseng oat soup and lotus seed brown rice to nourish the digestive system and prepare for a deep sleep.",
+            activity: "Organic Dinner & Sleep Therapy",
+          }
+        ]
+      },
+      guestStories: {
+        tagline: "GUEST STORIES",
+        title: "Mindfulness Journey Diaries",
+        desc: "Letters of gratitude from guests who rediscovered vitality and serene relaxation at Ngu Son.",
+        loyalGuest: "Loyal Guest",
+        items: [
+          {
+            name: "Nguyen Bich Phuong",
+            stayDate: "April, 2026",
+            title: "A complete journey of Body, Mind & Spirit recovery",
+            text: "After 3 days of unplugging from work, soaking in traditional Red Dao herbal baths, and listening to singing bowls, I felt completely purified. Thank you to the dedicated therapy team at Ngu Son.",
+            roomType: "Sen Sanctuary Villa",
+          },
+          {
+            name: "Tran Minh Hoang",
+            stayDate: "May, 2026",
+            title: "Spine recovery after years of chronic pain",
+            text: "Spine physiotherapy sessions combined with special laser treatments and hydrogen-rich organic meals greatly relieved my knee pain. This is the only resort I've seen that focuses deeply on medical therapies.",
+            roomType: "Thông Forest Villa",
+          },
+          {
+            name: "Elizabeth Vance",
+            stayDate: "March, 2026",
+            title: "A true wellness retreat that exceeded my expectations",
+            text: "The sunrise yoga sessions and fresh farm-to-table organic foods were incredible. No TV, no notifications - just the sound of wind in the pine forest. My sleep quality improved instantly. I will definitely return next year.",
+            roomType: "Mây Valley Premium Villa",
+          }
+        ]
+      },
+      cta: {
+        tagline: "Royal Invitation",
+        title: "Begin Your Journey to",
+        titleItalic: "Reclaim Vitality",
+        desc: "Choose your ideal villa on the hillside, schedule your personalized spa treatments and deep meditations. The ultimate premium privileges await your healing journey.",
+        bookBtn: "Book Villa & Treatment Program",
+        benefits: [
+          "100% secure payment transactions",
+          "1:1 personalized wellness path",
+          "Flexible 48-hour room cancellation"
+        ]
+      }
+    },
+    roomsPage: {
+      lookbook: {
+        space: "01 // SPACE",
+        suites: "02 // SUITES",
+        comparison: "03 // COMPARISON",
+        reviews: "04 // REVIEWS"
+      },
+      hero: {
+        tagline: "Ngũ Sơn Signature Living",
+        title: "RETREAT SANCTUARY",
+        titleItalic: "Exclusive & Restorative",
+        desc: "Inspired by a deep connection with nature, each rustic bungalow by the stream or secluded tea-hill villa opens a path to healing and absolute balance of body, mind, and spirit."
+      },
+      categories: {
+        all: "All",
+        double: "Double Room/Bungalow",
+        family: "Family Room/Villa",
+        community: "Community Room/Dormitory"
+      },
+      items: {
+        bungalowStream: {
+          title: "Stream-facing Wooden Bungalow",
+          description: "Nestled under ancient trees next to a small running stream. Open design with large glass panels, a rustic bamboo tea deck, and an aromatic outdoor Hinoki wood tub.",
+          amenity: "Stream balcony",
+          capacity: "2 Adults",
+        },
+        bungalowForest: {
+          title: "Forest-edge Stone Bungalow",
+          description: "Featuring a rustic and luxurious natural cobblestone wall, nestled by a romantic pine hill. Features a private open-air stone bathtub and a star-gazing glass roof.",
+          amenity: "Star-gazing roof",
+          capacity: "3 Adults",
+        },
+        villaTea: {
+          title: "Tea Hill Meditation Villa",
+          description: "Located on a windy hilltop with 360-degree views of the lush Ngu Son Valley. Features a private yoga room and a heated hot mineral plunge pool.",
+          amenity: "Private pool",
+          capacity: "4 Adults",
+        },
+        villaLotus: {
+          title: "White Lotus Family Villa",
+          description: "Nestled privately on a quiet pine hill surrounded by white lotus ponds. Features 3 comfortable bedrooms, a spacious living room, and a fully equipped kitchen.",
+          amenity: "Garden & Private Kitchen",
+          capacity: "6 - 8 Adults",
+        },
+        dormCommunity: {
+          title: "Dong Son Shared House",
+          description: "A large-scale traditional wooden stilt house design that welcomes the cool mountain breeze. Equipped with premium organic futon mattresses, perfect for bonding and team activities.",
+          amenity: "Ideal for Teambuilding",
+          capacity: "15 - 25 Guests",
+        },
+        dormValley: {
+          title: "Green Valley Shared House (50)",
+          description: "Located in the heart of a luxurious green valley surrounded by pine hills and streams. Ideal for retreats, large family gatherings, or special team-building events.",
+          amenity: "Plunge Pool & Private Garden",
+          capacity: "30 - 50 Guests",
+        }
+      },
+      catalog: {
+        space: "Space",
+        capacity: "Capacity",
+        method: "Method",
+        methodValue: "Therapy",
+        included: "Included Amenities",
+        includedItems: [
+          "Hot mineral Hinoki wood bath",
+          "Scenic pine balcony view",
+          "Secluded hill-edge hot spring pool"
+        ],
+        therapy: "Therapeutic Sessions",
+        therapyItems: [
+          "Morning Zen & Yoga Class",
+          "Alkaline hydro detox water",
+          "Restorative organic herbal tea"
+        ],
+        priceRef: "Full Package Estimate",
+        priceFrom: "Price from",
+        perNight: "/ night",
+        requestBtn: "Request Quote"
+      },
+      matrix: {
+        tagline: "Privilege Comparison",
+        title: "Choose the Perfect Space",
+        headers: [
+          "Suite / Villa Category",
+          "Area",
+          "Max Capacity",
+          "Bath / Therapy",
+          "Private Pool",
+          "Scenic View"
+        ],
+        row1: [
+          "Stream / Forest Bungalow",
+          "65 - 75 m²",
+          "2 Adults",
+          "Outdoor hot mineral Hinoki tub",
+          "No (Shared plunge pool)",
+          "Natural creek or pine forest hillside"
+        ],
+        row2: [
+          "Tea Hill / White Lotus Villa",
+          "120 - 180 m²",
+          "4 - 8 Adults",
+          "Mini hot spring & private Yoga deck",
+          "Yes (Private mineral plunge pool)",
+          "360-degree hilltop or lotus lake views"
+        ],
+        row3: [
+          "Shared Stilt House / Group Villa",
+          "110 - 320 m²",
+          "8 - 30 Adults",
+          "Shared Zen zone & large mineral tub",
+          "Depends on lakeview villa tier",
+          "Vast pine forests or peaceful lakeside"
+        ]
+      },
+      reviews: {
+        tagline: "Real Experiences",
+        title: "Stories from Our Guests",
+        items: [
+          {
+            text: "Every detail in the stream-facing wooden Bungalow exudes elegance, simplicity, and luxury. Soaking in the aromatic Hinoki tub outdoors while listening to the trickling stream and feeling the morning mist through the glass door brings a sense of peace that no other resort can match.",
+            name: "Ms. Khanh Chi",
+            roomInfo: "Bungalow 101 • 05/2026"
+          },
+          {
+            text: "We organized a corporate team-building trip at the Dong Son Shared House. The bamboo ceiling and spacious architecture are very cool, and the organic futon beds are clean and cozy. Sitting around a campfire at night under the pine trees was an unforgettable memory.",
+            name: "Mr. Hoang Minh",
+            roomInfo: "Stilt House 501 • 06/2026"
+          }
+        ]
+      },
+      workflow: {
+        tagline: "Simple Booking",
+        title: "Intuitive Booking Steps",
+        items: [
+          {
+            step: "01",
+            title: "Select Room Category",
+            desc: "Browse our list of double rooms, tea hill villas, or shared stilt houses that best suit your group's size."
+          },
+          {
+            step: "02",
+            title: "Submit Consultation Info",
+            desc: "Click 'Request Quote' to send details about your guest count and desired travel dates."
+          },
+          {
+            step: "03",
+            title: "Get Custom Consultation",
+            desc: "Our customer service will contact you within 2 hours with customized rates and wellness menus."
+          },
+          {
+            step: "04",
+            title: "Enjoy Your Retreat",
+            desc: "Complete your booking deposit and prepare for a wonderful energy-balancing stay at Ngu Son."
+          }
+        ]
+      }
     }
   }
 };
+

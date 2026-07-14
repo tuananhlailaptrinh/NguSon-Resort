@@ -14,8 +14,10 @@ import {
 import heroBg from "../assets/hero_bg.png";
 import PolicyModal from "../components/PolicyModal";
 import { authApi } from "../api";
+import { useLanguage } from "../context/LanguageContext";
 
 export default function Register() {
+  const { t } = useLanguage();
   // Navigation & Multi-step
   const [step, setStep] = useState(1); // 1 = Form, 2 = OTP Verification
   const navigate = useNavigate();
@@ -146,15 +148,15 @@ export default function Register() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!name || !email || !phone || !password || !confirmPassword) {
-      setError("Vui lòng nhập đầy đủ tất cả các thông tin.");
+      setError(t("auth.register.errEmptyFields"));
       return;
     }
     if (password !== confirmPassword) {
-      setError("Mật khẩu xác nhận không khớp.");
+      setError(t("auth.register.errMismatchPassword"));
       return;
     }
     if (!agreeTerms) {
-      setError("Bạn cần đồng ý với các Điều khoản & Chính sách của Resort.");
+      setError(t("auth.register.errAgreeTerms"));
       return;
     }
     setError("");
@@ -180,16 +182,16 @@ export default function Register() {
       const data = await response.json();
 
       if (response.ok) {
-        alert("Đăng ký tài khoản thành công! Mã OTP kích hoạt đã được gửi tới email của bạn.");
+        alert(t("auth.register.alertRegSuccess"));
         setStep(2);
         setTimer(59);
         setOtpCode(["", "", "", "", "", ""]);
       } else {
-        setError(data.message || "Đăng ký không thành công. Vui lòng kiểm tra lại dữ liệu.");
+        setError(data.message || t("auth.register.errRegFail"));
       }
     } catch (err) {
       console.error("Không kết nối được với Backend:", err);
-      setError("Không thể kết nối đến máy chủ. Vui lòng kiểm tra lại kết nối mạng hoặc thử lại sau.");
+      setError(t("auth.register.errServer"));
     } finally {
       setIsLoading(false);
     }
@@ -200,17 +202,17 @@ export default function Register() {
     e.preventDefault();
     const code = otpCode.join("");
     if (code.length < 6) {
-      setError("Vui lòng nhập đầy đủ mã xác thực gồm 6 chữ số.");
+      setError(t("auth.register.errOtpEmpty"));
       return;
     }
     setError("");
     setIsLoading(true);
     try {
       await authApi.verifyRegistration(email, code);
-      alert("Xác thực tài khoản thành công! Bạn có thể đăng nhập ngay bây giờ.");
+      alert(t("auth.register.alertVerifySuccess"));
       navigate("/dang-nhap");
     } catch (err) {
-      setError(err.message || "Mã OTP không đúng hoặc đã hết hạn.");
+      setError(err.message || t("auth.register.errOtpInvalid"));
       setOtpCode(["", "", "", "", "", ""]);
       setTimeout(() => otpRefs.current[0]?.focus(), 100);
     } finally {
@@ -227,10 +229,10 @@ export default function Register() {
       await authApi.resendVerification(email);
       setTimer(59);
       setOtpCode(["", "", "", "", "", ""]);
-      alert("Mã OTP kích hoạt mới đã được gửi tới hòm thư của bạn.");
+      alert(t("auth.register.alertOtpSent"));
       setTimeout(() => otpRefs.current[0]?.focus(), 100);
     } catch (err) {
-      setError(err.message || "Không thể gửi lại mã OTP.");
+      setError(err.message || t("auth.register.errResendFail"));
     } finally {
       setIsLoading(false);
     }
@@ -263,7 +265,7 @@ export default function Register() {
                 className="inline-flex items-center space-x-2 text-xs font-semibold text-sage-600 hover:text-[#b28a50] transition-colors duration-200 mb-6 group cursor-pointer"
               >
                 <ArrowLeft className="h-4 w-4 transition-transform duration-200 group-hover:-translate-x-1" />
-                <span>Quay lại trang chủ</span>
+                <span>{t("auth.register.backToHome")}</span>
               </Link>
             ) : (
               <button
@@ -271,7 +273,7 @@ export default function Register() {
                 className="inline-flex items-center space-x-2 text-xs font-semibold text-sage-600 hover:text-[#b28a50] transition-colors duration-200 mb-6 group cursor-pointer border-none bg-transparent"
               >
                 <ArrowLeft className="h-4 w-4 transition-transform duration-200 group-hover:-translate-x-1" />
-                <span>Quay lại đăng ký</span>
+                <span>{t("auth.register.backToRegister")}</span>
               </button>
             )}
           </div>
@@ -285,12 +287,12 @@ export default function Register() {
               <Crown className="h-6 w-6" />
             </div>
             <h2 className="font-serif text-2xl sm:text-3xl font-light text-[#1a2f23] tracking-wide">
-              {step === 1 ? "Đăng Ký Thành Viên" : "Xác Thực Email"}
+              {step === 1 ? t("auth.register.title") : t("auth.register.verifyEmail")}
             </h2>
             <p className="text-xs text-sage-650 font-light leading-relaxed">
               {step === 1 
-                ? "Trở thành hội viên để nhận đặc quyền và ưu đãi nghỉ dưỡng tốt nhất"
-                : `Mã OTP kích hoạt tài khoản đã được gửi đến: ${email}`
+                ? t("auth.register.subtitle")
+                : t("auth.register.otpSentTo").replace("{email}", email)
               }
             </p>
           </div>
@@ -320,7 +322,7 @@ export default function Register() {
                         : "top-2 text-sage-500 text-xs font-light"
                     }`}
                   >
-                    Họ và Tên
+                    {t("auth.register.fullName")}
                   </label>
                   <span className="absolute left-0 top-2 flex items-center text-[#b28a50]/70">
                     <User className="h-4.5 w-4.5" />
@@ -352,7 +354,7 @@ export default function Register() {
                           : "top-2 text-sage-500 text-xs font-light"
                       }`}
                     >
-                      Địa Chỉ Email
+                      {t("auth.register.email")}
                     </label>
                     <span className="absolute left-0 top-2 flex items-center text-[#b28a50]/70">
                       <Mail className="h-4.5 w-4.5" />
@@ -383,7 +385,7 @@ export default function Register() {
                           : "top-2 text-sage-500 text-xs font-light"
                       }`}
                     >
-                      Số Điện Thoại
+                      {t("auth.register.phone")}
                     </label>
                     <span className="absolute left-0 top-2 flex items-center text-[#b28a50]/70">
                       <Phone className="h-4.5 w-4.5" />
@@ -416,7 +418,7 @@ export default function Register() {
                           : "top-2 text-sage-500 text-xs font-light"
                       }`}
                     >
-                      Mật Khẩu
+                      {t("auth.register.password")}
                     </label>
                     <span className="absolute left-0 top-2 flex items-center text-[#b28a50]/70">
                       <Lock className="h-4.5 w-4.5" />
@@ -454,7 +456,7 @@ export default function Register() {
                           : "top-2 text-sage-500 text-xs font-light"
                       }`}
                     >
-                      Nhập Lại Mật Khẩu
+                      {t("auth.register.confirmPassword")}
                     </label>
                     <span className="absolute left-0 top-2 flex items-center text-[#b28a50]/70">
                       <Lock className="h-4.5 w-4.5" />
@@ -493,23 +495,23 @@ export default function Register() {
                     className="mt-0.5 rounded-sm border-[#cda250]/40 bg-transparent text-[#b28a50] focus:ring-0 focus:ring-offset-0 cursor-pointer"
                   />
                   <span className="leading-normal">
-                    Tôi đồng ý với các{" "}
+                    {t("auth.register.agreeTo")}{" "}
                     <button
                       type="button"
                       onClick={() => setPolicyModal("privacy")}
                       className="font-bold text-[#b28a50] hover:text-[#1a2f23] transition-colors bg-transparent border-none p-0 cursor-pointer"
                     >
-                      Chính sách bảo mật
+                      {t("auth.register.privacyPolicy")}
                     </button>{" "}
-                    và{" "}
+                    {t("auth.register.and")}{" "}
                     <button
                       type="button"
                       onClick={() => setPolicyModal("terms")}
                       className="font-bold text-[#b28a50] hover:text-[#1a2f23] transition-colors bg-transparent border-none p-0 cursor-pointer"
                     >
-                      Điều khoản hội viên
+                      {t("auth.register.termsOfService")}
                     </button>{" "}
-                    của khu nghỉ dưỡng.
+                    {t("auth.register.ofResort")}
                   </span>
                 </label>
               </div>
@@ -527,10 +529,10 @@ export default function Register() {
                   {isLoading ? (
                     <>
                       <Loader2 className="h-4 w-4 animate-spin" />
-                      Đang gửi yêu cầu...
+                      {t("auth.register.submitting")}
                     </>
                   ) : (
-                    "Đăng Ký Tài Khoản"
+                    t("auth.register.submit")
                   )}
                 </button>
               </div>
@@ -542,7 +544,7 @@ export default function Register() {
             <form onSubmit={handleVerifyOtp} className="space-y-6">
               <div className="space-y-4">
                 <label className="text-xs font-bold text-sage-800 uppercase tracking-wider block text-center">
-                  Nhập Mã Kích Hoạt OTP
+                  {t("auth.register.enterOtp")}
                 </label>
                 <div
                   className="flex justify-center gap-2.5"
@@ -570,7 +572,7 @@ export default function Register() {
               <div className="text-center text-xs">
                 {timer > 0 ? (
                   <span className="text-sage-500">
-                    Gửi lại mã sau{" "}
+                    {t("auth.register.resendIn")}{" "}
                     <strong className="text-[#1a2f23] font-semibold tabular-nums">
                       {timer}s
                     </strong>
@@ -582,7 +584,7 @@ export default function Register() {
                     disabled={isLoading}
                     className="font-bold text-[#b28a50] hover:text-[#1a2f23] cursor-pointer disabled:opacity-50 border-none bg-transparent transition-colors"
                   >
-                    Gửi lại mã OTP
+                    {t("auth.register.resendBtn")}
                   </button>
                 )}
               </div>
@@ -596,10 +598,10 @@ export default function Register() {
                 {isLoading ? (
                   <>
                     <Loader2 className="h-4 w-4 animate-spin" />
-                    Đang kích hoạt...
+                    {t("auth.register.activating")}
                   </>
                 ) : (
-                  "Kích Hoạt Tài Khoản"
+                  t("auth.register.activateBtn")
                 )}
               </button>
             </form>
@@ -611,12 +613,12 @@ export default function Register() {
               className={`text-center mt-8 pt-4 border-t border-[#cda250]/15 text-xs transition-all duration-700 transform ${mounted ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4"}`}
               style={{ transitionDelay: "1000ms" }}
             >
-              <span className="text-sage-500">Bạn đã có tài khoản? </span>
+              <span className="text-sage-500">{t("auth.register.alreadyHaveAccount")}</span>
               <Link
                 to="/dang-nhap"
                 className="font-bold text-[#b28a50] hover:text-[#1a2f23] transition-colors"
               >
-                Đăng nhập ngay
+                {t("auth.register.loginNow")}
               </Link>
             </div>
           )}
