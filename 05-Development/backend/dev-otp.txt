@@ -96,3 +96,16 @@ Total: 53,691,000 VNĐ
 Payment Method: Tiền mặt tại quầy
 Time Sent: 2026-07-16T23:15:45.141623200
 ========================================
+========================================
+ROOM BOOKING CONFIVERMATION EMAIL
+Email: nam@gmail.com
+Guest Name: nam
+Booking ID: #NS-140
+Check-in: 2026-07-17T14:00
+Check-out: 2026-07-18T12:00
+Rooms: Bungalow Gỗ Hướng Suối (Phòng #S102), Bungalow Đá Cuội Bên Rừng (Phòng #V102), Biệt Thự Đồi Trà Thiền Định (Phòng #P108)
+Total Amount: 21,001,200 VNĐ
+Deposit Paid: 6,300,360 VNĐ
+Amount Due: 14,700,840 VNĐ
+Time Sent: 2026-07-17T00:06:43.559310
+========================================

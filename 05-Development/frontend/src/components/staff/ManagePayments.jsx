@@ -22,7 +22,7 @@ export default function ManagePayments() {
   const [fetchingDetails, setFetchingDetails] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState("cash"); // "cash" | "vnpay"
   const [amountGiven, setAmountGiven] = useState("");
-  
+
   // Voucher & Cancellation confirmation states
   const [checkoutVoucherCode, setCheckoutVoucherCode] = useState("");
   const [isApplyingVoucher, setIsApplyingVoucher] = useState(false);
@@ -331,13 +331,12 @@ export default function ManagePayments() {
       {/* KPI CLASSIFICATION CARDS */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         {/* Card 1: Chờ Check-Out (Thu nợ) */}
-        <div 
+        <div
           onClick={() => setStatusTab("UNPAID")}
-          className={`p-4 rounded-xl border transition-all cursor-pointer shadow-xs flex items-center justify-between ${
-            statusTab === "UNPAID" 
-              ? "bg-red-50/70 border-red-400 ring-2 ring-red-400/30" 
+          className={`p-4 rounded-xl border transition-all cursor-pointer shadow-xs flex items-center justify-between ${statusTab === "UNPAID"
+              ? "bg-red-50/70 border-red-400 ring-2 ring-red-400/30"
               : "bg-white border-primary-100 hover:border-red-300"
-          }`}
+            }`}
         >
           <div className="space-y-1">
             <div className="flex items-center gap-2">
@@ -353,13 +352,12 @@ export default function ManagePayments() {
         </div>
 
         {/* Card 2: Đã Check-Out (Thanh toán xong) */}
-        <div 
+        <div
           onClick={() => setStatusTab("PAID")}
-          className={`p-4 rounded-xl border transition-all cursor-pointer shadow-xs flex items-center justify-between ${
-            statusTab === "PAID" 
-              ? "bg-emerald-50/70 border-emerald-400 ring-2 ring-emerald-400/30" 
+          className={`p-4 rounded-xl border transition-all cursor-pointer shadow-xs flex items-center justify-between ${statusTab === "PAID"
+              ? "bg-emerald-50/70 border-emerald-400 ring-2 ring-emerald-400/30"
               : "bg-white border-primary-100 hover:border-emerald-300"
-          }`}
+            }`}
         >
           <div className="space-y-1">
             <div className="flex items-center gap-2">
@@ -378,40 +376,37 @@ export default function ManagePayments() {
       {/* CLASSIFICATION TABS & SEARCH CONTROLS */}
       <div className="bg-white border border-primary-100 p-4 rounded-xl shadow-xs space-y-4">
         <div className="flex flex-col md:flex-row gap-4 items-center justify-between">
-          
+
           {/* Status Filter Tab Buttons */}
           <div className="flex flex-wrap gap-1.5 p-1 bg-gray-100 rounded-lg w-full md:w-auto">
             <button
               onClick={() => setStatusTab("ALL")}
-              className={`px-4 py-2 text-xs font-extrabold rounded-md transition-all cursor-pointer uppercase ${
-                statusTab === "ALL" 
-                  ? "bg-white text-gray-900 shadow-sm" 
+              className={`px-4 py-2 text-xs font-extrabold rounded-md transition-all cursor-pointer uppercase ${statusTab === "ALL"
+                  ? "bg-white text-gray-900 shadow-sm"
                   : "text-gray-600 hover:text-gray-900"
-              }`}
+                }`}
             >
               Tất cả ({payments.length})
             </button>
 
             <button
               onClick={() => setStatusTab("UNPAID")}
-              className={`px-4 py-2 text-xs font-black rounded-md transition-all cursor-pointer uppercase flex items-center gap-1.5 ${
-                statusTab === "UNPAID" 
-                  ? "bg-red-600 text-white shadow-md" 
+              className={`px-4 py-2 text-xs font-black rounded-md transition-all cursor-pointer uppercase flex items-center gap-1.5 ${statusTab === "UNPAID"
+                  ? "bg-red-600 text-white shadow-md"
                   : "text-red-700 hover:bg-red-50"
-              }`}
+                }`}
             >
-              🔴 Chờ Check-out ({pendingCheckoutCount})
+              Chờ Check-out ({pendingCheckoutCount})
             </button>
 
             <button
               onClick={() => setStatusTab("PAID")}
-              className={`px-4 py-2 text-xs font-black rounded-md transition-all cursor-pointer uppercase flex items-center gap-1.5 ${
-                statusTab === "PAID" 
-                  ? "bg-emerald-600 text-white shadow-md" 
+              className={`px-4 py-2 text-xs font-black rounded-md transition-all cursor-pointer uppercase flex items-center gap-1.5 ${statusTab === "PAID"
+                  ? "bg-emerald-600 text-white shadow-md"
                   : "text-emerald-800 hover:bg-emerald-50"
-              }`}
+                }`}
             >
-              🟢 Đã Check-out ({paidCount})
+              Đã Check-out ({paidCount})
             </button>
           </div>
 
@@ -426,7 +421,7 @@ export default function ManagePayments() {
               className="w-full pl-10 pr-4 py-2 bg-white border border-gray-300 rounded-lg text-xs font-medium focus:outline-none focus:border-emerald-600 shadow-xs"
             />
             {searchTerm && (
-              <button 
+              <button
                 onClick={() => setSearchTerm("")}
                 className="absolute right-3 top-2.5 text-gray-400 hover:text-gray-600"
               >
@@ -469,11 +464,10 @@ export default function ManagePayments() {
                   const isPendingDeposit = p.bookingStatus === "PENDING_DEPOSIT";
 
                   return (
-                    <tr 
-                      key={p.invoiceId} 
-                      className={`hover:bg-primary-50/20 transition-all ${
-                        isPaid ? "bg-emerald-50/10" : "bg-white"
-                      }`}
+                    <tr
+                      key={p.invoiceId}
+                      className={`hover:bg-primary-50/20 transition-all ${isPaid ? "bg-emerald-50/10" : "bg-white"
+                        }`}
                     >
                       <td className="p-4 font-bold text-primary-950 font-mono">#NS-{p.invoiceId}</td>
                       <td className="p-4 font-bold text-sage-950">
@@ -502,13 +496,12 @@ export default function ManagePayments() {
                       </td>
                       <td className="p-4 text-center">
                         <span
-                          className={`px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider ${
-                            isPaid
+                          className={`px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider ${isPaid
                               ? "bg-emerald-100 text-emerald-800 border border-emerald-300"
                               : isPendingDeposit
                                 ? "bg-amber-100 text-amber-800 border border-amber-300"
                                 : "bg-red-100 text-red-800 border border-red-300 animate-pulse"
-                          }`}
+                            }`}
                         >
                           {isPaid ? "✓ ĐÃ CHECK-OUT" : isPendingDeposit ? "CHỜ THU CỌC" : "🔴 CHỜ CHECK-OUT"}
                         </span>
@@ -524,11 +517,10 @@ export default function ManagePayments() {
                             <button
                               onClick={() => openPaymentModal(p)}
                               disabled={actionLoading === p.invoiceId}
-                              className={`px-3.5 py-2 text-white rounded-lg text-xs font-black uppercase tracking-wide cursor-pointer disabled:opacity-50 inline-flex items-center gap-1.5 shadow-md hover:shadow-lg transition-all active:scale-95 border ${
-                                isPendingDeposit
+                              className={`px-3.5 py-2 text-white rounded-lg text-xs font-black uppercase tracking-wide cursor-pointer disabled:opacity-50 inline-flex items-center gap-1.5 shadow-md hover:shadow-lg transition-all active:scale-95 border ${isPendingDeposit
                                   ? "bg-amber-600 hover:bg-amber-700 border-amber-700"
                                   : "bg-emerald-600 hover:bg-emerald-700 border-emerald-700"
-                              }`}
+                                }`}
                             >
                               {actionLoading === p.invoiceId ? (
                                 <Loader2 className="h-4 w-4 animate-spin" />
@@ -708,10 +700,10 @@ export default function ManagePayments() {
                         <td className="py-3 px-2 text-right text-sage-600">
                           {formatCurrency(
                             (selectedInvoice.roomSubtotal || 0) +
-                              (selectedInvoice.spaSubtotal || 0) +
-                              (selectedInvoice.foodSubtotal || 0) +
-                              (selectedInvoice.serviceSubtotal || 0) +
-                              (selectedInvoice.taxAndFees || 0)
+                            (selectedInvoice.spaSubtotal || 0) +
+                            (selectedInvoice.foodSubtotal || 0) +
+                            (selectedInvoice.serviceSubtotal || 0) +
+                            (selectedInvoice.taxAndFees || 0)
                           )}
                         </td>
                       </tr>
@@ -773,11 +765,10 @@ export default function ManagePayments() {
                     Trạng Thái Giao Dịch
                   </span>
                   <span
-                    className={`font-bold text-sm mt-0.5 block uppercase ${
-                      selectedInvoice.status?.toUpperCase() === "PAID"
+                    className={`font-bold text-sm mt-0.5 block uppercase ${selectedInvoice.status?.toUpperCase() === "PAID"
                         ? "text-green-700"
                         : "text-red-700"
-                    }`}
+                      }`}
                   >
                     {selectedInvoice.status?.toUpperCase() === "PAID"
                       ? "ĐÃ THANH TOÁN XONG"
@@ -861,7 +852,7 @@ export default function ManagePayments() {
                         <AlertCircle className="h-5 w-5 text-red-650 flex-shrink-0" />
                         <span className="font-bold">{modalError}</span>
                       </div>
-                      
+
                       {/* DOUBLE CONFIRMATION CONTAINER */}
                       {confirmStep === 0 && (
                         <div className="pt-2 border-t border-red-200/60 flex justify-end">
@@ -1070,9 +1061,8 @@ export default function ManagePayments() {
                   <div className="space-y-2 pt-1">
                     <span className="block text-xs font-bold text-sage-800">Phương thức thanh toán dư nợ:</span>
                     <div className="grid grid-cols-2 gap-3">
-                      <label className={`flex items-center gap-2 p-3 border rounded-lg cursor-pointer transition-all ${
-                        paymentMethod === "cash" ? "border-emerald-600 bg-emerald-50/20 font-bold text-sage-950 shadow-xs" : "border-sage-200 text-sage-600"
-                      }`}>
+                      <label className={`flex items-center gap-2 p-3 border rounded-lg cursor-pointer transition-all ${paymentMethod === "cash" ? "border-emerald-600 bg-emerald-50/20 font-bold text-sage-950 shadow-xs" : "border-sage-200 text-sage-600"
+                        }`}>
                         <input
                           type="radio"
                           name="paymentMethodModal"
@@ -1084,9 +1074,8 @@ export default function ManagePayments() {
                         <span className="text-xs font-bold">Tiền mặt tại quầy (POS)</span>
                       </label>
 
-                      <label className={`flex items-center gap-2 p-3 border rounded-lg cursor-pointer transition-all ${
-                        paymentMethod === "vnpay" ? "border-amber-600 bg-amber-50/20 font-bold text-sage-950 shadow-xs" : "border-sage-200 text-sage-600"
-                      }`}>
+                      <label className={`flex items-center gap-2 p-3 border rounded-lg cursor-pointer transition-all ${paymentMethod === "vnpay" ? "border-amber-600 bg-amber-50/20 font-bold text-sage-950 shadow-xs" : "border-sage-200 text-sage-600"
+                        }`}>
                         <input
                           type="radio"
                           name="paymentMethodModal"
@@ -1179,9 +1168,8 @@ export default function ManagePayments() {
                       type="button"
                       onClick={handleExecutePayment}
                       disabled={!canConfirm || actionLoading === paymentInvoice.invoiceId}
-                      className={`px-6 py-2.5 text-white font-black text-xs uppercase tracking-wider cursor-pointer disabled:bg-gray-300 disabled:text-gray-500 disabled:border-gray-300 disabled:cursor-not-allowed disabled:shadow-none flex items-center gap-2 rounded-lg shadow-md transition-all active:scale-95 ${
-                        paymentMethod === "vnpay" ? "bg-amber-600 hover:bg-amber-700 border border-amber-700" : "bg-emerald-600 hover:bg-emerald-700 border border-emerald-700"
-                      }`}
+                      className={`px-6 py-2.5 text-white font-black text-xs uppercase tracking-wider cursor-pointer disabled:bg-gray-300 disabled:text-gray-500 disabled:border-gray-300 disabled:cursor-not-allowed disabled:shadow-none flex items-center gap-2 rounded-lg shadow-md transition-all active:scale-95 ${paymentMethod === "vnpay" ? "bg-amber-600 hover:bg-amber-700 border border-amber-700" : "bg-emerald-600 hover:bg-emerald-700 border border-emerald-700"
+                        }`}
                     >
                       {actionLoading === paymentInvoice.invoiceId ? (
                         <>
