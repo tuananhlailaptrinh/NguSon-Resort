@@ -25,7 +25,7 @@ export default function Login() {
   const [error, setError] = useState("");
   // State lưu trạng thái loading khi submit form
   const [loading, setLoading] = useState(false);
-  
+
   // Custom states for animated floating placeholders
   const [emailFocused, setEmailFocused] = useState(false);
   const [passwordFocused, setPasswordFocused] = useState(false);
@@ -103,7 +103,7 @@ export default function Login() {
         }
 
         alert(t("auth.login.googleSuccess").replace("{name}", data.fullName));
-        
+
         const role = data.role.toUpperCase();
         localStorage.removeItem("specialistRole");
         sessionStorage.removeItem("specialistRole");
@@ -141,7 +141,7 @@ export default function Login() {
     setError("");
 
     const normalizedEmail = email.toLowerCase();
-    
+
     let loginEmail = email;
     if (!email.includes("@")) {
       if (email === "admin") loginEmail = "admin@nguson.com";
@@ -195,7 +195,7 @@ export default function Login() {
         }
 
         alert(`Đăng nhập hệ thống thành công! Chào mừng ${data.fullName}`);
-        
+
         const role = data.role.toUpperCase();
         localStorage.removeItem("specialistRole");
         sessionStorage.removeItem("specialistRole");
@@ -235,14 +235,13 @@ export default function Login() {
       <div className="absolute inset-0 bg-[#faf8f5]/85 backdrop-blur-md" />
 
       {/* Login Card (Ivory glass container) */}
-      <div 
-        className={`relative z-10 w-full max-w-md bg-white/95 backdrop-blur-xl border border-[#cda250]/25 rounded-2xl shadow-[0_30px_70px_rgba(26,44,34,0.08)] p-8 sm:p-10 transition-all duration-[1200ms] ease-out transform ${
-          mounted ? "opacity-100 scale-100" : "opacity-0 scale-95"
-        }`}
+      <div
+        className={`relative z-10 w-full max-w-md bg-white/95 backdrop-blur-xl border border-[#cda250]/25 rounded-2xl shadow-[0_30px_70px_rgba(26,44,34,0.08)] p-8 sm:p-10 transition-all duration-[1200ms] ease-out transform ${mounted ? "opacity-100 scale-100" : "opacity-0 scale-95"
+          }`}
       >
-        
+
         {/* Back button */}
-        <div 
+        <div
           className={`transition-all duration-700 transform ${mounted ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4"}`}
           style={{ transitionDelay: "100ms" }}
         >
@@ -256,7 +255,7 @@ export default function Login() {
         </div>
 
         {/* Branding Header */}
-        <div 
+        <div
           className={`text-center mb-8 space-y-3 transition-all duration-700 transform ${mounted ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4"}`}
           style={{ transitionDelay: "200ms" }}
         >
@@ -273,7 +272,7 @@ export default function Login() {
 
         {/* Error message */}
         {error && (
-          <div 
+          <div
             className="mb-6 p-4 rounded-lg bg-red-50 text-red-700 text-xs sm:text-sm border border-red-200 animate-fade-in"
           >
             {error}
@@ -282,19 +281,18 @@ export default function Login() {
 
         {/* Form fields */}
         <form onSubmit={handleSubmit} className="space-y-6" autoComplete="off">
-          
+
           {/* Email / Username field */}
-          <div 
+          <div
             className={`space-y-1.5 transition-all duration-700 transform ${mounted ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4"}`}
             style={{ transitionDelay: "300ms" }}
           >
             <div className="relative border-b border-[#cda250]/30 focus-within:border-[#b28a50] transition-colors duration-300 py-2">
-              <label 
-                className={`absolute left-9 transition-all duration-300 pointer-events-none ${
-                  emailActive 
-                    ? "-top-3.5 text-[#b28a50] text-[9px] font-bold uppercase tracking-wider" 
+              <label
+                className={`absolute left-9 transition-all duration-300 pointer-events-none ${emailActive
+                    ? "-top-3.5 text-[#b28a50] text-[9px] font-bold uppercase tracking-wider"
                     : "top-2 text-sage-500 text-xs font-light"
-                }`}
+                  }`}
               >
                 {t("auth.login.emailOrPhone")}
               </label>
@@ -314,17 +312,16 @@ export default function Login() {
           </div>
 
           {/* Password field */}
-          <div 
+          <div
             className={`space-y-1.5 transition-all duration-700 transform ${mounted ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4"}`}
             style={{ transitionDelay: "400ms" }}
           >
             <div className="relative border-b border-[#cda250]/30 focus-within:border-[#b28a50] transition-colors duration-300 py-2">
-              <label 
-                className={`absolute left-9 transition-all duration-300 pointer-events-none ${
-                  passwordActive 
-                    ? "-top-3.5 text-[#b28a50] text-[9px] font-bold uppercase tracking-wider" 
+              <label
+                className={`absolute left-9 transition-all duration-300 pointer-events-none ${passwordActive
+                    ? "-top-3.5 text-[#b28a50] text-[9px] font-bold uppercase tracking-wider"
                     : "top-2 text-sage-500 text-xs font-light"
-                }`}
+                  }`}
               >
                 {t("auth.login.password")}
               </label>
@@ -355,7 +352,7 @@ export default function Login() {
           </div>
 
           {/* Remember me & Forgot Password */}
-          <div 
+          <div
             className={`flex items-center justify-between text-xs pt-1 transition-all duration-700 transform ${mounted ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4"}`}
             style={{ transitionDelay: "500ms" }}
           >
@@ -377,7 +374,7 @@ export default function Login() {
           </div>
 
           {/* Submit button */}
-          <div 
+          <div
             className={`transition-all duration-700 transform ${mounted ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4"}`}
             style={{ transitionDelay: "600ms" }}
           >
@@ -391,7 +388,7 @@ export default function Login() {
         </form>
 
         {/* Social Login Division */}
-        <div 
+        <div
           className={`relative my-8 transition-all duration-700 transform ${mounted ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4"}`}
           style={{ transitionDelay: "700ms" }}
         >
@@ -406,7 +403,7 @@ export default function Login() {
         </div>
 
         {/* Social Login Button */}
-        <div 
+        <div
           className={`w-full transition-all duration-700 transform ${mounted ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4"}`}
           style={{ transitionDelay: "800ms" }}
         >
@@ -425,7 +422,7 @@ export default function Login() {
         </div>
 
         {/* Link to Register */}
-        <div 
+        <div
           className={`text-center mt-8 pt-4 border-t border-[#cda250]/15 text-xs transition-all duration-700 transform ${mounted ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4"}`}
           style={{ transitionDelay: "900ms" }}
         >

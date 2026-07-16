@@ -85,3 +85,5 @@ node_modules/.vite/
 **/google-calendar-credentials*.json
 05-Development/backend/credentials/
 credentials/
+05-Development/backend/uploads/
+uploads/

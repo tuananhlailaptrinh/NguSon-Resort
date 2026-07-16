@@ -2,11 +2,12 @@ import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { Search, Edit, X, Shield, AlertCircle, Loader2, Eye, Users, Bed, CreditCard, Calendar, Plus, LogOut, UserCheck, CheckCircle } from "lucide-react";
 import { staffApi, bookingApi, masterDataApi, paymentApi, spaApi, bookingLookupApi } from "../../api";
+import DocumentUploadControl from "../common/DocumentUploadControl";
 
 /**
  * UC08: ManageBookings — Arrivals Dashboard & Check-In Management.
  * Connects to real backend APIs for listing bookings and performing check-in.
- * Check-In modal collects CCCD/Passport per Vietnamese Residence Law 2020.
+ * Check-In modal collects CCCD/Passport document photos (2 sides for CCCD, 1 for Passport).
  * Enhanced with Overview Stat Cards, Date Filter, and Walk-in Guest Form.
  */
 export default function ManageBookings({
@@ -48,6 +49,9 @@ export default function ManageBookings({
   const [confirmIdentityDocument, setConfirmIdentityDocument] = useState("");
   const [documentType, setDocumentType] = useState("CCCD");
   const [nationality, setNationality] = useState("Vietnam");
+  const [primaryFrontFile, setPrimaryFrontFile] = useState(null);
+  const [primaryBackFile, setPrimaryBackFile] = useState(null);
+  const [previewImageUrl, setPreviewImageUrl] = useState(null);
   const [checkInLoading, setCheckInLoading] = useState(false);
   const [checkInError, setCheckInError] = useState(null);
   const [adultCount, setAdultCount] = useState(0);
@@ -153,6 +157,8 @@ export default function ManageBookings({
     setConfirmIdentityDocument("");
     setDocumentType("CCCD");
     setNationality("Vietnam");
+    setPrimaryFrontFile(null);
+    setPrimaryBackFile(null);
     setCheckInError(null);
 
     const accAdultsCount = Math.max(0, (booking.guestsCount || 1) - 1);
@@ -160,8 +166,17 @@ export default function ManageBookings({
 
     setAdultCount(accAdultsCount);
     setChildCount(accChildrenCount);
-    setAccompanyingAdults(Array.from({ length: accAdultsCount }, () => ({ fullName: "", documentType: "CCCD", identityDocument: "", confirmIdentityDocument: "" })));
-    setAccompanyingChildren(Array.from({ length: accChildrenCount }, () => ({ fullName: "", relationship: "Con" })));
+    setAccompanyingAdults(Array.from({ length: accAdultsCount }, () => ({
+      fullName: "",
+      relationship: "Khách đi cùng",
+      documentType: "CCCD",
+      frontFile: null,
+      backFile: null
+    })));
+    setAccompanyingChildren(Array.from({ length: accChildrenCount }, () => ({
+      fullName: "",
+      relationship: "Con"
+    })));
 
     setShowCheckInModal(true);
   };
@@ -173,7 +188,13 @@ export default function ManageBookings({
       const next = [...prev];
       if (count > prev.length) {
         for (let i = prev.length; i < count; i++) {
-          next.push({ fullName: "", documentType: "CCCD", identityDocument: "", confirmIdentityDocument: "" });
+          next.push({
+            fullName: "",
+            relationship: "Khách đi cùng",
+            documentType: "CCCD",
+            frontFile: null,
+            backFile: null
+          });
         }
       } else if (count < prev.length) {
         next.splice(count);
@@ -198,65 +219,39 @@ export default function ManageBookings({
     });
   };
 
-  // Perform Check-In via API
+  // Perform Check-In via API (FormData with photos)
   const handleCheckInSubmit = async (e) => {
     e.preventDefault();
-    if (!identityDocument.trim()) {
-      setCheckInError("Vui lòng nhập số CCCD / Hộ chiếu.");
+
+    // 1. Primary Guest Photo Validation
+    if (!primaryFrontFile) {
+      setCheckInError(`Vui lòng chụp hoặc tải ảnh Mặt trước ${documentType === "PASSPORT" ? "Hộ chiếu" : "Căn cước công dân"} cho khách chính.`);
+      return;
+    }
+    if (documentType === "CCCD" && !primaryBackFile) {
+      setCheckInError("Vui lòng chụp hoặc tải ảnh Mặt sau Căn cước công dân cho khách chính.");
       return;
     }
 
-    // 1. Double Entry matching check for primary guest
-    if (identityDocument.trim() !== confirmIdentityDocument.trim()) {
-      setCheckInError("Xác nhận số CCCD / Hộ chiếu của khách chính không khớp!");
-      return;
-    }
-
-    // 2. Format validation for primary guest
-    if (documentType === "CCCD") {
-      if (!/^0\d{11}$/.test(identityDocument.trim())) {
-        setCheckInError("Số Căn cước công dân (CCCD) phải có đúng 12 chữ số và bắt đầu bằng số 0.");
-        return;
-      }
-    } else if (documentType === "PASSPORT") {
-      if (!/^[A-Z0-9]{1,9}$/.test(identityDocument.trim())) {
-        setCheckInError("Số Hộ chiếu (Passport) chỉ được chứa chữ in hoa và chữ số, độ dài không quá 9 ký tự.");
-        return;
-      }
-    }
-
-    // 3. Validate accompanying adults fields
+    // 2. Accompanying Adults Validation
     for (let i = 0; i < accompanyingAdults.length; i++) {
       const adult = accompanyingAdults[i];
       if (!adult.fullName.trim()) {
-        setCheckInError(`Vui lòng nhập Họ và tên cho Khách đi cùng thứ ${i + 1}.`);
+        setCheckInError(`Vui lòng nhập Họ và tên cho Người lớn đi cùng thứ ${i + 1}.`);
         return;
       }
-      if (!adult.identityDocument.trim()) {
-        setCheckInError(`Vui lòng nhập Số giấy tờ cho Khách đi cùng thứ ${i + 1}.`);
-        return;
-      }
-      // Double Entry check
-      if (adult.identityDocument.trim() !== (adult.confirmIdentityDocument || "").trim()) {
-        setCheckInError(`Xác nhận số giấy tờ của Khách đi cùng thứ ${i + 1} không khớp!`);
-        return;
-      }
-      // Format validation
       const type = adult.documentType || "CCCD";
-      if (type === "CCCD") {
-        if (!/^0\d{11}$/.test(adult.identityDocument.trim())) {
-          setCheckInError(`Số CCCD của Khách đi cùng thứ ${i + 1} phải có đúng 12 chữ số và bắt đầu bằng số 0.`);
-          return;
-        }
-      } else if (type === "PASSPORT") {
-        if (!/^[A-Z0-9]{1,9}$/.test(adult.identityDocument.trim())) {
-          setCheckInError(`Số Hộ chiếu của Khách đi cùng thứ ${i + 1} chỉ được chứa chữ in hoa và chữ số, độ dài không quá 9 ký tự.`);
-          return;
-        }
+      if (!adult.frontFile) {
+        setCheckInError(`Vui lòng chụp hoặc tải ảnh Mặt trước ${type === "PASSPORT" ? "Hộ chiếu" : "CCCD"} cho Người lớn đi cùng thứ ${i + 1} (${adult.fullName}).`);
+        return;
+      }
+      if (type === "CCCD" && !adult.backFile) {
+        setCheckInError(`Vui lòng chụp hoặc tải ảnh Mặt sau CCCD cho Người lớn đi cùng thứ ${i + 1} (${adult.fullName}).`);
+        return;
       }
     }
 
-    // 4. Validate child fields
+    // 3. Accompanying Children Validation
     for (let i = 0; i < accompanyingChildren.length; i++) {
       if (!accompanyingChildren[i].fullName.trim()) {
         setCheckInError(`Vui lòng nhập Họ và tên cho Trẻ em thứ ${i + 1}.`);
@@ -264,47 +259,48 @@ export default function ManageBookings({
       }
     }
 
-    // 5. Check duplicate document numbers in the form
-    const formDocs = [identityDocument.trim()];
-    for (let i = 0; i < accompanyingAdults.length; i++) {
-      const doc = accompanyingAdults[i].identityDocument.trim();
-      if (formDocs.includes(doc)) {
-        setCheckInError(`Phát hiện số giấy tờ bị trùng lặp trong đoàn check-in: ${doc}`);
-        return;
-      }
-      formDocs.push(doc);
-    }
-
     setCheckInLoading(true);
     setCheckInError(null);
     try {
       const mappedGuests = [
-        ...accompanyingAdults.map(a => ({ 
-          fullName: a.fullName.trim(), 
-          identityDocument: a.identityDocument.trim(), 
+        ...accompanyingAdults.map((a) => ({
+          fullName: a.fullName.trim(),
+          identityDocument: null,
           documentType: a.documentType || "CCCD",
-          relationship: "Khách đi cùng", 
-          isChild: false 
+          relationship: a.relationship || "Khách đi cùng",
+          isChild: false
         })),
-        ...accompanyingChildren.map(c => ({ 
-          fullName: c.fullName.trim(), 
-          identityDocument: null, 
+        ...accompanyingChildren.map((c) => ({
+          fullName: c.fullName.trim(),
+          identityDocument: null,
           documentType: "CCCD",
-          relationship: c.relationship.trim(), 
-          isChild: true 
+          relationship: c.relationship.trim(),
+          isChild: true
         }))
       ];
 
-      await staffApi.performCheckIn({
+      const checkInDTO = {
         bookingId: checkInBooking.bookingId,
-        identityDocument: identityDocument.trim(),
         documentType: documentType,
         nationality: nationality.trim(),
         accompanyingGuests: mappedGuests
+      };
+
+      const formData = new FormData();
+      formData.append("data", JSON.stringify(checkInDTO));
+
+      if (primaryFrontFile) formData.append("primaryFrontImage", primaryFrontFile);
+      if (primaryBackFile) formData.append("primaryBackImage", primaryBackFile);
+
+      accompanyingAdults.forEach((adult, index) => {
+        if (adult.frontFile) formData.append(`acc_${index}_frontImage`, adult.frontFile);
+        if (adult.backFile) formData.append(`acc_${index}_backImage`, adult.backFile);
       });
+
+      await staffApi.performCheckIn(formData);
       setShowCheckInModal(false);
       await loadAllData();
-      alert(`Check-in thành công cho khách ${checkInBooking.guestName}!`);
+      alert(`Check-in bằng ảnh thành công cho khách ${checkInBooking.guestName}!`);
     } catch (err) {
       setCheckInError(err.message || "Không thể thực hiện check-in.");
     } finally {
@@ -1748,41 +1744,24 @@ export default function ManageBookings({
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-[10px] font-bold uppercase tracking-wider text-sage-500 mb-1">
-                    Số {documentType === "CCCD" ? "CCCD" : "Hộ chiếu"} <span className="text-red-500">*</span>
-                  </label>
-                  <input
-                    type="text"
-                    value={identityDocument}
-                    onChange={(e) => setIdentityDocument(e.target.value)}
-                    placeholder={documentType === "CCCD" ? "VD: 001123456789 (12 số)" : "VD: B1234567"}
-                    className="w-full p-2.5 border border-primary-100 text-xs focus:outline-primary-200"
-                    required
-                  />
-                </div>
-                <div>
-                  <label className="block text-[10px] font-bold uppercase tracking-wider text-sage-500 mb-1">
-                    Xác nhận số {documentType === "CCCD" ? "CCCD" : "Hộ chiếu"} <span className="text-red-500">*</span>
-                  </label>
-                  <input
-                    type="text"
-                    value={confirmIdentityDocument}
-                    onChange={(e) => setConfirmIdentityDocument(e.target.value)}
-                    placeholder="Nhập lại chính xác"
-                    className="w-full p-2.5 border border-primary-100 text-xs focus:outline-primary-200"
-                    required
-                  />
-                </div>
-              </div>
+              {/* Primary Guest Document Upload */}
+              <DocumentUploadControl
+                title="Ảnh Giấy Tờ Tùy Thân Khách Chính *"
+                documentType={documentType}
+                onDocumentTypeChange={setDocumentType}
+                frontFile={primaryFrontFile}
+                backFile={primaryBackFile}
+                onFrontChange={setPrimaryFrontFile}
+                onBackChange={setPrimaryBackFile}
+                disabled={checkInLoading}
+              />
 
               {/* Accompanying Guests Config */}
               <div className="border-t border-primary-100 pt-3 space-y-3">
                 <h4 className="text-xs font-bold text-sage-800 uppercase tracking-wide">
                   Khách đi cùng phòng
                 </h4>
-                
+
                 <div className="grid grid-cols-2 gap-3 text-xs">
                   <div>
                     <label className="block text-[10px] font-semibold text-sage-500 uppercase mb-1">
@@ -1812,75 +1791,80 @@ export default function ManageBookings({
 
                 {/* Accompanying Adults list */}
                 {accompanyingAdults.map((adult, index) => (
-                  <div key={`adult-${index}`} className="p-3 bg-sage-50/50 border border-primary-50 rounded space-y-2.5 text-xs">
-                    <span className="font-semibold text-sage-700 text-[10px] block uppercase">
+                  <div key={`adult-${index}`} className="p-3 bg-sage-50/50 border border-primary-100 rounded space-y-3 text-xs">
+                    <span className="font-semibold text-amber-800 text-[11px] block uppercase">
                       Người lớn đi cùng #{index + 1}
                     </span>
-                    <div className="grid grid-cols-2 gap-2">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                       <input
                         type="text"
-                        placeholder="Họ và tên"
+                        placeholder="Họ và tên người phụ thuộc *"
                         value={adult.fullName}
                         onChange={(e) => {
                           const updated = [...accompanyingAdults];
                           updated[index].fullName = e.target.value;
                           setAccompanyingAdults(updated);
                         }}
-                        className="p-2 border border-primary-100 rounded bg-white text-xs col-span-2"
+                        className="p-2 border border-primary-100 rounded bg-white text-xs font-semibold"
                         required
                       />
-                      <div className="col-span-2 grid grid-cols-3 gap-2">
-                        <select
-                          value={adult.documentType || "CCCD"}
-                          onChange={(e) => {
-                            const updated = [...accompanyingAdults];
-                            updated[index].documentType = e.target.value;
-                            setAccompanyingAdults(updated);
-                          }}
-                          className="p-2 border border-primary-100 rounded bg-white text-xs"
-                        >
-                          <option value="CCCD">CCCD</option>
-                          <option value="PASSPORT">Passport</option>
-                        </select>
-                        <input
-                          type="text"
-                          placeholder={adult.documentType === "PASSPORT" ? "Số Hộ chiếu" : "Số CCCD"}
-                          value={adult.identityDocument}
-                          onChange={(e) => {
-                            const updated = [...accompanyingAdults];
-                            updated[index].identityDocument = e.target.value;
-                            setAccompanyingAdults(updated);
-                          }}
-                          className="p-2 border border-primary-100 rounded bg-white text-xs"
-                          required
-                        />
-                        <input
-                          type="text"
-                          placeholder="Xác nhận số"
-                          value={adult.confirmIdentityDocument || ""}
-                          onChange={(e) => {
-                            const updated = [...accompanyingAdults];
-                            updated[index].confirmIdentityDocument = e.target.value;
-                            setAccompanyingAdults(updated);
-                          }}
-                          className="p-2 border border-primary-100 rounded bg-white text-xs"
-                          required
-                        />
-                      </div>
+                      <select
+                        value={adult.relationship || "Khách đi cùng"}
+                        onChange={(e) => {
+                          const updated = [...accompanyingAdults];
+                          updated[index].relationship = e.target.value;
+                          setAccompanyingAdults(updated);
+                        }}
+                        className="p-2 border border-primary-100 rounded bg-white text-xs"
+                      >
+                        <option value="Khách đi cùng">Khách đi cùng</option>
+                        <option value="Vợ/Chồng">Vợ / Chồng</option>
+                        <option value="Họ hàng">Họ hàng</option>
+                        <option value="Bạn bè">Bạn bè</option>
+                        <option value="Khác">Quan hệ khác</option>
+                      </select>
                     </div>
+
+                    <DocumentUploadControl
+                      title={`Ảnh giấy tờ Người lớn đi cùng #${index + 1}`}
+                      documentType={adult.documentType || "CCCD"}
+                      onDocumentTypeChange={(type) => {
+                        const updated = [...accompanyingAdults];
+                        updated[index].documentType = type;
+                        setAccompanyingAdults(updated);
+                      }}
+                      frontFile={adult.frontFile}
+                      backFile={adult.backFile}
+                      onFrontChange={(file) => {
+                        const updated = [...accompanyingAdults];
+                        updated[index].frontFile = file;
+                        setAccompanyingAdults(updated);
+                      }}
+                      onBackChange={(file) => {
+                        const updated = [...accompanyingAdults];
+                        updated[index].backFile = file;
+                        setAccompanyingAdults(updated);
+                      }}
+                      disabled={checkInLoading}
+                    />
                   </div>
                 ))}
 
                 {/* Accompanying Children list */}
                 {accompanyingChildren.map((child, index) => (
-                  <div key={`child-${index}`} className="p-3 bg-sky-50/20 border border-sky-100 rounded space-y-2 text-xs">
-                    <span className="font-semibold text-sky-700 text-[10px] block uppercase">
-                      Trẻ em đi cùng #{index + 1}
-                    </span>
+                  <div key={`child-${index}`} className="p-3 bg-sky-50/30 border border-sky-100 rounded space-y-2 text-xs">
+                    <div className="flex items-center justify-between">
+                      <span className="font-semibold text-sky-800 text-[10px] uppercase">
+                        Trẻ em đi cùng #{index + 1}
+                      </span>
+                      <span className="px-2 py-0.5 bg-sky-100 text-sky-800 text-[10px] font-semibold rounded-full border border-sky-200">
+                        👶 Trẻ em (Miễn ảnh giấy tờ)
+                      </span>
+                    </div>
                     <div className="grid grid-cols-2 gap-2">
                       <input
                         type="text"
-                        placeholder="Họ và tên"
+                        placeholder="Họ và tên trẻ em *"
                         value={child.fullName}
                         onChange={(e) => {
                           const updated = [...accompanyingChildren];
@@ -1902,7 +1886,6 @@ export default function ManageBookings({
                         <option value="Con">Con ruột</option>
                         <option value="Cháu">Cháu</option>
                         <option value="Em">Em</option>
-                        <option value="Bố/Mẹ">Bố / Mẹ</option>
                         <option value="Khác">Quan hệ khác</option>
                       </select>
                     </div>
@@ -2258,6 +2241,34 @@ export default function ManageBookings({
                 </div>
               </div>
             )}
+          </div>
+        </div>
+      )}
+
+      {/* Lightbox Image Preview Modal */}
+      {previewImageUrl && (
+        <div
+          className="fixed inset-0 z-50 bg-black/85 backdrop-blur-xs flex items-center justify-center p-4 animate-fade-in"
+          onClick={() => setPreviewImageUrl(null)}
+        >
+          <div
+            className="relative bg-white p-2 rounded-2xl max-w-3xl w-full max-h-[90vh] overflow-hidden flex flex-col items-center justify-center shadow-2xl border border-gray-200"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              onClick={() => setPreviewImageUrl(null)}
+              className="absolute top-3 right-3 z-10 p-2 bg-black/60 hover:bg-black text-white rounded-full transition-transform hover:scale-110"
+              title="Đóng"
+            >
+              <X className="w-5 h-5" />
+            </button>
+
+            <img
+              src={previewImageUrl.startsWith("http") || previewImageUrl.startsWith("/uploads") ? previewImageUrl : `http://localhost:8080/api${previewImageUrl}`}
+              alt="Ảnh giấy tờ tùy thân"
+              className="w-full max-h-[82vh] object-contain rounded-xl"
+            />
           </div>
         </div>
       )}

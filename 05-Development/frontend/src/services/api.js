@@ -126,6 +126,28 @@ export const userApi = {
   /** GET /users/me — Lấy thông tin tài khoản */
   getProfile: () => apiRequest("/users/me"),
 
+  /** UC08: POST /v1/check-in — Thực hiện check-in (nhận JSON hoặc FormData) */
+  performCheckIn: (dtoOrFormData) => {
+    if (dtoOrFormData instanceof FormData) {
+      const token = localStorage.getItem("token") || sessionStorage.getItem("token");
+      return fetch(`${BASE_URL}/v1/check-in`, {
+        method: "POST",
+        headers: {
+          ...(token ? { Authorization: `Bearer ${token}` } : {})
+        },
+        body: dtoOrFormData
+      }).then(async res => {
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.message || `Lỗi ${res.status}`);
+        return data;
+      });
+    }
+    return apiRequest("/v1/check-in", {
+      method: "POST",
+      body: JSON.stringify(dtoOrFormData),
+    });
+  },
+
   /** PUT /users/me — Cập nhật tên, SĐT, CCCD */
   updateProfile: (dto) =>
     apiRequest("/users/me", {

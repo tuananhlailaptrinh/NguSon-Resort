@@ -40,7 +40,7 @@ public class SecurityConfig {
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth
                 // Static resources
-                .requestMatchers("/", "/index.html", "/static/**", "/css/**", "/js/**", "/favicon.ico").permitAll()
+                .requestMatchers("/", "/index.html", "/static/**", "/css/**", "/js/**", "/favicon.ico", "/uploads/**").permitAll()
                 // Auth endpoints – Public (UC01)
                 .requestMatchers("/auth/**").permitAll()
                 // Public booking, invoice, feedback and complaints endpoints

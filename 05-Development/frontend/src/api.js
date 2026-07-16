@@ -306,12 +306,27 @@ export const staffApi = {
   /** GET /v1/check-in/guests — Danh sách khách lưu trú */
   getGuests: () => apiRequest("/v1/check-in/guests"),
 
-  /** UC08: POST /v1/check-in â€” Thá»±c hiá»‡n check-in */
-  performCheckIn: (dto) =>
-    apiRequest("/v1/check-in", {
+  /** UC08: POST /v1/check-in — Thực hiện check-in (nhận JSON hoặc FormData) */
+  performCheckIn: (dtoOrFormData) => {
+    if (dtoOrFormData instanceof FormData) {
+      const token = getAuthToken();
+      return fetch(`${BASE_URL}/v1/check-in`, {
+        method: "POST",
+        headers: {
+          ...(token ? { Authorization: `Bearer ${token}` } : {})
+        },
+        body: dtoOrFormData
+      }).then(async res => {
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.message || `Lỗi ${res.status}`);
+        return data;
+      });
+    }
+    return apiRequest("/v1/check-in", {
       method: "POST",
-      body: JSON.stringify(dto),
-    }),
+      body: JSON.stringify(dtoOrFormData),
+    });
+  },
 
 
   getFoodMenu: () => apiRequest("/chef/menu"),

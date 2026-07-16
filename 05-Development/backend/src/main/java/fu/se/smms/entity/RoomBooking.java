@@ -73,6 +73,15 @@ public class RoomBooking {
     @Column(name = "children_count")
     private Integer childrenCount;
 
+    @Column(name = "document_type", length = 20)
+    private String documentType;
+
+    @Column(name = "identity_front_image_url", length = 500)
+    private String identityFrontImageUrl;
+
+    @Column(name = "identity_back_image_url", length = 500)
+    private String identityBackImageUrl;
+
     @OneToMany(mappedBy = "roomBooking", fetch = FetchType.LAZY, cascade = CascadeType.ALL)
     private List<RoomBookingDetail> details;
 
@@ -157,4 +166,13 @@ public class RoomBooking {
 
     public Integer getChildrenCount() { return childrenCount; }
     public void setChildrenCount(Integer childrenCount) { this.childrenCount = childrenCount; }
+
+    public String getDocumentType() { return documentType; }
+    public void setDocumentType(String documentType) { this.documentType = documentType; }
+
+    public String getIdentityFrontImageUrl() { return identityFrontImageUrl; }
+    public void setIdentityFrontImageUrl(String identityFrontImageUrl) { this.identityFrontImageUrl = identityFrontImageUrl; }
+
+    public String getIdentityBackImageUrl() { return identityBackImageUrl; }
+    public void setIdentityBackImageUrl(String identityBackImageUrl) { this.identityBackImageUrl = identityBackImageUrl; }
 }
