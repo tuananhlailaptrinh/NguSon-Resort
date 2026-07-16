@@ -6,7 +6,6 @@ import {
   UserCheck, 
   Baby, 
   RefreshCw, 
-  FileSpreadsheet,
   AlertCircle,
   ArrowLeft,
   ChevronRight,
@@ -21,6 +20,7 @@ import {
   ExternalLink,
   Printer,
   FileText,
+  FileSpreadsheet,
   CheckCircle2
 } from "lucide-react";
 
@@ -56,6 +56,35 @@ export default function ManageGuests() {
   useEffect(() => {
     fetchGuests();
   }, []);
+
+  const handleExport = () => {
+    if (!guests || guests.length === 0) {
+      alert("Không có dữ liệu khách lưu trú để xuất báo cáo.");
+      return;
+    }
+
+    const headers = ["Mã Đơn", "Phòng", "Họ và Tên", "Mối Quan Hệ", "Loại Giấy Tờ", "Số Giấy Tờ", "Quốc Tịch", "Loại Khách"];
+    const rows = guests.map((g) => [
+      `#BK-${g.bookingId}`,
+      g.roomNumber || "Chưa gán",
+      `"${g.fullName || ""}"`,
+      `"${g.relationship || "Khách lưu trú"}"`,
+      g.documentType || "CCCD",
+      `"${g.identityDocument || "—"}"`,
+      `"${g.nationality || "Việt Nam"}"`,
+      g.isChild ? "Trẻ em" : "Người lớn"
+    ]);
+
+    const csvContent = "\uFEFF" + [headers.join(","), ...rows.map(e => e.join(","))].join("\n");
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.setAttribute("href", url);
+    link.setAttribute("download", `Bao_Cao_Khai_Bao_Tru_Cu_${new Date().toISOString().split("T")[0]}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
 
   const formatDate = (dateStr) => {
     if (!dateStr) return "—";
@@ -121,10 +150,6 @@ export default function ManageGuests() {
     return groupedBookings.find(b => b.bookingId === selectedBookingId);
   }, [groupedBookings, selectedBookingId]);
 
-  const handleExport = () => {
-    alert("Đang xuất danh sách khai báo cư trú (Excel)...");
-  };
-
   // If a booking is selected, display the detailed list of guests inside it
   if (selectedBooking) {
     const adults = selectedBooking.members.filter(m => !m.isChild);
@@ -150,13 +175,6 @@ export default function ManageGuests() {
             >
               <Printer className="h-4 w-4" />
               In Tờ Khai Cư Trú (Bản Công An)
-            </button>
-            <button
-              onClick={handleExport}
-              className="px-4 py-2.5 bg-primary-750 text-xs text-white hover:bg-primary-850 font-bold rounded-lg flex items-center gap-2 cursor-pointer transition-colors duration-150 shadow-sm"
-            >
-              <FileSpreadsheet className="h-4 w-4" />
-              Xuất File Excel
             </button>
           </div>
         </div>

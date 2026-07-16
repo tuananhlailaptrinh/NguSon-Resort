@@ -1047,15 +1047,6 @@ export default function ManageBookings({
                               </span>
                             )
                           )}
-                          {b.status === "CHECKED_IN" && (
-                            <button
-                              onClick={() => openCheckOutModal(b)}
-                              className="px-2.5 py-1.5 bg-red-700 hover:bg-red-850 text-white rounded-none text-[10px] font-semibold uppercase tracking-wider cursor-pointer flex items-center gap-1 transition-colors"
-                            >
-                              <LogOut className="h-3 w-3" />
-                              Check-out
-                            </button>
-                          )}
                           {onViewItinerary && (
                             <button
                               onClick={() => onViewItinerary(b.bookingId)}

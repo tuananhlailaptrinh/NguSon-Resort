@@ -69,3 +69,30 @@ Deposit Paid: 10,137,600 VNĐ
 Amount Due: 23,654,400 VNĐ
 Time Sent: 2026-07-13T08:57:53.771551900
 ========================================
+========================================
+INVOICE EMAIL
+Email: guest2@gmail.com
+Invoice: #NS-INV-54
+Guest: LÃª Minh ChÃ¢u
+Total: 7,040,000 VNĐ
+Payment Method: Tiền mặt tại quầy
+Time Sent: 2026-07-16T22:35:44.714619200
+========================================
+========================================
+INVOICE EMAIL
+Email: nghia2@gmail.com
+Invoice: #NS-INV-112
+Guest: thành 
+Total: 21,648,000 VNĐ
+Payment Method: Tiền mặt tại quầy
+Time Sent: 2026-07-16T23:09:59.385609500
+========================================
+========================================
+INVOICE EMAIL
+Email: nghiacoc2562005@gmail.com
+Invoice: #NS-INV-109
+Guest: b
+Total: 53,691,000 VNĐ
+Payment Method: Tiền mặt tại quầy
+Time Sent: 2026-07-16T23:15:45.141623200
+========================================
