@@ -78,9 +78,30 @@ public class DatabaseSeeder implements CommandLineRunner {
                     ALTER TABLE dbo.invoice ADD CONSTRAINT FK_invoice_voucher FOREIGN KEY (voucher_id) REFERENCES dbo.voucher (voucher_id);
                 END
                 """);
-            System.out.println("[DB Seeder] Successfully applied voucher migrations.");
+
+            System.out.println("[DB Seeder] Adding document_type, identity_front_image_url, and identity_back_image_url to room_booking if not exist...");
+            jdbcTemplate.execute("""
+                IF COL_LENGTH('dbo.room_booking','document_type') IS NULL
+                BEGIN
+                    ALTER TABLE dbo.room_booking ADD document_type VARCHAR(20) NULL;
+                END
+                """);
+            jdbcTemplate.execute("""
+                IF COL_LENGTH('dbo.room_booking','identity_front_image_url') IS NULL
+                BEGIN
+                    ALTER TABLE dbo.room_booking ADD identity_front_image_url VARCHAR(500) NULL;
+                END
+                """);
+            jdbcTemplate.execute("""
+                IF COL_LENGTH('dbo.room_booking','identity_back_image_url') IS NULL
+                BEGIN
+                    ALTER TABLE dbo.room_booking ADD identity_back_image_url VARCHAR(500) NULL;
+                END
+                """);
+
+            System.out.println("[DB Seeder] Successfully applied voucher and room_booking migrations.");
         } catch (Exception e) {
-            System.err.println("[DB Seeder] Warning: Could not run voucher migrations: " + e.getMessage());
+            System.err.println("[DB Seeder] Warning: Could not run voucher and room_booking migrations: " + e.getMessage());
         }
 
         try {
