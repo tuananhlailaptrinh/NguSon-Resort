@@ -43,15 +43,23 @@ public class SecurityConfig {
                 .requestMatchers("/", "/index.html", "/static/**", "/css/**", "/js/**", "/favicon.ico").permitAll()
                 // Auth endpoints – Public (UC01)
                 .requestMatchers("/auth/**").permitAll()
-                // Public booking, invoice, feedback and complaints endpoints
-                .requestMatchers("/bookings/**", "/invoices/**", "/feedback/**", "/complaints/**", "/vouchers/**").permitAll()
+                // Public bookings lookups, creates, and itinerary timelines (UC07)
+                .requestMatchers("/bookings/lookup", "/bookings/create", "/bookings/*/itinerary").permitAll()
+                // Public feedback, complaints, and vouchers endpoints
+                .requestMatchers("/feedback/**", "/complaints/**", "/vouchers/**").permitAll()
                 // Public read-only Master Data endpoints (Guest can browse)
                 .requestMatchers(HttpMethod.GET, "/spa-services", "/spa-services/**", "/retreat-packages", "/retreat-packages/**", "/room-types", "/room-types/**").permitAll()
                 .requestMatchers(HttpMethod.POST, "/retreat-packages/filter").permitAll()
-                // Chef and Kitchen Hub endpoints
-                .requestMatchers("/chef/**", "/guest/**").permitAll()
+                // Chef and Kitchen Hub endpoints – Restricted (UC20)
+                .requestMatchers("/chef/**").hasAnyRole("CHEF", "ADMIN", "MANAGER")
+                // Guest meal preselection/profile endpoints – Restricted (UC16)
+                .requestMatchers("/guest/**").authenticated()
                 // Booking wizard and online payment endpoints – Public (UC07)
-                .requestMatchers("/bookings/create", "/invoices/*", "/invoices/*/payment-url", "/invoices/vnpay-callback", "/invoices/vnpay-ipn", "/invoices/vnpay-return").permitAll()
+                .requestMatchers("/invoices/vnpay-callback", "/invoices/vnpay-ipn", "/invoices/vnpay-return", "/invoices/*/payment-url").permitAll()
+                // Invoice endpoints – Restricted
+                .requestMatchers("/invoices/**").authenticated()
+                // Bookings endpoints – Restricted
+                .requestMatchers("/bookings/**").authenticated()
                 // Admin-only endpoints (UC03, UC04)
                 .requestMatchers("/admin/**").hasRole("ADMIN")
                 // Medical profiles – Authenticated users only (UC02, UC05)

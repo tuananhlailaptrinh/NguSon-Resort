@@ -75,8 +75,18 @@ public class RoomBookingController {
      */
     @PutMapping("/{bookingId}/update")
     public ResponseEntity<?> updateBooking(@PathVariable Integer bookingId,
-                                            @RequestBody BookingRequestDTO request) {
+                                            @RequestBody BookingRequestDTO request,
+                                            org.springframework.security.core.Authentication authentication) {
         try {
+            String authenticatedEmail = authentication.getName();
+            boolean isStaffOrAdmin = authentication.getAuthorities().stream()
+                    .map(org.springframework.security.core.GrantedAuthority::getAuthority)
+                    .anyMatch(role -> role.equals("ROLE_ADMIN") || role.equals("ROLE_MANAGER") || role.equals("ROLE_RECEPTIONIST") || role.equals("ROLE_STAFF"));
+
+            if (!isStaffOrAdmin && !request.getEmail().equalsIgnoreCase(authenticatedEmail)) {
+                throw new RuntimeException("Bạn không có quyền cập nhật đặt phòng của người khác.");
+            }
+
             RoomBooking updated = roomBookingService.updateBooking(
                     bookingId, request.getEmail(), request.getPhone(), request);
             return ResponseEntity.ok(toBookingMap(updated));
@@ -101,10 +111,16 @@ public class RoomBookingController {
 
     @PostMapping("/{bookingId}/cancel")
     public ResponseEntity<?> cancelBooking(@PathVariable Integer bookingId,
-                                            @RequestBody Map<String, String> request) {
+                                            @RequestBody Map<String, String> request,
+                                            org.springframework.security.core.Authentication authentication) {
         try {
+            String email = authentication.getName();
+            boolean isStaffOrAdmin = authentication.getAuthorities().stream()
+                    .map(org.springframework.security.core.GrantedAuthority::getAuthority)
+                    .anyMatch(role -> role.equals("ROLE_ADMIN") || role.equals("ROLE_MANAGER") || role.equals("ROLE_RECEPTIONIST") || role.equals("ROLE_STAFF"));
+
             String reason = request.get("reason");
-            RoomBooking cancelled = roomBookingService.cancelBooking(bookingId, reason);
+            RoomBooking cancelled = roomBookingService.cancelBooking(bookingId, reason, email, isStaffOrAdmin);
             return ResponseEntity.ok(toBookingMap(cancelled));
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
@@ -113,10 +129,16 @@ public class RoomBookingController {
 
     @PostMapping("/detail/{detailId}/cancel")
     public ResponseEntity<?> cancelRoomBookingDetail(@PathVariable Integer detailId,
-                                                    @RequestBody Map<String, String> request) {
+                                                    @RequestBody Map<String, String> request,
+                                                    org.springframework.security.core.Authentication authentication) {
         try {
+            String email = authentication.getName();
+            boolean isStaffOrAdmin = authentication.getAuthorities().stream()
+                    .map(org.springframework.security.core.GrantedAuthority::getAuthority)
+                    .anyMatch(role -> role.equals("ROLE_ADMIN") || role.equals("ROLE_MANAGER") || role.equals("ROLE_RECEPTIONIST") || role.equals("ROLE_STAFF"));
+
             String reason = request.get("reason");
-            RoomBooking booking = roomBookingService.cancelRoomBookingDetail(detailId, reason);
+            RoomBooking booking = roomBookingService.cancelRoomBookingDetail(detailId, reason, email, isStaffOrAdmin);
             return ResponseEntity.ok(toBookingMap(booking));
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
