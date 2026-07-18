@@ -16,6 +16,10 @@ public class GuestResidencyDTO {
     private Boolean isChild;
     private LocalDateTime createdAt;
 
+    private String documentType;
+    private String identityFrontImageUrl;
+    private String identityBackImageUrl;
+
     // Representative Info
     private String representativeName;
     private String representativePhone;
@@ -23,6 +27,15 @@ public class GuestResidencyDTO {
     private String roomNumber;
 
     public GuestResidencyDTO() {}
+
+    public String getDocumentType() { return documentType; }
+    public void setDocumentType(String documentType) { this.documentType = documentType; }
+
+    public String getIdentityFrontImageUrl() { return identityFrontImageUrl; }
+    public void setIdentityFrontImageUrl(String identityFrontImageUrl) { this.identityFrontImageUrl = identityFrontImageUrl; }
+
+    public String getIdentityBackImageUrl() { return identityBackImageUrl; }
+    public void setIdentityBackImageUrl(String identityBackImageUrl) { this.identityBackImageUrl = identityBackImageUrl; }
 
     public Integer getGuestId() { return guestId; }
     public void setGuestId(Integer guestId) { this.guestId = guestId; }

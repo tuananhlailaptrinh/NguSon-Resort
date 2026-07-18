@@ -13,13 +13,14 @@ public class CheckInRequestDTO {
     @NotNull(message = "Mã đặt phòng là bắt buộc.")
     private Integer bookingId;
 
-    @NotBlank(message = "Số CCCD / Hộ chiếu là bắt buộc (Luật Cư trú 2020).")
     private String identityDocument;
 
     @NotBlank(message = "Quốc tịch là bắt buộc.")
     private String nationality;
 
     private String documentType; // CCCD or PASSPORT
+    private String identityFrontImageUrl;
+    private String identityBackImageUrl;
 
     private java.util.List<AccompanyingGuestDTO> accompanyingGuests;
 
@@ -27,6 +28,12 @@ public class CheckInRequestDTO {
 
     public String getDocumentType() { return documentType; }
     public void setDocumentType(String documentType) { this.documentType = documentType; }
+
+    public String getIdentityFrontImageUrl() { return identityFrontImageUrl; }
+    public void setIdentityFrontImageUrl(String identityFrontImageUrl) { this.identityFrontImageUrl = identityFrontImageUrl; }
+
+    public String getIdentityBackImageUrl() { return identityBackImageUrl; }
+    public void setIdentityBackImageUrl(String identityBackImageUrl) { this.identityBackImageUrl = identityBackImageUrl; }
 
     public Integer getBookingId() { return bookingId; }
     public void setBookingId(Integer bookingId) { this.bookingId = bookingId; }

@@ -33,15 +33,16 @@ export default function Payment() {
   const [isProcessing, setIsProcessing] = useState(false);
   const [isPaid, setIsPaid] = useState(false);
 
+  // Lấy role từ storage để xác định quyền hiển thị các tính năng dành cho nhân viên
   const userRole = (localStorage.getItem("userRole") || sessionStorage.getItem("userRole") || "").toUpperCase();
   const isStaff = ["RECEPTIONIST", "STAFF", "ADMIN", "MANAGER"].includes(userRole);
 
-  // Countdown Timer states (5 minutes timeout)
+  // Countdown Timer states (5 minutes = 300 giây timeout cho phiên thanh toán)
   const [timeLeft, setTimeLeft] = useState(300);
   const [showTimeoutModal, setShowTimeoutModal] = useState(false);
   const [isCancelling, setIsCancelling] = useState(false);
 
-  // Reset countdown whenever invoiceId changes
+  // Reset bộ đếm khi invoiceId thay đổi (người dùng chuyển sang hóa đơn khác)
   useEffect(() => {
     setTimeLeft(300);
     setShowTimeoutModal(false);
@@ -508,104 +509,89 @@ export default function Payment() {
             </div>
           ) : (
             /* Checkout page layout */
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
               
-              {/* Left Column: Summary of Booking */}
-              <div className="lg:col-span-5 bg-white border border-primary-100 p-6 sm:p-8 space-y-6 shadow-xs text-left">
-                <div className="border-b border-primary-100 pb-4">
-                  <span className="text-[10px] font-bold text-primary-750 uppercase tracking-widest block mb-1">
-                    Ngũ Sơn Resort & Spa
-                  </span>
-                  <h2 className="font-serif text-xl sm:text-2xl font-normal text-sage-950 mb-1">
-                    Chi Tiết Guest Folio
+              {/* Left Column: Summary of Booking (Guest Folio Streamlined) */}
+              <div className="lg:col-span-5 bg-white border border-primary-100 p-6 sm:p-7 space-y-6 shadow-sm text-left rounded-2xl">
+                {/* Header & Badges */}
+                <div className="border-b border-primary-100 pb-4 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[10px] font-black text-primary-750 uppercase tracking-widest block">
+                      Ngũ Sơn Resort & Spa
+                    </span>
+                    <span className="text-[10px] font-bold text-gray-500 uppercase tracking-wider bg-gray-100 px-2 py-0.5 rounded">
+                      GUEST FOLIO
+                    </span>
+                  </div>
+                  <h2 className="font-serif text-xl sm:text-2xl font-bold text-sage-950">
+                    Chi Tiết Hóa Đơn Thanh Toán
                   </h2>
+
+                  {/* Customer & Booking Badge IDs */}
+                  <div className="flex flex-wrap gap-2 pt-1">
+                    <span className="px-2.5 py-1 bg-primary-100 text-primary-950 font-bold text-xs rounded-md border border-primary-200">
+                      Mã KH: #USR-{invoice?.userId}
+                    </span>
+                    <span className="px-2.5 py-1 bg-amber-50 text-amber-900 font-bold text-xs rounded-md border border-amber-200 font-mono">
+                      Mã Đơn: #BK-{invoice?.bookingId}
+                    </span>
+                  </div>
                 </div>
 
-                {/* Countdown Timer Widget */}
+                {/* Countdown Timer Widget (5 mins timeout) */}
                 {invoice?.bookingStatus === "PENDING_DEPOSIT" && invoice?.status === "UNPAID" && !isPaid && (
-                  <div className="p-4 bg-red-50 border border-red-200/50 flex items-center justify-between text-xs text-red-700 font-semibold rounded-none animate-pulse">
-                    <span className="flex items-center">
-                      <AlertCircle className="h-4.5 w-4.5 text-red-650 mr-1.5 flex-shrink-0 animate-bounce" />
-                      Thời gian hoàn tất thanh toán cọc:
+                  <div className="p-3.5 bg-red-50 border border-red-200 flex items-center justify-between text-xs text-red-800 font-bold rounded-xl animate-pulse shadow-xs">
+                    <span className="flex items-center gap-1.5">
+                      <AlertCircle className="h-4 w-4 text-red-600 flex-shrink-0 animate-bounce" />
+                      Thời gian hoàn tất cọc (5 phút):
                     </span>
-                    <span className="font-mono text-sm bg-red-600 text-white px-2 py-0.5 rounded font-bold">
+                    <span className="font-mono text-sm bg-red-600 text-white px-2.5 py-1 rounded-lg font-black tracking-wider">
                       {Math.floor(timeLeft / 60).toString().padStart(2, '0')}:{(timeLeft % 60).toString().padStart(2, '0')}
                     </span>
                   </div>
                 )}
 
-                {/* Guest details items */}
-                <div className="space-y-4 text-xs sm:text-sm">
-                  <div className="flex items-center space-x-3 text-sage-700">
-                    <User className="h-4.5 w-4.5 text-primary-400 flex-shrink-0" />
-                    <div>
-                      <span className="text-[10px] uppercase text-sage-400 block tracking-wider leading-none mb-1">
-                        Thông tin khách hàng
-                      </span>
-                      <span className="font-semibold text-sage-900">Mã KH: #USR-{invoice?.userId}</span>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center space-x-3 text-sage-700">
-                    <Calendar className="h-4.5 w-4.5 text-primary-400 flex-shrink-0" />
-                    <div>
-                      <span className="text-[10px] uppercase text-sage-400 block tracking-wider leading-none mb-1">
-                        Mã đặt phòng liên kết
-                      </span>
-                      <span className="font-semibold text-sage-900">#BK-{invoice?.bookingId}</span>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Detailed Booked Items */}
-                <div className="border-t border-primary-100 pt-6 space-y-4 text-xs">
-                  <h3 className="font-serif font-bold text-sm text-sage-900 uppercase tracking-wider mb-2">
-                    Chi Tiết Dịch Vụ Đã Đặt
+                {/* Streamlined Booked Items Section */}
+                <div className="border border-primary-100 bg-[#fafbfa] p-4 rounded-xl space-y-3.5 text-xs">
+                  <h3 className="font-serif font-bold text-xs text-sage-900 uppercase tracking-wider border-b border-primary-100 pb-2">
+                    Các Hạng Mục Chi Phí Đã Đặt
                   </h3>
 
                   {/* Room & Nights */}
-                  <div className="space-y-1.5 border-b border-dashed border-primary-100 pb-3">
-                    <div className="flex justify-between font-semibold text-sage-900 text-[11px]">
-                      <span>🛏️ {itinerary?.roomTypeName || invoice?.roomNumber || "Phòng nghỉ dưỡng"}</span>
-                      <span className="font-mono">{invoice?.roomSubtotal ? formatCurrency(invoice.roomSubtotal) : "0 ₫"}</span>
+                  <div className="flex justify-between items-start border-b border-dashed border-primary-100 pb-2.5">
+                    <div>
+                      <span className="font-bold text-sage-900 block text-xs">
+                        🛏️ {itinerary?.roomTypeName || invoice?.roomNumber || "Phòng nghỉ dưỡng"}
+                      </span>
+                      <span className="text-[11px] text-sage-500 block mt-0.5">
+                        Phòng: <strong className="font-mono text-sage-800">{itinerary?.roomNumber || invoice?.roomNumber || "N/A"}</strong>
+                        {invoice?.checkInDate && invoice?.checkOutDate && (
+                          <span className="ml-1.5">
+                            ({Math.ceil((new Date(invoice.checkOutDate) - new Date(invoice.checkInDate)) / (1000 * 60 * 60 * 24)) || 1} đêm)
+                          </span>
+                        )}
+                      </span>
                     </div>
-                    <div className="text-[10px] text-sage-500 pl-4 space-y-0.5 font-light">
-                      <span className="block">Số phòng: {itinerary?.roomNumber || invoice?.roomNumber || "N/A"}</span>
-                      {invoice?.checkInDate && invoice?.checkOutDate && (
-                        <span className="block">
-                          Thời gian: {new Date(invoice.checkInDate).toLocaleDateString("vi-VN")} - {new Date(invoice.checkOutDate).toLocaleDateString("vi-VN")} ({Math.ceil((new Date(invoice.checkOutDate) - new Date(invoice.checkInDate)) / (1000 * 60 * 60 * 24)) || 1} đêm)
-                        </span>
-                      )}
-                    </div>
+                    <span className="font-mono font-bold text-sage-950">{invoice?.roomSubtotal ? formatCurrency(invoice.roomSubtotal) : "0 ₫"}</span>
                   </div>
 
                   {/* Spa & Retreat Packages */}
                   {(hasSpaBookings || hasPackages) && (
-                    <div className="space-y-1.5 border-b border-dashed border-primary-100 pb-3">
-                      <div className="font-semibold text-sage-900 text-[11px]">
-                        💆‍♀️ Trị liệu Spa & Gói dịch vụ:
-                      </div>
-                      <div className="space-y-2 pl-4">
+                    <div className="border-b border-dashed border-primary-100 pb-2.5 space-y-1">
+                      <span className="font-bold text-sage-900 block text-xs">💆‍♀️ Trị liệu Spa & Gói dịch vụ phát sinh:</span>
+                      <div className="space-y-1 pl-2 text-sage-700">
                         {/* Retreat Packages */}
                         {itinerary?.retreatPackages && itinerary.retreatPackages.length > 0 ? (
                           itinerary.retreatPackages.map((pkg, idx) => (
-                            <div key={`left-pkg-${idx}`} className="text-sage-600 text-[10px] font-light">
-                              <div className="font-medium text-primary-750">
-                                🎁 Gói dịch vụ: {pkg.name} ({pkg.durationDays} ngày)
-                              </div>
-                              <div className="text-[9px] text-sage-400 font-light block leading-relaxed mt-0.5">
-                                {pkg.description}
-                              </div>
+                            <div key={`left-pkg-${idx}`} className="flex justify-between text-[11px]">
+                              <span>• Gói: {pkg.name} ({pkg.durationDays} ngày)</span>
+                              <span className="font-mono">{formatCurrency(pkg.price)}</span>
                             </div>
                           ))
                         ) : itinerary?.packageName ? (
-                          <div className="text-sage-600 text-[10px] font-light">
-                            <div className="font-medium text-primary-750">
-                              🎁 Gói dịch vụ: {itinerary.packageName} ({itinerary.packageDurationDays} ngày)
-                            </div>
-                            <div className="text-[9px] text-sage-400 font-light block leading-relaxed mt-0.5">
-                              {itinerary.packageDescription}
-                            </div>
+                          <div className="flex justify-between text-[11px]">
+                            <span>• Gói: {itinerary.packageName} ({itinerary.packageDurationDays} ngày)</span>
+                            <span className="font-mono">{itinerary.packagePrice ? formatCurrency(itinerary.packagePrice) : "0 ₫"}</span>
                           </div>
                         ) : null}
 
@@ -613,43 +599,38 @@ export default function Payment() {
                         {itinerary?.timeline
                           ?.filter(e => e.type === "SPA" && e.status && (e.status.toUpperCase() === "CONFIRMED" || e.status.toUpperCase() === "COMPLETED"))
                           .map((event, idx) => (
-                            <div key={`left-spa-${idx}`} className="flex justify-between text-sage-600 text-[10px] font-light pt-1.5 border-t border-dashed border-sage-100/50">
-                              <div>
-                                <span>💆‍♀️ {event.title}</span>
-                                <span className="text-[9px] bg-primary-100 text-primary-800 px-1 py-0.2 ml-1 rounded font-medium">
-                                  {event.status.toUpperCase() === "COMPLETED" ? "Đã thực hiện" : "Đã đặt"}
-                                </span>
-                              </div>
+                            <div key={`left-spa-${idx}`} className="flex justify-between text-[11px]">
+                              <span>• Spa: {event.title}</span>
                               <span className="font-mono">{formatCurrency(event.price)}</span>
                             </div>
                           ))}
+                        
+                        {invoice?.spaChildDiscount > 0 && (
+                          <div className="flex justify-between text-emerald-700 font-bold text-[11px]">
+                            <span>👶 Giảm giá Trẻ em (Spa):</span>
+                            <span className="font-mono">-{formatCurrency(invoice.spaChildDiscount)}</span>
+                          </div>
+                        )}
                       </div>
                     </div>
                   )}
 
-                   {/* Food Orders */}
+                  {/* Food Orders */}
                   {itinerary?.timeline?.filter(e => e.type === "FOOD" && e.status && (e.status.toUpperCase() === "READY" || e.status.toUpperCase() === "DELIVERED" || e.status.toUpperCase() === "PENDING" || e.status.toUpperCase() === "PREPARING")).length > 0 && (
-                    <div className="space-y-1.5 border-b border-dashed border-primary-100 pb-3">
-                      <div className="font-semibold text-sage-900 text-[11px]">
-                        🍲 Dịch vụ ẩm thực F&B:
-                      </div>
-                      <div className="space-y-1.5 pl-4">
+                    <div className="space-y-1 border-b border-dashed border-primary-100 pb-2.5">
+                      <span className="font-bold text-sage-900 block text-xs">🍲 Dịch vụ ẩm thực F&B phát sinh:</span>
+                      <div className="space-y-1 pl-2 text-sage-700">
                         {itinerary.timeline
                           .filter(e => e.type === "FOOD" && e.status && (e.status.toUpperCase() === "READY" || e.status.toUpperCase() === "DELIVERED" || e.status.toUpperCase() === "PENDING" || e.status.toUpperCase() === "PREPARING"))
                           .map((event, idx) => (
-                            <div key={idx} className="flex justify-between text-sage-600 text-[10px] font-light">
-                              <div>
-                                <span>{event.title}</span>
-                                <span className="text-[9px] text-sage-400 font-light block sm:inline sm:ml-1">
-                                  ({event.description || "Số lượng: 1"})
-                                </span>
-                              </div>
+                            <div key={idx} className="flex justify-between text-[11px]">
+                              <span>• {event.title} ({event.description || "SL: 1"})</span>
                               <span className="font-mono">{formatCurrency(event.price)}</span>
                             </div>
                           ))}
                         {invoice?.foodChildDiscount > 0 && (
-                          <div className="flex justify-between text-emerald-700 text-[10px] font-semibold">
-                            <span>👶 Giảm giá ẩm thực Trẻ em:</span>
+                          <div className="flex justify-between text-emerald-700 font-bold text-[11px]">
+                            <span>👶 Giảm giá Trẻ em (Ẩm thực):</span>
                             <span className="font-mono">-{formatCurrency(invoice.foodChildDiscount)}</span>
                           </div>
                         )}
@@ -660,9 +641,9 @@ export default function Payment() {
 
                 {/* Voucher input form */}
                 {!isPaid && (
-                  <div className="border-t border-primary-100 pt-6 space-y-3">
+                  <div className="border border-primary-100 p-3.5 bg-white space-y-2 rounded-xl">
                     <h4 className="font-serif font-bold text-xs text-sage-900 uppercase tracking-wider">
-                      Mã Giảm Giá / Voucher
+                      Mã Giảm Giá / Voucher Ưu Đãi
                     </h4>
                     <div className="flex gap-2">
                       <input
@@ -671,14 +652,14 @@ export default function Payment() {
                         onChange={(e) => setVoucherCode(e.target.value)}
                         placeholder="Ví dụ: WELCOME10, NGUSON50..."
                         disabled={invoice?.discountAmount > 0 || isApplyingVoucher}
-                        className="flex-1 px-3 py-2 text-xs border border-primary-200 focus:outline-primary-300 uppercase bg-white disabled:bg-sage-50 disabled:text-sage-400"
+                        className="flex-1 px-3 py-2 text-xs border border-primary-300 focus:outline-primary-800 uppercase bg-white disabled:bg-sage-50 disabled:text-sage-400 font-mono font-bold rounded-lg"
                       />
                       {invoice?.discountAmount > 0 ? (
                         <button
                           type="button"
                           onClick={handleRemoveVoucher}
                           disabled={isApplyingVoucher}
-                          className="px-4 py-2 bg-red-100 hover:bg-red-200 text-red-750 text-xs font-semibold uppercase tracking-wider transition-all cursor-pointer"
+                          className="px-4 py-2 bg-red-100 hover:bg-red-200 text-red-800 text-xs font-bold uppercase tracking-wider transition-all cursor-pointer rounded-lg"
                         >
                           Gỡ bỏ
                         </button>
@@ -687,114 +668,92 @@ export default function Payment() {
                           type="button"
                           onClick={handleApplyVoucher}
                           disabled={isApplyingVoucher || !voucherCode.trim()}
-                          className="px-4 py-2 bg-primary-850 hover:bg-primary-900 text-white text-xs font-semibold uppercase tracking-wider disabled:opacity-50 transition-all cursor-pointer"
+                          className="px-5 py-2 bg-primary-800 hover:bg-primary-900 text-white text-xs font-bold uppercase tracking-wider disabled:opacity-50 transition-all cursor-pointer rounded-lg"
                         >
-                          {isApplyingVoucher ? "Đang áp dụng..." : "Áp dụng"}
+                          {isApplyingVoucher ? "Đang áp..." : "Áp dụng"}
                         </button>
                       )}
                     </div>
                     {invoice?.discountAmount > 0 && (
-                      <p className="text-[10px] text-green-700 font-medium">
-                        ✓ Đã áp dụng Voucher thành công!
+                      <p className="text-[11px] text-emerald-700 font-bold">
+                        ✓ Đã áp dụng mã Voucher ({invoice.voucherCode}) - Giảm {formatCurrency(invoice.discountAmount)}
                       </p>
                     )}
                   </div>
                 )}
 
-                {/* Price summary table */}
-                <div className="border-t border-primary-100 pt-6 space-y-3.5 text-xs sm:text-sm">
-                  <div className="flex justify-between">
-                    <span className="text-sage-500 font-light">Tiền phòng (Villa):</span>
-                    <span className="font-semibold font-mono">{formatCurrency(invoice?.roomSubtotal)}</span>
+                {/* Price Summary Breakdown Box (Clean & Streamlined) */}
+                <div className="border border-primary-100 p-4 bg-primary-50/20 space-y-2.5 text-xs rounded-xl">
+                  <div className="flex justify-between text-sage-700">
+                    <span>Tiền phòng (Villa):</span>
+                    <span className="font-semibold font-mono text-sage-950">{formatCurrency(invoice?.roomSubtotal)}</span>
                   </div>
-                  <div className="flex justify-between">
-                    <span className="text-sage-500 font-light">Trị liệu Spa phát sinh:</span>
-                    <span className="font-semibold font-mono">{formatCurrency((invoice?.spaSubtotal || 0) + (invoice?.spaChildDiscount || 0))}</span>
-                  </div>
-                  {invoice?.spaChildDiscount > 0 && (
-                    <div className="flex justify-between text-emerald-700 bg-emerald-50/30 p-1 px-2 font-semibold">
-                      <span>Giảm giá dịch vụ Trẻ em:</span>
-                      <span className="font-mono">-{formatCurrency(invoice.spaChildDiscount)}</span>
-                    </div>
-                  )}
-                  <div className="flex justify-between">
-                    <span className="text-sage-500 font-light">Dịch vụ ẩm thực F&B phát sinh:</span>
-                    <span className="font-semibold font-mono">{formatCurrency((invoice?.foodSubtotal || 0) + (invoice?.foodChildDiscount || 0))}</span>
-                  </div>
-                  {invoice?.foodChildDiscount > 0 && (
-                    <div className="flex justify-between text-emerald-700 bg-emerald-50/30 p-1 px-2 font-semibold">
-                      <span>Giảm giá ẩm thực Trẻ em:</span>
-                      <span className="font-mono">-{formatCurrency(invoice.foodChildDiscount)}</span>
-                    </div>
-                  )}
-                  <div className="flex justify-between">
-                    <span className="text-sage-500 font-light">Thuế VAT & Phí dịch vụ (10%):</span>
-                    <span className="font-semibold font-mono">{formatCurrency(invoice?.taxAndFees)}</span>
-                  </div>
-                  
-                  <div className="border-t border-dashed border-primary-100 my-1"></div>
 
-                  <div className="flex justify-between">
-                    <span className="text-sage-900 font-medium">Tổng cộng Folio phòng (Gốc):</span>
-                    <span className="font-bold font-mono">{formatCurrency((invoice?.roomSubtotal || 0) + (invoice?.spaSubtotal || 0) + (invoice?.foodSubtotal || 0) + (invoice?.taxAndFees || 0))}</span>
+                  {((invoice?.spaSubtotal || 0) + (invoice?.foodSubtotal || 0)) > 0 && (
+                    <div className="flex justify-between text-sage-700">
+                      <span>Dịch vụ phát sinh (Spa & F&B):</span>
+                      <span className="font-semibold font-mono text-sage-950">{formatCurrency((invoice?.spaSubtotal || 0) + (invoice?.foodSubtotal || 0))}</span>
+                    </div>
+                  )}
+
+                  <div className="flex justify-between text-sage-700">
+                    <span>Thuế VAT & Phí dịch vụ (10%):</span>
+                    <span className="font-semibold font-mono text-sage-950">{formatCurrency(invoice?.taxAndFees)}</span>
                   </div>
 
                   {invoice?.discountAmount > 0 && (
-                    <div className="flex justify-between text-green-700 bg-green-50/50 p-1 px-2 font-semibold">
-                      <span>Mã giảm giá áp dụng ({invoice.voucherCode}):</span>
+                    <div className="flex justify-between text-emerald-700 font-bold bg-emerald-50 p-1.5 rounded-md">
+                      <span>Voucher giảm giá ({invoice.voucherCode}):</span>
                       <span className="font-mono">-{formatCurrency(invoice.discountAmount)}</span>
                     </div>
                   )}
 
-                  <div className="flex justify-between border-t border-primary-100 pt-2 font-bold text-sage-955">
-                    <span>Tổng thanh toán sau giảm:</span>
-                    <span className="font-mono text-primary-900">{formatCurrency(invoice?.finalAmount)}</span>
+                  <div className="border-t border-primary-200 my-1 pt-2 flex justify-between font-bold text-sage-950 text-sm">
+                    <span>Tổng cộng hóa đơn:</span>
+                    <span className="font-mono font-black text-primary-950">{formatCurrency(invoice?.finalAmount)}</span>
                   </div>
 
-                  <div className="flex justify-between text-green-700 bg-green-50/50 p-1.5 px-2.5">
-                    <span className="font-medium">
-                      {isDepositPayment ? "Tiền cọc cần thanh toán (30%):" : "Đã khấu trừ tiền đặt cọc (30%):"}
+                  {/* PROMINENT PAYABLE DEPOSIT BOX */}
+                  <div className="mt-3 bg-emerald-950 text-white p-4 rounded-xl shadow-md flex justify-between items-center">
+                    <div>
+                      <span className="text-[10px] text-emerald-300 font-extrabold uppercase tracking-wider block">
+                        {isDepositPayment ? "SỐ TIỀN CỌC CẦN THANH TOÁN (30%)" : "CÒN NỢ CẦN THANH TOÁN"}
+                      </span>
+                      <span className="text-xs text-gray-300 font-medium block">
+                        {isDepositPayment ? "Thanh toán ngay để giữ phòng" : "Thanh toán khi trả phòng tại quầy"}
+                      </span>
+                    </div>
+                    <span className="font-mono font-black text-xl text-emerald-300">
+                      {formatCurrency(displayDueAmount)}
                     </span>
-                    <span className="font-bold font-mono">
-                      {isDepositPayment
-                        ? formatCurrency(depositPayable)
-                        : `-${formatCurrency(invoice?.depositAmount)}`}
-                    </span>
-                  </div>
-                  
-                  <div className="border-t border-primary-100 pt-4 flex justify-between items-center text-base sm:text-lg font-serif">
-                    <span className="font-normal text-sage-950">
-                      {isDepositPayment ? "Số tiền cọc cần thanh toán:" : "Dư nợ cần thanh toán:"}
-                    </span>
-                    <span className="font-bold text-primary-950 font-mono">{formatCurrency(displayDueAmount)}</span>
                   </div>
                 </div>
 
-                {/* Policy alert */}
-                <div className="p-4 bg-primary-50/50 border border-primary-100 flex items-start space-x-2 text-[10px] text-sage-600 leading-relaxed font-light">
-                  <Info className="h-4.5 w-4.5 text-primary-600 mt-0.5 flex-shrink-0" />
+                {/* Policy Alert */}
+                <div className="p-3 bg-gray-50 border border-gray-200 flex items-start gap-2 text-[10px] text-gray-600 leading-relaxed rounded-lg">
+                  <Info className="h-4 w-4 text-primary-700 shrink-0 mt-0.5" />
                   <span>
-                    Hệ thống sẽ dồn tất cả các khoản chi tiêu spa, F&B từ các quầy bán hàng trung tâm về phòng nghỉ của khách thông qua mã đặt phòng theo tiêu chuẩn **AHLEI & Guest Folio**.
+                    Các khoản dịch vụ ăn uống và spa được ghi nhận minh bạch vào Guest Folio theo tiêu chuẩn quản lý nghỉ dưỡng **AHLEI**.
                   </span>
                 </div>
               </div>
 
               {/* Right Column: Payment Options */}
-              <div className="lg:col-span-7 bg-white border border-primary-100 shadow-xs text-left">
+              <div className="lg:col-span-7 bg-white border border-primary-100 shadow-sm text-left rounded-2xl overflow-hidden">
                 
                 {/* Payment Methods tabs selector */}
                 <div className="grid grid-cols-2 border-b border-primary-100">
                   <button
                     type="button"
                     onClick={() => setPaymentMethod("vnpay")}
-                    className={`py-4 px-2 text-center text-xs font-semibold tracking-wider uppercase border-b-2 flex flex-col items-center justify-center space-y-2 transition-all ${
+                    className={`py-4 px-3 text-center text-xs font-bold tracking-wider uppercase border-b-2 flex items-center justify-center gap-2 transition-all cursor-pointer ${
                       paymentMethod === "vnpay"
-                        ? "border-primary-800 text-primary-900 bg-primary-50/20"
-                        : "border-transparent text-sage-400 hover:text-sage-700 bg-white"
+                        ? "border-primary-800 text-primary-900 bg-primary-50/30 font-black shadow-xs"
+                        : "border-transparent text-sage-500 hover:text-sage-800 bg-white"
                     }`}
                   >
-                    <QrCode className="h-5 w-5 mx-auto text-primary-800" />
-                    <span>Cổng VNPay Sandbox</span>
+                    <QrCode className="h-5 w-5 text-primary-800" />
+                    <span>Cổng VNPAY Sandbox</span>
                   </button>
                   <button
                     type="button"

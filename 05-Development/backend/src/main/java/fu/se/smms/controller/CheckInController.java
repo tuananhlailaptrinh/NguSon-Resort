@@ -11,11 +11,18 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 import java.util.Map;
 
+import org.springframework.http.MediaType;
+import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.multipart.MultipartHttpServletRequest;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import jakarta.servlet.http.HttpServletRequest;
+
 /**
  * REST Controller for UC08: Check-In & Arrivals Dashboard.
  *
  * Endpoints:
- *   POST /v1/check-in          — Perform guest check-in (Receptionist)
+ *   POST /v1/check-in          — Perform guest check-in (Receptionist) with document images or JSON
  *   GET  /v1/check-in/arrivals — Get arrivals dashboard data (Receptionist)
  *
  * Authorization: Authenticated users (RECEPTIONIST, ADMIN).
@@ -28,21 +35,58 @@ public class CheckInController {
     @Autowired
     private CheckInServiceImpl checkInService;
 
+    private final ObjectMapper objectMapper = new ObjectMapper();
+
     /**
      * UC08: Perform guest check-in.
-     * Validates booking status (CONFIRMED), collects CCCD/Passport per Residence Law 2020,
-     * updates booking to CHECKED_IN, and marks rooms as OCCUPIED (BR-13).
-     *
-     * @param request CheckInRequestDTO containing bookingId, identityDocument, nationality.
-     * @return Success message.
+     * Unified handler accepting both Multipart/form-data (with document images) and JSON payload.
      */
     @PostMapping
     public ResponseEntity<Map<String, String>> performCheckIn(
-            @Valid @RequestBody CheckInRequestDTO request) {
-        checkInService.performCheckIn(request);
+            HttpServletRequest request,
+            @RequestParam(value = "data", required = false) String dataJson,
+            @RequestPart(value = "primaryFrontImage", required = false) MultipartFile primaryFrontImage,
+            @RequestPart(value = "primaryBackImage", required = false) MultipartFile primaryBackImage) {
+
+        CheckInRequestDTO dto = null;
+        MultipartHttpServletRequest multipartRequest = null;
+
+        if (request instanceof MultipartHttpServletRequest) {
+            multipartRequest = (MultipartHttpServletRequest) request;
+            if (dataJson != null && !dataJson.isBlank()) {
+                try {
+                    dto = objectMapper.readValue(dataJson, CheckInRequestDTO.class);
+                } catch (Exception e) {
+                    throw new fu.se.smms.exception.BusinessException(
+                            "CHECKIN-INVALID-JSON", org.springframework.http.HttpStatus.BAD_REQUEST,
+                            "Dữ liệu JSON CheckInRequestDTO không hợp lệ: " + e.getMessage());
+                }
+            }
+        } else {
+            try {
+                dto = objectMapper.readValue(request.getInputStream(), CheckInRequestDTO.class);
+            } catch (Exception e) {
+                throw new fu.se.smms.exception.BusinessException(
+                        "CHECKIN-INVALID-JSON", org.springframework.http.HttpStatus.BAD_REQUEST,
+                        "Dữ liệu JSON không hợp lệ: " + e.getMessage());
+            }
+        }
+
+        if (dto == null) {
+            throw new fu.se.smms.exception.BusinessException(
+                    "CHECKIN-MISSING-DATA", org.springframework.http.HttpStatus.BAD_REQUEST,
+                    "Vui lòng cung cấp dữ liệu đặt phòng cần check-in.");
+        }
+
+        if (multipartRequest != null) {
+            checkInService.performCheckInWithImages(dto, primaryFrontImage, primaryBackImage, multipartRequest);
+        } else {
+            checkInService.performCheckIn(dto);
+        }
+
         return ResponseEntity.ok(Map.of(
                 "message", "Check-in thành công! Phòng đã được cập nhật trạng thái OCCUPIED.",
-                "bookingId", String.valueOf(request.getBookingId())));
+                "bookingId", String.valueOf(dto.getBookingId())));
     }
 
     /**

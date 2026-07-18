@@ -21,5 +21,9 @@ public class WebConfig implements WebMvcConfigurer {
     public void addResourceHandlers(ResourceHandlerRegistry registry) {
         registry.addResourceHandler("/images/dishes/**")
                 .addResourceLocations("file:///d:/su26-swp391-se2023-g3/05-Development/frontend/public/images/dishes/");
+
+        String absoluteUploadPath = java.nio.file.Paths.get("uploads").toAbsolutePath().toUri().toString();
+        registry.addResourceHandler("/uploads/**")
+                .addResourceLocations(absoluteUploadPath, "file:uploads/", "file:./uploads/");
     }
 }

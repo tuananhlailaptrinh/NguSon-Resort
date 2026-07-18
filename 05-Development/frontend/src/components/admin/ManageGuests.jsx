@@ -6,7 +6,6 @@ import {
   UserCheck, 
   Baby, 
   RefreshCw, 
-  FileSpreadsheet,
   AlertCircle,
   ArrowLeft,
   ChevronRight,
@@ -14,7 +13,15 @@ import {
   CreditCard,
   Phone,
   Mail,
-  DoorOpen
+  DoorOpen,
+  X,
+  Eye,
+  ZoomIn,
+  ExternalLink,
+  Printer,
+  FileText,
+  FileSpreadsheet,
+  CheckCircle2
 } from "lucide-react";
 
 export default function ManageGuests() {
@@ -23,6 +30,15 @@ export default function ManageGuests() {
   const [error, setError] = useState(null);
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedBookingId, setSelectedBookingId] = useState(null);
+  const [previewImageUrl, setPreviewImageUrl] = useState(null);
+
+  const formatImageUrl = (url) => {
+    if (!url) return "";
+    if (url.startsWith("http://") || url.startsWith("https://") || url.startsWith("blob:")) {
+      return url;
+    }
+    return `http://localhost:8080/api${url.startsWith("/") ? url : "/" + url}`;
+  };
 
   const fetchGuests = async () => {
     setLoading(true);
@@ -40,6 +56,35 @@ export default function ManageGuests() {
   useEffect(() => {
     fetchGuests();
   }, []);
+
+  const handleExport = () => {
+    if (!guests || guests.length === 0) {
+      alert("Không có dữ liệu khách lưu trú để xuất báo cáo.");
+      return;
+    }
+
+    const headers = ["Mã Đơn", "Phòng", "Họ và Tên", "Mối Quan Hệ", "Loại Giấy Tờ", "Số Giấy Tờ", "Quốc Tịch", "Loại Khách"];
+    const rows = guests.map((g) => [
+      `#BK-${g.bookingId}`,
+      g.roomNumber || "Chưa gán",
+      `"${g.fullName || ""}"`,
+      `"${g.relationship || "Khách lưu trú"}"`,
+      g.documentType || "CCCD",
+      `"${g.identityDocument || "—"}"`,
+      `"${g.nationality || "Việt Nam"}"`,
+      g.isChild ? "Trẻ em" : "Người lớn"
+    ]);
+
+    const csvContent = "\uFEFF" + [headers.join(","), ...rows.map(e => e.join(","))].join("\n");
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.setAttribute("href", url);
+    link.setAttribute("download", `Bao_Cao_Khai_Bao_Tru_Cu_${new Date().toISOString().split("T")[0]}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
 
   const formatDate = (dateStr) => {
     if (!dateStr) return "—";
@@ -105,10 +150,6 @@ export default function ManageGuests() {
     return groupedBookings.find(b => b.bookingId === selectedBookingId);
   }, [groupedBookings, selectedBookingId]);
 
-  const handleExport = () => {
-    alert("Đang xuất danh sách khai báo cư trú (Excel)...");
-  };
-
   // If a booking is selected, display the detailed list of guests inside it
   if (selectedBooking) {
     const adults = selectedBooking.members.filter(m => !m.isChild);
@@ -116,138 +157,203 @@ export default function ManageGuests() {
 
     return (
       <div className="space-y-6 animate-fade-in text-left">
-        {/* Standalone Back Button Bar */}
-        <div>
+        {/* Standalone Action Bar */}
+        <div className="flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-3 print:hidden">
           <button
             onClick={() => setSelectedBookingId(null)}
-            className="inline-flex items-center gap-2 px-4 py-2 bg-white text-sage-950 hover:bg-primary-50 text-xs font-bold rounded-lg cursor-pointer transition-colors shadow-md border border-primary-100"
+            className="inline-flex items-center gap-2 px-4 py-2.5 bg-white text-sage-950 hover:bg-primary-50 text-xs font-bold rounded-lg cursor-pointer transition-colors shadow-sm border border-primary-100"
           >
             <ArrowLeft className="h-4 w-4" />
-            Quay lại danh sách phòng (Xem chủ phòng)
+            Quay lại danh sách phòng
           </button>
-        </div>
 
-        {/* Title Card */}
-        <div className="bg-white border border-primary-100 p-6 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-          <div className="space-y-1">
-            <h2 className="font-serif text-lg font-normal text-sage-950 flex items-center gap-2">
-              <DoorOpen className="h-5 w-5 text-primary-750" />
-              Đoàn Khách Lưu Trú — Phòng {selectedBooking.roomNumber}
-            </h2>
-            <p className="text-xs text-sage-500">
-              Chi tiết thành viên cư trú đăng ký theo mã đặt phòng #{selectedBooking.bookingId}.
-            </p>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => window.print()}
+              className="px-4 py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold rounded-lg flex items-center gap-2 cursor-pointer transition-colors shadow-sm"
+              title="In tờ khai gửi Công An phường/xã"
+            >
+              <Printer className="h-4 w-4" />
+              In Tờ Khai Cư Trú (Bản Công An)
+            </button>
           </div>
-          <button
-            onClick={handleExport}
-            className="p-2.5 bg-primary-750 text-xs text-white hover:bg-primary-850 flex items-center gap-2 cursor-pointer transition-colors duration-150 font-medium"
-          >
-            <FileSpreadsheet className="h-4 w-4" />
-            Xuất Tờ Khai Đoàn (Excel)
-          </button>
         </div>
 
-        {/* Representative summary card */}
-        <div className="bg-white border border-primary-100 p-6 grid grid-cols-1 md:grid-cols-3 gap-6">
-          <div className="space-y-1">
-            <span className="text-[10px] text-sage-400 font-bold uppercase tracking-wider block">Người đại diện đặt phòng</span>
-            <div className="text-sm font-semibold text-sage-900 flex items-center gap-1.5">
-              <UserCheck className="h-4 w-4 text-green-600" />
-              {selectedBooking.representativeName}
+        {/* Official Document Banner */}
+        <div className="bg-white border-2 border-primary-200 p-6 rounded-xl shadow-sm space-y-4 print:border-black print:shadow-none">
+          <div className="border-b border-primary-100 pb-4 flex flex-col md:flex-row justify-between items-start md:items-center gap-2">
+            <div>
+              <div className="text-[11px] font-bold text-primary-750 uppercase tracking-widest flex items-center gap-1.5">
+                <Shield className="h-4 w-4 text-emerald-600" />
+                NGŨ SƠN RESORT • BẢN ĐỐI SOÁT CƠ QUAN CÔNG AN
+              </div>
+              <h1 className="font-serif text-xl font-bold text-sage-950 mt-1">
+                TỜ KHAI THÔNG TIN LƯU TRÚ CƯ TRÚ KHÁCH HÀNG
+              </h1>
+            </div>
+            <div className="text-right text-xs space-y-1 font-mono">
+              <div className="bg-primary-50 px-3 py-1 rounded border border-primary-200 inline-block">
+                <span className="text-sage-500 font-normal">Mã Đơn: </span>
+                <span className="font-bold text-primary-900">#{selectedBooking.bookingId}</span>
+              </div>
+              <div className="text-sage-600">
+                Phòng Đăng Ký: <strong className="text-sage-900">Phòng {selectedBooking.roomNumber}</strong>
+              </div>
             </div>
           </div>
-          <div className="space-y-1">
-            <span className="text-[10px] text-sage-400 font-bold uppercase tracking-wider block">Số điện thoại liên hệ</span>
-            <div className="text-xs text-sage-700 font-mono flex items-center gap-1.5">
-              <Phone className="h-3.5 w-3.5 text-sage-400" />
-              {selectedBooking.representativePhone}
+
+          {/* Group General Details Grid */}
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-4 bg-primary-50/50 p-4 rounded-lg border border-primary-100 text-xs">
+            <div>
+              <span className="text-[10px] text-sage-500 font-bold uppercase block">Đại diện đăng ký</span>
+              <span className="font-bold text-sage-900 flex items-center gap-1 mt-0.5">
+                <UserCheck className="h-3.5 w-3.5 text-emerald-600" />
+                {selectedBooking.representativeName}
+              </span>
             </div>
-          </div>
-          <div className="space-y-1">
-            <span className="text-[10px] text-sage-400 font-bold uppercase tracking-wider block">Email liên hệ</span>
-            <div className="text-xs text-sage-700 font-mono flex items-center gap-1.5">
-              <Mail className="h-3.5 w-3.5 text-sage-400" />
-              {selectedBooking.representativeEmail}
+            <div>
+              <span className="text-[10px] text-sage-500 font-bold uppercase block">Số điện thoại</span>
+              <span className="font-mono text-sage-800 mt-0.5 block">{selectedBooking.representativePhone}</span>
+            </div>
+            <div>
+              <span className="text-[10px] text-sage-500 font-bold uppercase block">Email liên hệ</span>
+              <span className="font-mono text-sage-800 mt-0.5 block">{selectedBooking.representativeEmail}</span>
+            </div>
+            <div>
+              <span className="text-[10px] text-sage-500 font-bold uppercase block">Số lượng thành viên</span>
+              <span className="font-bold text-primary-900 mt-0.5 block">
+                {selectedBooking.members.length} Khách ({adults.length} NL, {children.length} TE)
+              </span>
             </div>
           </div>
         </div>
 
-        {/* Stats segment cards */}
-        <div className="grid grid-cols-3 gap-4">
-          <div className="bg-white border border-primary-100 p-4">
-            <span className="text-[10px] text-sage-400 block font-semibold uppercase tracking-wider">Tổng số thành viên</span>
-            <span className="text-lg font-semibold text-sage-900">{selectedBooking.members.length} khách</span>
+        {/* Detailed Guest Cards with Large Document Images */}
+        <div className="space-y-6">
+          <div className="flex items-center justify-between">
+            <h3 className="font-serif text-base font-bold text-sage-950 flex items-center gap-2">
+              <FileText className="h-5 w-5 text-primary-750" />
+              Danh Sách Hồ Sơ Khai Báo Chi Tiết ({selectedBooking.members.length} Khách)
+            </h3>
+            <span className="text-xs text-sage-500 italic">
+              * Ảnh chụp giấy tờ dạng phóng to rõ nét phục vụ đối soát công an cư trú
+            </span>
           </div>
-          <div className="bg-white border border-primary-100 p-4">
-            <span className="text-[10px] text-sage-400 block font-semibold uppercase tracking-wider">Người lớn</span>
-            <span className="text-lg font-semibold text-sage-900">{adults.length} người</span>
-          </div>
-          <div className="bg-white border border-primary-100 p-4">
-            <span className="text-[10px] text-sage-400 block font-semibold uppercase tracking-wider">Trẻ em</span>
-            <span className="text-lg font-semibold text-sage-900">{children.length} bé</span>
-          </div>
-        </div>
 
-        {/* Members Table */}
-        <div className="bg-white border border-primary-100 overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full border-collapse text-left text-xs">
-              <thead>
-                <tr className="bg-primary-50 border-b border-primary-100 text-sage-500 font-semibold uppercase tracking-wider">
-                  <th className="p-4 font-semibold text-[10px]">Họ tên khách</th>
-                  <th className="p-4 font-semibold text-[10px]">Số CCCD / Hộ chiếu</th>
-                  <th className="p-4 font-semibold text-[10px]">Mối quan hệ</th>
-                  <th className="p-4 font-semibold text-[10px]">Phân loại</th>
-                  <th className="p-4 font-semibold text-[10px]">Ngày khai báo</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-primary-50">
-                {selectedBooking.members.map((m) => {
-                  const isRep = m.relationship === "Người đăng ký";
-                  const isChild = m.isChild === true;
+          {selectedBooking.members.map((m, idx) => {
+            const isRep = m.relationship === "Người đăng ký";
+            const isChild = m.isChild === true;
 
-                  return (
-                    <tr key={m.guestId} className="hover:bg-primary-50/30 transition-colors duration-100">
-                      <td className="p-4 font-semibold text-sage-900 flex items-center gap-2">
-                        {isChild ? (
-                          <Baby className="h-4 w-4 text-sky-500" />
-                        ) : isRep ? (
-                          <UserCheck className="h-4 w-4 text-green-600" />
-                        ) : (
-                          <Users className="h-4 w-4 text-indigo-500" />
-                        )}
+            return (
+              <div
+                key={m.guestId || idx}
+                className="bg-white border-2 border-primary-200 rounded-xl p-6 shadow-xs space-y-4 hover:border-primary-400 transition-colors"
+              >
+                {/* Guest Card Title Header */}
+                <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center border-b border-primary-100 pb-3 gap-2">
+                  <div className="flex items-center gap-3">
+                    <span className="w-7 h-7 bg-primary-100 text-primary-900 font-bold text-xs rounded-full flex items-center justify-center border border-primary-300">
+                      {idx + 1}
+                    </span>
+                    <div>
+                      <h4 className="font-bold text-base text-sage-950 flex items-center gap-2">
                         {m.fullName}
-                      </td>
-                      <td className="p-4 font-mono font-medium text-sage-700">
-                        {m.identityDocument || "—"}
-                      </td>
-                      <td className="p-4 font-medium text-sage-800">
-                        {m.relationship || "Chưa xác định"}
-                      </td>
-                      <td className="p-4">
-                        {isRep ? (
-                          <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-green-50 text-green-700 border border-green-200">
-                            Đại Diện
-                          </span>
-                        ) : isChild ? (
-                          <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-sky-50 text-sky-700 border border-sky-200">
-                            Trẻ em
-                          </span>
-                        ) : (
-                          <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-indigo-50 text-indigo-750 border border-indigo-200">
-                            Người lớn
+                        {isRep && (
+                          <span className="px-2 py-0.5 text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300 rounded">
+                            TRƯỞNG ĐOÀN / ĐẠI DIỆN
                           </span>
                         )}
-                      </td>
-                      <td className="p-4 text-sage-500">
-                        {formatDate(m.createdAt)}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+                        {isChild && (
+                          <span className="px-2 py-0.5 text-[10px] font-bold bg-sky-100 text-sky-800 border border-sky-300 rounded">
+                            TRẺ EM
+                          </span>
+                        )}
+                      </h4>
+                      <p className="text-xs text-sage-500 mt-0.5">
+                        Mối quan hệ: <strong className="text-sage-800">{m.relationship || "Thành viên đoàn"}</strong>
+                        {" • "}Ngày khai báo: <span className="font-mono">{formatDate(m.createdAt)}</span>
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Document Badge */}
+                  <div className="bg-primary-50 px-3 py-1.5 rounded-lg border border-primary-200 text-xs font-mono font-bold text-primary-900">
+                    {m.documentType ? `${m.documentType.toUpperCase()}: ` : "GIẤY TỜ: "}
+                    <span className="text-emerald-700">{m.identityDocument || "Chưa cập nhật số"}</span>
+                  </div>
+                </div>
+
+                {/* Large Document Photos Section */}
+                <div>
+                  <span className="text-[11px] font-bold text-sage-600 uppercase tracking-wider block mb-2">
+                    🖼️ Ảnh Chụp Giấy Tờ Tùy Thân (Bản Phóng To Rõ Nét):
+                  </span>
+
+                  {m.identityFrontImageUrl || m.identityBackImageUrl ? (
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      {/* Front Photo Card */}
+                      {m.identityFrontImageUrl ? (
+                        <div className="space-y-1.5">
+                          <div className="flex justify-between items-center text-xs text-sage-700 font-semibold px-1">
+                            <span>Mặt Trước {m.documentType || "CCCD"}</span>
+                            <span className="text-[10px] text-emerald-600 font-normal flex items-center gap-1">
+                              <CheckCircle2 className="w-3 h-3" /> Đã xác thực
+                            </span>
+                          </div>
+                          <div
+                            className="relative group cursor-pointer border-2 border-primary-200 rounded-xl overflow-hidden shadow-xs hover:shadow-md transition-all bg-gray-100"
+                            onClick={() => setPreviewImageUrl(m.identityFrontImageUrl)}
+                            title="Bấm vào để xem kích thước màn hình phẳng"
+                          >
+                            <img
+                              src={formatImageUrl(m.identityFrontImageUrl)}
+                              alt="Ảnh mặt trước"
+                              className="w-full h-52 sm:h-64 object-contain bg-black/5 hover:scale-102 transition-transform duration-200"
+                            />
+                            <div className="absolute inset-0 bg-black/30 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white text-xs font-bold gap-1.5">
+                              <ZoomIn className="w-4 h-4" /> Bấm để mở xem cực nét
+                            </div>
+                          </div>
+                        </div>
+                      ) : null}
+
+                      {/* Back Photo Card */}
+                      {m.identityBackImageUrl ? (
+                        <div className="space-y-1.5">
+                          <div className="flex justify-between items-center text-xs text-sage-700 font-semibold px-1">
+                            <span>Mặt Sau {m.documentType || "CCCD"}</span>
+                            <span className="text-[10px] text-emerald-600 font-normal flex items-center gap-1">
+                              <CheckCircle2 className="w-3 h-3" /> Đã xác thực
+                            </span>
+                          </div>
+                          <div
+                            className="relative group cursor-pointer border-2 border-primary-200 rounded-xl overflow-hidden shadow-xs hover:shadow-md transition-all bg-gray-100"
+                            onClick={() => setPreviewImageUrl(m.identityBackImageUrl)}
+                            title="Bấm vào để xem kích thước màn hình phẳng"
+                          >
+                            <img
+                              src={formatImageUrl(m.identityBackImageUrl)}
+                              alt="Ảnh mặt sau"
+                              className="w-full h-52 sm:h-64 object-contain bg-black/5 hover:scale-102 transition-transform duration-200"
+                            />
+                            <div className="absolute inset-0 bg-black/30 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white text-xs font-bold gap-1.5">
+                              <ZoomIn className="w-4 h-4" /> Bấm để mở xem cực nét
+                            </div>
+                          </div>
+                        </div>
+                      ) : null}
+                    </div>
+                  ) : (
+                    <div className="bg-primary-50/50 border border-dashed border-primary-200 p-4 rounded-lg text-center text-sage-500 text-xs italic">
+                      {isChild
+                        ? "Trẻ em thuộc diện miễn chụp ảnh giấy tờ tùy thân riêng theo quy định lưu trú."
+                        : "Chưa có dữ liệu ảnh chụp trực tiếp (hoặc đăng ký bằng số định danh thủ công)."}
+                    </div>
+                  )}
+                </div>
+              </div>
+            );
+          })}
         </div>
       </div>
     );
@@ -386,6 +492,34 @@ export default function ManageGuests() {
           </div>
         )}
       </div>
+
+      {/* Lightbox Image Preview Modal */}
+      {previewImageUrl && (
+        <div
+          className="fixed inset-0 z-50 bg-black/85 backdrop-blur-xs flex items-center justify-center p-4 animate-fade-in"
+          onClick={() => setPreviewImageUrl(null)}
+        >
+          <div
+            className="relative bg-white p-2 rounded-2xl max-w-3xl w-full max-h-[90vh] overflow-hidden flex flex-col items-center justify-center shadow-2xl border border-gray-200"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              onClick={() => setPreviewImageUrl(null)}
+              className="absolute top-3 right-3 z-10 p-2 bg-black/60 hover:bg-black text-white rounded-full transition-transform hover:scale-110 cursor-pointer"
+              title="Đóng"
+            >
+              <X className="w-5 h-5" />
+            </button>
+
+            <img
+              src={formatImageUrl(previewImageUrl)}
+              alt="Ảnh giấy tờ tùy thân"
+              className="w-full max-h-[82vh] object-contain rounded-xl"
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 }

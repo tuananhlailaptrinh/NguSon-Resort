@@ -47,6 +47,11 @@ export default function CancelServicesTab() {
   const [submitting, setSubmitting]           = useState(false);
   const [refundPreview, setRefundPreview]     = useState(null);
 
+  // States for status filters
+  const [roomFilter, setRoomFilter] = useState("ALL");
+  const [foodFilter, setFoodFilter] = useState("ALL");
+  const [spaFilter, setSpaFilter]   = useState("ALL");
+
   const fetchServicesData = async () => {
     setLoading(true);
     try {
@@ -285,6 +290,56 @@ export default function CancelServicesTab() {
     }
   });
 
+  // Filter room details by status
+  const ROOM_FILTER_OPTIONS = [
+    { value: "ALL",            label: language === "VIE" ? "Tất cả"        : "All" },
+    { value: "PENDING_DEPOSIT",label: language === "VIE" ? "Chờ cọc"       : "Pending Deposit" },
+    { value: "CONFIRMED",      label: language === "VIE" ? "Đã xác nhận"   : "Confirmed" },
+    { value: "CHECKED_IN",     label: language === "VIE" ? "Đang ở"        : "Checked In" },
+    { value: "CHECKED_OUT",    label: language === "VIE" ? "Đã trả phòng"  : "Checked Out" },
+  ];
+  const FOOD_FILTER_OPTIONS = [
+    { value: "ALL",      label: language === "VIE" ? "Tất cả"    : "All" },
+    { value: "PENDING",  label: language === "VIE" ? "Chờ duyệt" : "Pending" },
+    { value: "PREPARING",label: language === "VIE" ? "Đang làm"  : "Preparing" },
+  ];
+  const SPA_FILTER_OPTIONS = [
+    { value: "ALL",      label: language === "VIE" ? "Tất cả"       : "All" },
+    { value: "PENDING",  label: language === "VIE" ? "Chờ xử lý"   : "Pending" },
+    { value: "CONFIRMED",label: language === "VIE" ? "Đã xếp lịch" : "Confirmed" },
+  ];
+
+  const filteredRoomList = roomFilter === "ALL"
+    ? roomDetailsList
+    : roomDetailsList.filter(r => r.status === roomFilter);
+
+  const filteredFoodList = foodFilter === "ALL"
+    ? foodOrders
+    : foodOrders.filter(o => o.status === foodFilter);
+
+  const filteredSpaList = spaFilter === "ALL"
+    ? spaBookings
+    : spaBookings.filter(s => s.status === spaFilter);
+
+  // Pill filter component
+  const FilterPills = ({ options, value, onChange }) => (
+    <div className="flex flex-wrap gap-1.5 px-4 py-2.5 border-b border-primary-50 bg-sage-50/40">
+      {options.map(opt => (
+        <button
+          key={opt.value}
+          onClick={() => onChange(opt.value)}
+          className={`px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider border transition-all ${
+            value === opt.value
+              ? "bg-primary-900 text-white border-primary-900 shadow-sm"
+              : "bg-white text-sage-600 border-sage-200 hover:border-primary-400 hover:text-primary-900"
+          }`}
+        >
+          {opt.label}
+        </button>
+      ))}
+    </div>
+  );
+
   return (
     <div className="space-y-10">
       <div>
@@ -306,13 +361,16 @@ export default function CancelServicesTab() {
             {language === "VIE" ? "Đặt phòng nghỉ dưỡng" : "Room Bookings"}
           </h3>
           <span className="ml-auto text-[10px] font-bold bg-primary-100 text-primary-800 px-2 py-0.5 rounded-full">
-            {roomDetailsList.length}
+            {filteredRoomList.length}/{roomDetailsList.length}
           </span>
         </div>
+        <FilterPills options={ROOM_FILTER_OPTIONS} value={roomFilter} onChange={setRoomFilter} />
 
-        {roomDetailsList.length === 0 ? (
+        {filteredRoomList.length === 0 ? (
           <div className="p-6 text-center text-sage-400 text-xs">
-            {language === "VIE" ? "Không có đặt phòng nào hoạt động." : "No active room bookings."}
+            {roomDetailsList.length === 0
+              ? (language === "VIE" ? "Không có đặt phòng nào hoạt động." : "No active room bookings.")
+              : (language === "VIE" ? "Không có kết quả khớp bộ lọc." : "No results match the selected filter.")}
           </div>
         ) : (
           <div className="overflow-x-auto">
@@ -328,7 +386,7 @@ export default function CancelServicesTab() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-primary-50">
-                {roomDetailsList.map((item, index) => {
+                {filteredRoomList.map((item, index) => {
                   const nights = Math.max(1, Math.round((new Date(item.checkOutDate) - new Date(item.checkInDate)) / (1000 * 60 * 60 * 24)));
                   const roomPrice = item.priceAtBooking || 0;
                   const roomDeposit = item.bookingDetailsCount === 1 
@@ -410,13 +468,16 @@ export default function CancelServicesTab() {
             {language === "VIE" ? "Đơn gọi món Ẩm thực" : "F&B Meal Orders"}
           </h3>
           <span className="ml-auto text-[10px] font-bold bg-primary-100 text-primary-800 px-2 py-0.5 rounded-full">
-            {foodOrders.length}
+            {filteredFoodList.length}/{foodOrders.length}
           </span>
         </div>
+        <FilterPills options={FOOD_FILTER_OPTIONS} value={foodFilter} onChange={setFoodFilter} />
 
-        {foodOrders.length === 0 ? (
+        {filteredFoodList.length === 0 ? (
           <div className="p-6 text-center text-sage-400 text-xs">
-            {language === "VIE" ? "Không có đơn ẩm thực nào hoạt động." : "No active dining orders."}
+            {foodOrders.length === 0
+              ? (language === "VIE" ? "Không có đơn ẩm thực nào hoạt động." : "No active dining orders.")
+              : (language === "VIE" ? "Không có kết quả khớp bộ lọc." : "No results match the selected filter.")}
           </div>
         ) : (
           <div className="overflow-x-auto">
@@ -432,7 +493,7 @@ export default function CancelServicesTab() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-primary-50">
-                {foodOrders.map((item) => {
+                {filteredFoodList.map((item) => {
                   const dishNames = item.details.map(d => `${d.quantity}x ${d.dishName}`).join(", ");
                   return (
                     <tr key={item.orderId} className="hover:bg-primary-50/20 transition">
@@ -478,13 +539,16 @@ export default function CancelServicesTab() {
             {language === "VIE" ? "Dịch vụ trị liệu Spa" : "Spa & Therapy Sessions"}
           </h3>
           <span className="ml-auto text-[10px] font-bold bg-primary-100 text-primary-800 px-2 py-0.5 rounded-full">
-            {spaBookings.length}
+            {filteredSpaList.length}/{spaBookings.length}
           </span>
         </div>
+        <FilterPills options={SPA_FILTER_OPTIONS} value={spaFilter} onChange={setSpaFilter} />
 
-        {spaBookings.length === 0 ? (
+        {filteredSpaList.length === 0 ? (
           <div className="p-6 text-center text-sage-400 text-xs">
-            {language === "VIE" ? "Không có lịch hẹn trị liệu nào hoạt động." : "No active spa appointments."}
+            {spaBookings.length === 0
+              ? (language === "VIE" ? "Không có lịch hẹn trị liệu nào hoạt động." : "No active spa appointments.")
+              : (language === "VIE" ? "Không có kết quả khớp bộ lọc." : "No results match the selected filter.")}
           </div>
         ) : (
           <div className="overflow-x-auto">
@@ -500,7 +564,7 @@ export default function CancelServicesTab() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-primary-50">
-                {spaBookings.map((item) => (
+                {filteredSpaList.map((item) => (
                   <tr key={item.spaBookingId} className="hover:bg-primary-50/20 transition">
                     <td className="px-4 py-3 font-serif font-bold text-sage-950">#{item.spaBookingId}</td>
                     <td className="px-4 py-3 text-sage-700 whitespace-nowrap">{fmtDateTime(item.startDatetime)}</td>

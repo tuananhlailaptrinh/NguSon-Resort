@@ -68,6 +68,8 @@ export default function GuestDashboard() {
   const [bookingDays, setBookingDays] = useState([]);
   const todayStr = new Date().toISOString().split("T")[0];
 
+  // Kiểm tra giờ hiện tại có trong khung giờ phục vụ bữa ăn hay không
+  // Bữa sáng: 6h-9h, Bữa trưa: 11h-14h, Bữa tối: 18h-21h
   const isPeriodAvailable = (period) => {
     if (orderMode !== "extra") return true; // Preselect mode has no time restriction for tabs
     const hour = new Date().getHours();
@@ -78,6 +80,7 @@ export default function GuestDashboard() {
   };
 
   useEffect(() => {
+    // Xác thực email và role khi component mount, redirect về login nếu không hợp lệ
     const email = localStorage.getItem("userEmail") || sessionStorage.getItem("userEmail");
     const role = localStorage.getItem("userRole") || sessionStorage.getItem("userRole");
     
@@ -87,6 +90,7 @@ export default function GuestDashboard() {
       return;
     }
     
+    // Chỉ cho phép role CUSTOMER truy cập trang này
     if (role !== "CUSTOMER") {
       alert("Vai trò hiện tại không phải Khách Hàng. Vui lòng đăng nhập lại!");
       navigate("/dang-nhap");

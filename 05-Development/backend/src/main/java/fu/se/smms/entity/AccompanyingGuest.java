@@ -31,6 +31,15 @@ public class AccompanyingGuest {
     @Column(name = "is_child", nullable = false)
     private Boolean isChild = false;
 
+    @Column(name = "document_type", length = 20)
+    private String documentType;
+
+    @Column(name = "identity_front_image_url", length = 500)
+    private String identityFrontImageUrl;
+
+    @Column(name = "identity_back_image_url", length = 500)
+    private String identityBackImageUrl;
+
     @Column(name = "created_at")
     private LocalDateTime createdAt;
 
@@ -60,6 +69,15 @@ public class AccompanyingGuest {
 
     public Boolean getIsChild() { return isChild; }
     public void setIsChild(Boolean isChild) { this.isChild = isChild; }
+
+    public String getDocumentType() { return documentType; }
+    public void setDocumentType(String documentType) { this.documentType = documentType; }
+
+    public String getIdentityFrontImageUrl() { return identityFrontImageUrl; }
+    public void setIdentityFrontImageUrl(String identityFrontImageUrl) { this.identityFrontImageUrl = identityFrontImageUrl; }
+
+    public String getIdentityBackImageUrl() { return identityBackImageUrl; }
+    public void setIdentityBackImageUrl(String identityBackImageUrl) { this.identityBackImageUrl = identityBackImageUrl; }
 
     public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
