@@ -87,7 +87,7 @@ export default function GuestDashboard() {
       return;
     }
     
-    if (role !== "CUSTOMER") {
+    if (role !== "CUSTOMER" && role !== "GUEST") {
       alert("Vai trò hiện tại không phải Khách Hàng. Vui lòng đăng nhập lại!");
       navigate("/dang-nhap");
       return;

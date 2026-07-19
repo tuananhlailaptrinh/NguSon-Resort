@@ -25,6 +25,9 @@ public class Shift {
     @Column(name = "status", nullable = false, length = 50)
     private String status;
 
+    @Column(name = "work_date", length = 50)
+    private String workDate;
+
     public Shift() {}
 
     public Integer getId() { return id; }
@@ -44,4 +47,7 @@ public class Shift {
 
     public String getStatus() { return status; }
     public void setStatus(String status) { this.status = status; }
+
+    public String getWorkDate() { return workDate; }
+    public void setWorkDate(String workDate) { this.workDate = workDate; }
 }

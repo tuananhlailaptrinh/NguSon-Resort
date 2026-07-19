@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { Search, Edit, X, Shield, AlertCircle, Loader2, Eye, Users, Bed, CreditCard, Calendar, Plus, LogOut } from "lucide-react";
-import { staffApi, bookingApi, masterDataApi, paymentApi, spaApi } from "../../api";
+import { Search, Edit, X, Shield, AlertCircle, Loader2, Eye, Users, Bed, CreditCard, Calendar, Plus, LogOut, UserCheck } from "lucide-react";
+import { staffApi, bookingApi, masterDataApi, paymentApi, spaApi, bookingLookupApi } from "../../api";
 
 /**
  * UC08: ManageBookings — Arrivals Dashboard & Check-In Management.
@@ -27,6 +27,8 @@ export default function ManageBookings({
   const [packages, setPackages] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [foodMenu, setFoodMenu] = useState([]);
+  const [spaServices, setSpaServices] = useState([]);
 
   // Check-Out modal states
   const [showCheckOutModal, setShowCheckOutModal] = useState(false);
@@ -198,62 +200,52 @@ export default function ManageBookings({
   // Perform Check-In via API
   const handleCheckInSubmit = async (e) => {
     e.preventDefault();
-    if (!identityDocument.trim()) {
-      setCheckInError("Vui lòng nhập số CCCD / Hộ chiếu.");
+
+    // Validate primary guest document
+    if (!identityDocument || !identityDocument.trim()) {
+      setCheckInError("Vui lòng nhập Số CCCD / Hộ chiếu cho Khách chính.");
       return;
     }
-
-    // 1. Double Entry matching check for primary guest
-    if (identityDocument.trim() !== confirmIdentityDocument.trim()) {
-      setCheckInError("Xác nhận số CCCD / Hộ chiếu của khách chính không khớp!");
-      return;
-    }
-
-    // 2. Format validation for primary guest
-    if (documentType === "CCCD") {
-      if (!/^0\d{11}$/.test(identityDocument.trim())) {
-        setCheckInError("Số Căn cước công dân (CCCD) phải có đúng 12 chữ số và bắt đầu bằng số 0.");
+    const cleanPrimaryId = identityDocument.trim();
+    if (documentType === "PASSPORT") {
+      if (!/^[A-Z0-9]{1,9}$/.test(cleanPrimaryId)) {
+        setCheckInError("Số Hộ chiếu không hợp lệ cho Khách chính. Hộ chiếu chỉ được chứa ký tự viết hoa và chữ số, tối đa 9 ký tự.");
         return;
       }
-    } else if (documentType === "PASSPORT") {
-      if (!/^[A-Z0-9]{1,9}$/.test(identityDocument.trim())) {
-        setCheckInError("Số Hộ chiếu (Passport) chỉ được chứa chữ in hoa và chữ số, độ dài không quá 9 ký tự.");
+    } else {
+      if (!/^0\d{11}$/.test(cleanPrimaryId)) {
+        setCheckInError("Số Căn cước công dân không hợp lệ cho Khách chính. CCCD phải có đúng 12 chữ số và bắt đầu bằng số 0.");
         return;
       }
     }
 
-    // 3. Validate accompanying adults fields
+    // Validate accompanying adults — họ tên + số giấy tờ bắt buộc
     for (let i = 0; i < accompanyingAdults.length; i++) {
       const adult = accompanyingAdults[i];
       if (!adult.fullName.trim()) {
         setCheckInError(`Vui lòng nhập Họ và tên cho Khách đi cùng thứ ${i + 1}.`);
         return;
       }
-      if (!adult.identityDocument.trim()) {
+      if (!adult.identityDocument || !adult.identityDocument.trim()) {
         setCheckInError(`Vui lòng nhập Số giấy tờ cho Khách đi cùng thứ ${i + 1}.`);
         return;
       }
-      // Double Entry check
-      if (adult.identityDocument.trim() !== (adult.confirmIdentityDocument || "").trim()) {
-        setCheckInError(`Xác nhận số giấy tờ của Khách đi cùng thứ ${i + 1} không khớp!`);
-        return;
-      }
-      // Format validation
-      const type = adult.documentType || "CCCD";
-      if (type === "CCCD") {
-        if (!/^0\d{11}$/.test(adult.identityDocument.trim())) {
-          setCheckInError(`Số CCCD của Khách đi cùng thứ ${i + 1} phải có đúng 12 chữ số và bắt đầu bằng số 0.`);
+      const cleanAdultId = adult.identityDocument.trim();
+      const adultDocType = adult.documentType || "CCCD";
+      if (adultDocType === "PASSPORT") {
+        if (!/^[A-Z0-9]{1,9}$/.test(cleanAdultId)) {
+          setCheckInError(`Số Hộ chiếu không hợp lệ cho Khách đi cùng thứ ${i + 1}. Hộ chiếu chỉ được chứa ký tự viết hoa và chữ số, tối đa 9 ký tự.`);
           return;
         }
-      } else if (type === "PASSPORT") {
-        if (!/^[A-Z0-9]{1,9}$/.test(adult.identityDocument.trim())) {
-          setCheckInError(`Số Hộ chiếu của Khách đi cùng thứ ${i + 1} chỉ được chứa chữ in hoa và chữ số, độ dài không quá 9 ký tự.`);
+      } else {
+        if (!/^0\d{11}$/.test(cleanAdultId)) {
+          setCheckInError(`Số CCCD không hợp lệ cho Khách đi cùng thứ ${i + 1}. CCCD phải có đúng 12 chữ số và bắt đầu bằng số 0.`);
           return;
         }
       }
     }
 
-    // 4. Validate child fields
+    // Validate children
     for (let i = 0; i < accompanyingChildren.length; i++) {
       if (!accompanyingChildren[i].fullName.trim()) {
         setCheckInError(`Vui lòng nhập Họ và tên cho Trẻ em thứ ${i + 1}.`);
@@ -261,40 +253,29 @@ export default function ManageBookings({
       }
     }
 
-    // 5. Check duplicate document numbers in the form
-    const formDocs = [identityDocument.trim()];
-    for (let i = 0; i < accompanyingAdults.length; i++) {
-      const doc = accompanyingAdults[i].identityDocument.trim();
-      if (formDocs.includes(doc)) {
-        setCheckInError(`Phát hiện số giấy tờ bị trùng lặp trong đoàn check-in: ${doc}`);
-        return;
-      }
-      formDocs.push(doc);
-    }
-
     setCheckInLoading(true);
     setCheckInError(null);
     try {
       const mappedGuests = [
-        ...accompanyingAdults.map(a => ({ 
-          fullName: a.fullName.trim(), 
-          identityDocument: a.identityDocument.trim(), 
+        ...accompanyingAdults.map(a => ({
+          fullName: a.fullName.trim(),
+          identityDocument: a.identityDocument ? a.identityDocument.trim() : null,
           documentType: a.documentType || "CCCD",
-          relationship: "Khách đi cùng", 
-          isChild: false 
+          relationship: "Khách đi cùng",
+          isChild: false
         })),
-        ...accompanyingChildren.map(c => ({ 
-          fullName: c.fullName.trim(), 
-          identityDocument: null, 
+        ...accompanyingChildren.map(c => ({
+          fullName: c.fullName.trim(),
+          identityDocument: null,
           documentType: "CCCD",
-          relationship: c.relationship.trim(), 
-          isChild: true 
+          relationship: c.relationship.trim(),
+          isChild: true
         }))
       ];
 
       await staffApi.performCheckIn({
         bookingId: checkInBooking.bookingId,
-        identityDocument: identityDocument.trim(),
+        identityDocument: cleanPrimaryId,
         documentType: documentType,
         nationality: nationality.trim(),
         accompanyingGuests: mappedGuests
@@ -658,6 +639,24 @@ export default function ManageBookings({
       await paymentApi.performCheckout(checkoutInvoice.invoiceId);
       
       alert(`Đã hoàn tất check-out cho khách ${checkOutBooking.guestName}! Phòng đã chuyển sang trạng thái cần vệ sinh (DIRTY).`);
+      setShowCheckOutModal(false);
+      await loadAllData();
+    } catch (err) {
+      setCheckoutError(cleanErrorMessage(err));
+    } finally {
+      setCheckoutLoading(false);
+    }
+  };
+
+  // Perform VNPay payment & checkout creation
+  const handleVNPayCheckout = async () => {
+    if (!checkoutInvoice) return;
+    setCheckoutLoading(true);
+    setCheckoutError(null);
+    try {
+      const data = await paymentApi.getPaymentUrl(checkoutInvoice.invoiceId);
+      window.open(data.paymentUrl, "_blank");
+      alert(`Đã tạo link thanh toán VNPAY thành công cho hóa đơn #${checkoutInvoice.invoiceId}. Một tab thanh toán mới đã được mở.`);
       setShowCheckOutModal(false);
       await loadAllData();
     } catch (err) {
@@ -1697,67 +1696,52 @@ export default function ManageBookings({
             )}
 
             <form onSubmit={handleCheckInSubmit} className="space-y-4">
-              <div className="grid grid-cols-2 gap-3">
-                <div>
+              <div>
+                <label className="block text-[10px] font-bold uppercase tracking-wider text-sage-500 mb-1">
+                  Quốc tịch <span className="text-red-500">*</span>
+                </label>
+                <select
+                  value={nationality}
+                  onChange={(e) => setNationality(e.target.value)}
+                  className="w-full p-2.5 border border-primary-100 text-xs focus:outline-primary-200 bg-white"
+                  required
+                >
+                  <option value="Vietnam">Việt Nam</option>
+                  <option value="China">Trung Quốc</option>
+                  <option value="Japan">Nhật Bản</option>
+                  <option value="South Korea">Hàn Quốc</option>
+                  <option value="USA">Hoa Kỳ</option>
+                  <option value="France">Pháp</option>
+                  <option value="Australia">Úc</option>
+                  <option value="UK">Anh</option>
+                  <option value="Other">Khác</option>
+                </select>
+              </div>
+
+              <div className="grid grid-cols-3 gap-3 text-xs">
+                <div className="col-span-1">
                   <label className="block text-[10px] font-bold uppercase tracking-wider text-sage-500 mb-1">
                     Loại giấy tờ <span className="text-red-500">*</span>
                   </label>
                   <select
                     value={documentType}
                     onChange={(e) => setDocumentType(e.target.value)}
-                    className="w-full p-2.5 border border-primary-100 text-xs focus:outline-primary-200 bg-white"
+                    className="w-full p-2.5 border border-primary-100 text-xs focus:outline-primary-200 bg-white rounded"
                   >
-                    <option value="CCCD">Căn cước công dân (CCCD)</option>
-                    <option value="PASSPORT">Hộ chiếu (Passport)</option>
+                    <option value="CCCD">CCCD</option>
+                    <option value="PASSPORT">Hộ chiếu</option>
                   </select>
                 </div>
-                <div>
+                <div className="col-span-2">
                   <label className="block text-[10px] font-bold uppercase tracking-wider text-sage-500 mb-1">
-                    Quốc tịch <span className="text-red-500">*</span>
-                  </label>
-                  <select
-                    value={nationality}
-                    onChange={(e) => setNationality(e.target.value)}
-                    className="w-full p-2.5 border border-primary-100 text-xs focus:outline-primary-200 bg-white"
-                    required
-                  >
-                    <option value="Vietnam">Việt Nam</option>
-                    <option value="China">Trung Quốc</option>
-                    <option value="Japan">Nhật Bản</option>
-                    <option value="South Korea">Hàn Quốc</option>
-                    <option value="USA">Hoa Kỳ</option>
-                    <option value="France">Pháp</option>
-                    <option value="Australia">Úc</option>
-                    <option value="UK">Anh</option>
-                    <option value="Other">Khác</option>
-                  </select>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-[10px] font-bold uppercase tracking-wider text-sage-500 mb-1">
-                    Số {documentType === "CCCD" ? "CCCD" : "Hộ chiếu"} <span className="text-red-500">*</span>
+                    Số CCCD / Hộ chiếu <span className="text-red-500">*</span>
                   </label>
                   <input
                     type="text"
+                    placeholder={documentType === "PASSPORT" ? "Số Hộ chiếu" : "Số CCCD"}
                     value={identityDocument}
                     onChange={(e) => setIdentityDocument(e.target.value)}
-                    placeholder={documentType === "CCCD" ? "VD: 001123456789 (12 số)" : "VD: B1234567"}
-                    className="w-full p-2.5 border border-primary-100 text-xs focus:outline-primary-200"
-                    required
-                  />
-                </div>
-                <div>
-                  <label className="block text-[10px] font-bold uppercase tracking-wider text-sage-500 mb-1">
-                    Xác nhận số {documentType === "CCCD" ? "CCCD" : "Hộ chiếu"} <span className="text-red-500">*</span>
-                  </label>
-                  <input
-                    type="text"
-                    value={confirmIdentityDocument}
-                    onChange={(e) => setConfirmIdentityDocument(e.target.value)}
-                    placeholder="Nhập lại chính xác"
-                    className="w-full p-2.5 border border-primary-100 text-xs focus:outline-primary-200"
+                    className="w-full p-2.5 border border-primary-100 rounded text-xs focus:outline-primary-200 bg-white"
                     required
                   />
                 </div>
@@ -1798,11 +1782,11 @@ export default function ManageBookings({
 
                 {/* Accompanying Adults list */}
                 {accompanyingAdults.map((adult, index) => (
-                  <div key={`adult-${index}`} className="p-3 bg-sage-50/50 border border-primary-50 rounded space-y-2.5 text-xs">
+                   <div key={`adult-${index}`} className="p-3 bg-sage-50/50 border border-primary-50 rounded space-y-2.5 text-xs">
                     <span className="font-semibold text-sage-700 text-[10px] block uppercase">
                       Người lớn đi cùng #{index + 1}
                     </span>
-                    <div className="grid grid-cols-2 gap-2">
+                    <div className="space-y-2">
                       <input
                         type="text"
                         placeholder="Họ và tên"
@@ -1812,10 +1796,10 @@ export default function ManageBookings({
                           updated[index].fullName = e.target.value;
                           setAccompanyingAdults(updated);
                         }}
-                        className="p-2 border border-primary-100 rounded bg-white text-xs col-span-2"
+                        className="w-full p-2 border border-primary-100 rounded bg-white text-xs"
                         required
                       />
-                      <div className="col-span-2 grid grid-cols-3 gap-2">
+                      <div className="grid grid-cols-2 gap-2">
                         <select
                           value={adult.documentType || "CCCD"}
                           onChange={(e) => {
@@ -1826,27 +1810,15 @@ export default function ManageBookings({
                           className="p-2 border border-primary-100 rounded bg-white text-xs"
                         >
                           <option value="CCCD">CCCD</option>
-                          <option value="PASSPORT">Passport</option>
+                          <option value="PASSPORT">Hộ chiếu</option>
                         </select>
                         <input
                           type="text"
                           placeholder={adult.documentType === "PASSPORT" ? "Số Hộ chiếu" : "Số CCCD"}
-                          value={adult.identityDocument}
+                          value={adult.identityDocument || ""}
                           onChange={(e) => {
                             const updated = [...accompanyingAdults];
                             updated[index].identityDocument = e.target.value;
-                            setAccompanyingAdults(updated);
-                          }}
-                          className="p-2 border border-primary-100 rounded bg-white text-xs"
-                          required
-                        />
-                        <input
-                          type="text"
-                          placeholder="Xác nhận số"
-                          value={adult.confirmIdentityDocument || ""}
-                          onChange={(e) => {
-                            const updated = [...accompanyingAdults];
-                            updated[index].confirmIdentityDocument = e.target.value;
                             setAccompanyingAdults(updated);
                           }}
                           className="p-2 border border-primary-100 rounded bg-white text-xs"
@@ -2235,10 +2207,21 @@ export default function ManageBookings({
                   ) : (
                     <button
                       type="button"
-                      disabled={true}
-                      className="px-6 py-2 bg-blue-600 text-white text-xs font-semibold uppercase tracking-wider opacity-55 cursor-not-allowed border-none animate-fade-in"
+                      onClick={handleVNPayCheckout}
+                      disabled={checkoutLoading}
+                      className="px-6 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold uppercase tracking-wider cursor-pointer flex items-center gap-2 border-none animate-fade-in"
                     >
-                      Thanh toán VNPay (Chờ người khác xử lý)
+                      {checkoutLoading ? (
+                        <>
+                          <Loader2 className="h-3 w-3 animate-spin" />
+                          Đang tạo link...
+                        </>
+                      ) : (
+                        <>
+                          <CreditCard className="h-3.5 w-3.5" />
+                          Thanh toán VNPay
+                        </>
+                      )}
                     </button>
                   )}
                 </div>

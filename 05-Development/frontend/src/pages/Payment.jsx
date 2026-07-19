@@ -36,14 +36,13 @@ export default function Payment() {
   const userRole = (localStorage.getItem("userRole") || sessionStorage.getItem("userRole") || "").toUpperCase();
   const isStaff = ["RECEPTIONIST", "STAFF", "ADMIN", "MANAGER"].includes(userRole);
 
-  // Countdown Timer states (5 minutes timeout)
-  const [timeLeft, setTimeLeft] = useState(300);
+  // Countdown Timer states (10 minutes timeout)
+  const [timeLeft, setTimeLeft] = useState(600);
   const [showTimeoutModal, setShowTimeoutModal] = useState(false);
   const [isCancelling, setIsCancelling] = useState(false);
 
   // Reset countdown whenever invoiceId changes
   useEffect(() => {
-    setTimeLeft(300);
     setShowTimeoutModal(false);
   }, [invoiceId]);
 
@@ -79,6 +78,17 @@ export default function Payment() {
           (data.bookingStatus === "CONFIRMED" && Number(data.depositAmount || 0) > 0);
         if (isPaidNow) {
           setIsPaid(true);
+        }
+
+        // Set dynamic countdown time remaining based on booking creation time
+        if (data.createdAt) {
+          const createdAt = new Date(data.createdAt);
+          const limitTime = new Date(createdAt.getTime() + 10 * 60 * 1000);
+          const msLeft = limitTime - new Date();
+          const secsLeft = Math.max(0, Math.floor(msLeft / 1000));
+          setTimeLeft(secsLeft);
+        } else {
+          setTimeLeft(600);
         }
       })
       .catch((err) => {
@@ -121,7 +131,7 @@ export default function Payment() {
       // Nếu thực sự chưa thanh toán, tiến hành hủy phòng
       const bookingId = invoice?.bookingId;
       if (bookingId) {
-        await bookingLookupApi.cancel(bookingId, "Hết hạn thời gian thanh toán cọc (5 phút)");
+        await bookingLookupApi.cancel(bookingId, "Hết hạn thời gian thanh toán cọc (10 phút)");
       }
       setShowTimeoutModal(true);
     } catch (err) {
@@ -268,7 +278,7 @@ export default function Payment() {
     } else if (paymentMethod === "cash") {
       paymentApi.markCashPayment(invoiceId)
         .then((data) => {
-          if (data.bookingStatus === "CONFIRMED" && data.status === "UNPAID") {
+          if (data.bookingStatus === "CONFIRMED" && (data.status === "UNPAID" || data.status === "PENDING")) {
             setIsProcessing(false);
             setIsPaid(true);
             setInvoice(data);

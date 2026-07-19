@@ -25,4 +25,4 @@ EXPOSE 8080
 COPY --from=build /app/target/smms-0.0.1-SNAPSHOT.jar app.jar
 
 # Run the spring-boot application
-ENTRYPOINT ["java", "-Duser.timezone=Asia/Ho_Chi_Minh", "-jar", "app.jar"]
+ENTRYPOINT ["java", "-Duser.timezone=Asia/Ho_Chi_Minh", "--enable-native-access=ALL-UNNAMED", "-jar", "app.jar"]

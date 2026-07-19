@@ -126,11 +126,15 @@ export default function AdminOverview({
 
 
 
-  // Calculate stats dynamically
+  // Calculate stats dynamically — cash-basis: count money when actually received
   const today = new Date().toDateString();
   const todayRevenue = payments
-    .filter((p) => p.status?.toUpperCase() === "PAID" && p.paymentTime && new Date(p.paymentTime).toDateString() === today)
-    .reduce((sum, p) => sum + (p.finalAmount || 0), 0);
+    .filter((p) => p.paymentTime && new Date(p.paymentTime).toDateString() === today)
+    .filter((p) => p.status?.toUpperCase() === "PAID" || (p.status?.toUpperCase() === "PENDING" && p.depositAmount > 0))
+    .reduce((sum, p) => {
+      if (p.status?.toUpperCase() === "PAID") return sum + (p.finalAmount || 0);
+      return sum + (p.depositAmount || 0); // PENDING with deposit
+    }, 0);
 
   const newBookingsCount = payments
     .filter((p) => p.createdAt && new Date(p.createdAt).toDateString() === today)
@@ -622,7 +626,7 @@ export default function AdminOverview({
                 <div className="text-xs text-sage-800 leading-relaxed font-light text-left overflow-y-auto max-h-48 pr-1 custom-scrollbar">
                   {forecastData?.aiAnalysis ? (
                     <p className="whitespace-pre-line italic">
-                      "{forecastData.aiAnalysis}"
+                      {forecastData.aiAnalysis}
                     </p>
                   ) : (
                     <p className="text-sage-400 italic">

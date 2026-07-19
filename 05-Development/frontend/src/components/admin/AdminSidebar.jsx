@@ -1,5 +1,5 @@
 import React from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { ShieldCheck, LogOut, X, User } from "lucide-react";
 
 export default function AdminSidebar({
@@ -10,6 +10,7 @@ export default function AdminSidebar({
   isMobileMenuOpen,
   setIsMobileMenuOpen,
 }) {
+  const navigate = useNavigate();
   return (
     <>
       {/* Mobile Sidebar Backdrop */}
@@ -56,10 +57,17 @@ export default function AdminSidebar({
               const Icon = item.icon;
               const isActive = activeTab === item.id;
               return (
-                <button
+                 <button
                   key={item.id}
                   onClick={() => {
-                    setActiveTab(item.id);
+                    if (item.id === "shifts") {
+                      navigate("/admin/roster");
+                    } else {
+                      if (setActiveTab) {
+                        setActiveTab(item.id);
+                      }
+                      navigate("/admin", { state: { tab: item.id } });
+                    }
                     setIsMobileMenuOpen(false);
                   }}
                   className={`w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-lg text-xs font-semibold transition-all duration-200 cursor-pointer relative group ${

@@ -23,7 +23,16 @@ Mọi thay đổi **phải** được ghi theo format sau trước khi merge và
 ## [Unreleased] – Sprint hiện tại
 
 ### Added
-- [ ] *(Ghi vào đây tính năng mới đang phát triển)*
+- **Roster & Shift Scheduling:** Tích hợp hệ thống phân ca tự động kết hợp nguyện vọng nhân sự (Hybrid Intelligent Roster).
+- **Roster & Shift Scheduling:** Bảng nguyện vọng ca trực và ngày bận nghỉ cho nhân viên (`ShiftPreference`, `ShiftPreferenceRepository`, `ShiftService`, `ShiftServiceImpl`).
+- **Roster & Shift Scheduling:** REST API tự động xếp ca (`POST /shifts/generate`), công bố lịch trực (`POST /shifts/publish`), xem/lưu nguyện vọng (`/shifts/preferences`).
+- **Roster & Shift Scheduling:** Gửi email thông báo lịch trực tuần mới & kết quả đổi ca thành công thông qua `EmailService`.
+- **Roster & Shift Scheduling:** Giao diện Calendar Grid trực quan quản lý ca trực, nút Phân ca tự động và nút Công bố trên Admin Dashboard.
+- **Roster & Shift Scheduling:** Giao diện đăng ký nguyện vọng trực ca trên Staff Dashboard.
+
+### Changed
+- Cập nhật thực thể `Shift` (thêm trường `workDate` để gán lịch theo ngày cụ thể).
+- Hoàn thiện logic phê duyệt đổi ca `/shifts/swap-requests/{id}/approve` tự động hoán đổi gán ca trên cơ sở dữ liệu.
 
 ### Fixed
 - [ ] *(Ghi vào đây bug đang được sửa)*

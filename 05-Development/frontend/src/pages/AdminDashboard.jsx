@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import {
   LayoutDashboard,
   Bed,
@@ -50,6 +50,13 @@ export default function AdminDashboard() {
   const [activeTab, setActiveTab] = useState("dashboard");
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const navigate = useNavigate();
+  const location = useLocation();
+
+  useEffect(() => {
+    if (location.state && location.state.tab) {
+      setActiveTab(location.state.tab);
+    }
+  }, [location.state]);
 
   // Master states
   const [accounts, setAccounts] = useState(initialAccounts);
@@ -144,9 +151,9 @@ export default function AdminDashboard() {
     }
   };
 
-  const loadShifts = async () => {
+  const loadShifts = async (startDate, endDate) => {
     try {
-      const data = await shiftApi.getAllShifts();
+      const data = await shiftApi.getAllShifts(startDate, endDate);
       setShifts(data || []);
     } catch (err) {
       console.error("Error loading shifts:", err);

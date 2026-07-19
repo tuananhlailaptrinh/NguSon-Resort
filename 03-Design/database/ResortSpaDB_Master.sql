@@ -339,7 +339,7 @@ CREATE TABLE dbo.invoice (
     CONSTRAINT CK_invoice_due        CHECK (amount_due     >= 0),
     CONSTRAINT CK_invoice_dep_limit  CHECK (deposit_amount <= final_amount),
     CONSTRAINT CK_invoice_due_calc   CHECK (amount_due = final_amount - deposit_amount),
-    CONSTRAINT CK_invoice_status     CHECK (status IN ('UNPAID','PAID','CANCELLED')),
+    CONSTRAINT CK_invoice_status     CHECK (status IN ('UNPAID','PAID','CANCELLED','PENDING')),
     CONSTRAINT UQ_invoice_room_booking UNIQUE (room_booking_id)
 );
 GO
@@ -580,18 +580,8 @@ INSERT INTO dbo.room (room_type_id, room_number, status) VALUES
 (5, '#NS105', 'AVAILABLE');
 GO
 
--- 4.5 Room Bookings
-INSERT INTO dbo.room_booking (user_id, package_id, check_in_date, check_out_date, status, total_deposit)
-VALUES
-    (5, 1,    DATEADD(day, 1, GETDATE()), DATEADD(day, 6, GETDATE()), 'CONFIRMED', 3750000.00),
-    (6, NULL, DATEADD(day, 2, GETDATE()), DATEADD(day, 4, GETDATE()), 'CONFIRMED', 2700000.00);
-GO
-
--- 4.6 Booking Details
-INSERT INTO dbo.room_booking_detail (booking_id, room_id, price_at_booking)
-VALUES
-    (1, (SELECT room_id FROM dbo.room WHERE room_number = '#S101'), 3200000.00),
-    (2, (SELECT room_id FROM dbo.room WHERE room_number = '#S102'), 3200000.00);
+-- 4.5 Demo room bookings / orders / invoices intentionally omitted.
+-- Reception and staff pages should show only bookings created by real app flows.
 GO
 
 -- 4.7 Spa Services
@@ -616,11 +606,7 @@ VALUES
     (N'Yoga Studio 2',      'AVAILABLE', 'YOGA');
 GO
 
--- 4.9 Spa Bookings
-INSERT INTO dbo.spa_booking (user_id, room_booking_id, spa_id, therapist_id, treatment_room_id, start_datetime, end_datetime, status, price_at_booking, is_package_included)
-VALUES
-    (5, 1, 1, 3, 1, DATEADD(hour, 14, DATEADD(day, 2, GETDATE())), DATEADD(minute, 990, DATEADD(day, 2, GETDATE())), 'CONFIRMED', 1200000.00, 1),
-    (6, 2, 3, 3, 2, DATEADD(hour, 10, DATEADD(day, 3, GETDATE())), DATEADD(hour,   11, DATEADD(day, 3, GETDATE())), 'CONFIRMED', 1500000.00, 0);
+-- 4.9 Demo spa bookings intentionally omitted.
 GO
 
 -- 4.10 Food Menu
@@ -642,43 +628,8 @@ VALUES
     (N'Tôm Sú Rim Tỏi Ớt', N'Tôm sú biển tươi ngon rim tỏi ớt thơm lừng cay cay ngọt ngọt.', 390000.00, 'Seafood, Spicy', '0,1,2,3,4,5,6', '/images/dishes/dish_tom_su.png', 0, 'Lunch,Dinner');
 GO
 
--- 4.11 Food Orders
-INSERT INTO dbo.food_order (user_id, room_booking_id, order_time, status, total_amount)
-VALUES
-    (5, 1, DATEADD(hour, 18, DATEADD(day, 1, GETDATE())), 'DELIVERED', 595000.00),
-    (6, 2, DATEADD(hour,  8, DATEADD(day, 2, GETDATE())), 'DELIVERED', 415000.00);
+-- 4.11 Demo food orders / invoices / payment logs / feedback intentionally omitted.
 GO
-
--- 4.12 Food Order Details
-INSERT INTO dbo.food_order_detail (order_id, food_id, quantity, price_at_order, special_note, is_package_included)
-VALUES
-    (1, 1, 1, 180000.00, N'Dị ứng đậu phộng, không bỏ các loại hạt đậu khác', 1),
-    (1, 2, 1, 320000.00, NULL, 0),
-    (1, 3, 1,  95000.00, NULL, 1),
-    (2, 2, 1, 320000.00, N'Không bỏ bột ngọt', 0),
-    (2, 3, 1,  95000.00, NULL, 0);
-GO
-
--- 4.13 Invoice - Booking 1
-INSERT INTO dbo.invoice (user_id, room_booking_id, room_subtotal, spa_subtotal, food_subtotal, tax_and_fees, final_amount, deposit_amount, amount_due, status, vnpay_tran_id, payment_time)
-VALUES (5, 1, 12500000.00, 0.00, 320000.00, 1282000.00, 14102000.00, 3750000.00, 10352000.00, 'UNPAID', NULL, NULL);
-GO
-
--- 4.14 Invoice - Booking 2
-INSERT INTO dbo.invoice (user_id, room_booking_id, room_subtotal, spa_subtotal, food_subtotal, tax_and_fees, final_amount, deposit_amount, amount_due, status, vnpay_tran_id, payment_time)
-VALUES (6, 2, 9000000.00, 1500000.00, 415000.00, 1091500.00, 12006500.00, 2700000.00, 9306500.00, 'UNPAID', NULL, NULL);
-GO
-
--- 4.15 Payment Transaction Log (deposit audit trail)
-INSERT INTO dbo.payment_transaction_log (invoice_id, payment_method, amount, gateway_ref, response_code, status, transaction_time, client_ip)
-VALUES (1, 'VNPAY', 3750000.00, 'VNP-DEPOSIT-001', '00', 'PAID', DATEADD(day, -7, GETDATE()), '127.0.0.1');
-GO
-
--- 4.16 Feedback
-INSERT INTO dbo.feedback (user_id, room_booking_id, rating, comment, is_toxic)
-VALUES (5, 1, 5, N'Dịch vụ nghỉ dưỡng trị liệu tuyệt vời! Đội ngũ nhân viên y tế chu đáo, thực đơn sạch sẽ và chuyên sâu.', 0);
-GO
-
 
 USE ResortSpaDB;
 GO
@@ -1059,14 +1010,26 @@ BEGIN
         role NVARCHAR(100) NOT NULL,
         time NVARCHAR(100) NOT NULL,
         department NVARCHAR(100) NOT NULL,
-        status NVARCHAR(50) NOT NULL
+        status NVARCHAR(50) NOT NULL,
+        work_date NVARCHAR(50) NULL
     );
 
-    INSERT INTO shifts (name, role, time, department, status) VALUES
-    (N'Lê Thị Thu', N'Lễ tân chính', N'Ca Sáng (06:00 - 14:00)', N'Lễ tân', N'Checked-in'),
-    (N'Nguyễn Văn Huy', N'Trưởng bộ phận Spa', N'Ca Chiều (14:00 - 22:00)', N'Bộ phận Spa', N'Checked-in'),
-    (N'Phạm Văn Long', N'Kỹ thuật viên', N'Ca Đêm (22:00 - 06:00)', N'Kỹ thuật', N'Absent');
+    INSERT INTO shifts (name, role, time, department, status, work_date) VALUES
+    (N'Lê Thị Thu', N'Lễ tân chính', N'Ca Sáng (06:00 - 14:00)', N'Lễ tân', N'Checked-in', N'2026-05-26'),
+    (N'Nguyễn Văn Huy', N'Trưởng bộ phận Spa', N'Ca Chiều (14:00 - 22:00)', N'Bộ phận Spa', N'Checked-in', N'2026-05-26'),
+    (N'Phạm Văn Long', N'Kỹ thuật viên', N'Ca Đêm (22:00 - 06:00)', N'Kỹ thuật', N'Absent', N'2026-05-26');
 END;
+
+IF NOT EXISTS (SELECT * FROM sysobjects WHERE name='shift_preferences' AND xtype='U')
+BEGIN
+    CREATE TABLE shift_preferences (
+        id INT IDENTITY(1,1) PRIMARY KEY,
+        employee_name NVARCHAR(100) NOT NULL,
+        preferred_shifts NVARCHAR(255) NULL,
+        unavailable_dates NVARCHAR(255) NULL
+    );
+END;
+
 
 IF NOT EXISTS (SELECT * FROM sysobjects WHERE name='swap_requests' AND xtype='U')
 BEGIN

@@ -543,7 +543,13 @@ export const complaintsApi = {
 // SHIFTS & SWAP REQUESTS APIs
 // ============================================================
 export const shiftApi = {
-  getAllShifts: () => apiRequest("/shifts"),
+  getAllShifts: (startDate, endDate) => 
+    apiRequest(startDate && endDate ? `/shifts?startDate=${startDate}&endDate=${endDate}` : "/shifts"),
+  createShift: (dto) =>
+    apiRequest("/shifts", {
+      method: "POST",
+      body: JSON.stringify(dto),
+    }),
   getAllSwapRequests: () => apiRequest("/shifts/swap-requests"),
   approveSwapRequest: (id) =>
     apiRequest(`/shifts/swap-requests/${id}/approve`, { method: "POST" }),
@@ -553,6 +559,16 @@ export const shiftApi = {
     apiRequest(`/shifts/${id}/status?status=${status}`, { method: "PATCH" }),
   clockInByName: (name, status, role = "Nhân viên", department = "Lễ tân") =>
     apiRequest(`/shifts/clock-in-by-name?name=${encodeURIComponent(name)}&status=${encodeURIComponent(status)}&role=${encodeURIComponent(role)}&department=${encodeURIComponent(department)}`, { method: "POST" }),
+  getShiftPreference: () => apiRequest("/shifts/preferences"),
+  saveShiftPreference: (dto) =>
+    apiRequest("/shifts/preferences", {
+      method: "POST",
+      body: JSON.stringify(dto),
+    }),
+  generateWeeklyRoster: (startDate, endDate) =>
+    apiRequest(`/shifts/generate?startDate=${startDate}&endDate=${endDate}`, { method: "POST" }),
+  publishRoster: (startDate, endDate) =>
+    apiRequest(`/shifts/publish?startDate=${startDate}&endDate=${endDate}`, { method: "POST" }),
 };
 
 // ============================================================

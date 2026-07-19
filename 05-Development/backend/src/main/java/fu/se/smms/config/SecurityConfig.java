@@ -54,7 +54,7 @@ public class SecurityConfig {
                 // Feedback security
                 .requestMatchers("/feedback/submit", "/feedback/booking/**").permitAll()
                 .requestMatchers("/feedback/user/**").authenticated()
-                .requestMatchers("/feedback/all", "/feedback/**/toxicity").hasAnyRole("ADMIN", "MANAGER")
+                .requestMatchers("/feedback/all", "/feedback/*/toxicity").hasAnyRole("ADMIN", "MANAGER")
                 
                 // Complaints security
                 .requestMatchers("/complaints/submit").permitAll()
@@ -66,6 +66,7 @@ public class SecurityConfig {
                 .requestMatchers("/invoices/*/payment-url", "/invoices/*/apply-voucher", "/invoices/*/remove-voucher").permitAll()
                 .requestMatchers(HttpMethod.GET, "/invoices/*").permitAll()
                 .requestMatchers("/invoices/user/**").authenticated()
+                .requestMatchers("/invoices/create").authenticated()
                 .requestMatchers("/invoices", "/invoices/**").hasAnyRole("ADMIN", "MANAGER", "STAFF")
 
                 // Revenue dashboard & reports security

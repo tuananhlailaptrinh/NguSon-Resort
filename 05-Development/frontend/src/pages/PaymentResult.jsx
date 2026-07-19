@@ -51,7 +51,7 @@ export default function PaymentResult() {
 
         const isDepositSuccess =
           data.bookingStatus === "CONFIRMED" &&
-          data.status === "UNPAID" &&
+          (data.status === "UNPAID" || data.status === "PENDING") &&
           Number(data.depositAmount || 0) > 0;
 
         if (data.status === "PAID") {
@@ -99,7 +99,7 @@ export default function PaymentResult() {
 
   const isDepositSuccess =
     invoice?.bookingStatus === "CONFIRMED" &&
-    invoice?.status === "UNPAID" &&
+    (invoice?.status === "UNPAID" || invoice?.status === "PENDING") &&
     Number(invoice?.depositAmount || 0) > 0;
   const isFullPaymentSuccess = invoice?.status === "PAID";
   const isPaymentSuccess = isDepositSuccess || isFullPaymentSuccess;

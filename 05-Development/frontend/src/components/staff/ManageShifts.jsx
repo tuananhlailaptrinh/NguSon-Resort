@@ -1,5 +1,6 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { Clock, PlusCircle, X } from "lucide-react";
+import { shiftApi } from "../../api";
 
 export default function ManageShifts({
   clockState,
@@ -8,14 +9,73 @@ export default function ManageShifts({
   setShiftSwapRequests,
   handleClockIn,
   handleClockOut,
+  currentUser,
+  hasShiftToday = true,
 }) {
   const [showSwapRequestModal, setShowSwapRequestModal] = useState(false);
   const [swapForm, setSwapForm] = useState({
-    date: "2026-05-26",
+    date: "2026-07-20",
     shiftType: "Ca Sáng (06:00 - 14:00)",
     targetEmployee: "",
     reason: "",
   });
+
+  const [preference, setPreference] = useState({
+    preferredShifts: "Ca Sáng, Ca Chiều",
+    unavailableDates: ""
+  });
+  const [isSavingPref, setIsSavingPref] = useState(false);
+
+  const [myShifts, setMyShifts] = useState([]);
+  const [weekStart, setWeekStart] = useState("2026-07-20");
+  const [weekEnd, setWeekEnd] = useState("2026-07-26");
+
+  useEffect(() => {
+    loadPreferences();
+  }, []);
+
+  useEffect(() => {
+    if (currentUser?.fullName) {
+      loadMyShifts();
+    }
+  }, [currentUser, weekStart]);
+
+  const loadMyShifts = async () => {
+    try {
+      const allShifts = await shiftApi.getAllShifts(weekStart, weekEnd);
+      const mine = allShifts.filter(s => s.name === currentUser.fullName);
+      setMyShifts(mine);
+    } catch (err) {
+      console.error("Error loading my shifts:", err);
+    }
+  };
+
+  const loadPreferences = async () => {
+    try {
+      const res = await shiftApi.getShiftPreference();
+      if (res && (res.preferredShifts || res.unavailableDates)) {
+        setPreference({
+          preferredShifts: res.preferredShifts || "",
+          unavailableDates: res.unavailableDates || ""
+        });
+      }
+    } catch (err) {
+      console.error("Error loading shift preferences:", err);
+    }
+  };
+
+  const handleSavePref = async (e) => {
+    e.preventDefault();
+    setIsSavingPref(true);
+    try {
+      await shiftApi.saveShiftPreference(preference);
+      alert("Đã lưu nguyện vọng trực ca của bạn thành công.");
+    } catch (err) {
+      alert("Lỗi khi lưu nguyện vọng: " + err.message);
+    } finally {
+      setIsSavingPref(false);
+    }
+  };
 
   const handleSwapShiftSubmit = (e) => {
     e.preventDefault();
@@ -54,8 +114,12 @@ export default function ManageShifts({
               Nhấp vào nút **Vào ca** hoặc **Ra ca** để hệ thống tự động ghi
               nhận giờ làm việc thực tế của bạn hôm nay.
             </p>
-            <div className="flex space-x-3">
-              {!clockState.isClockedIn ? (
+             <div className="flex space-x-3">
+              {!hasShiftToday ? (
+                <div className="p-3 bg-amber-50 border border-amber-200 text-amber-800 rounded-none text-xs font-semibold">
+                  ⚠️ Hôm nay bạn không có lịch ca trực được phân công. Không thể điểm danh vào ca.
+                </div>
+              ) : !clockState.isClockedIn ? (
                 <button
                   onClick={handleClockIn}
                   className="px-6 py-3 bg-primary-800 hover:bg-primary-900 text-white rounded-none font-semibold text-xs tracking-wider uppercase cursor-pointer"
@@ -92,6 +156,91 @@ export default function ManageShifts({
             )}
           </div>
         </div>
+      </div>
+
+      {/* Assigned Shifts Calendar */}
+      <div className="bg-white border border-primary-100 p-6">
+        <h3 className="font-serif text-lg font-normal text-sage-950 mb-3 pb-2 border-b border-primary-50">
+          Lịch Ca Trực Của Bạn Tuần Này
+        </h3>
+        <p className="text-xs text-sage-650 mb-4">
+          Chi tiết ca làm việc thực tế được phân công của bạn từ ngày <strong>{weekStart}</strong> đến ngày <strong>{weekEnd}</strong>:
+        </p>
+
+        {myShifts.length === 0 ? (
+          <p className="text-xs text-sage-400 italic py-4">Bạn chưa được phân ca trực nào trong tuần này.</p>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+            {myShifts.map((shift) => (
+              <div key={shift.id} className="bg-primary-50/10 border border-primary-100 p-4 space-y-2">
+                <div className="flex justify-between items-center pb-2 border-b border-primary-50">
+                  <span className="font-bold text-xs text-sage-900">📅 {shift.workDate || shift.date}</span>
+                  <span className={`px-2 py-0.5 text-[8px] font-bold uppercase rounded-sm border ${
+                    shift.status === "Checked-in" 
+                      ? "bg-green-50 text-green-700 border-green-200" 
+                      : "bg-blue-50 text-blue-700 border-blue-200"
+                  }`}>
+                    {shift.status === "Checked-in" ? "Đã điểm danh" : "Đã công bố"}
+                  </span>
+                </div>
+                <div className="text-xs space-y-1 text-sage-700">
+                  <p>⏰ Ca trực: <strong>{shift.time}</strong></p>
+                  <p>💼 Bộ phận: <strong>{shift.department}</strong></p>
+                  <p>🏷️ Vai trò: <strong>{shift.role}</strong></p>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Roster Preferences Card */}
+      <div className="bg-white border border-primary-100 p-6">
+        <h3 className="font-serif text-lg font-normal text-sage-950 mb-4 pb-2 border-b border-primary-50">
+          Đăng Ký Nguyện Vọng Trực Ca Tuần Tới
+        </h3>
+        <form onSubmit={handleSavePref} className="space-y-4">
+          <p className="text-xs text-sage-650">
+            Cung cấp nguyện vọng ca trực và ngày bận nghỉ tuần tới của bạn để Ban quản lý xếp lịch trực tự động phù hợp.
+          </p>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div>
+              <label className="block text-xs font-semibold uppercase tracking-wider text-sage-500 mb-1">
+                Ca Trực Ưu Tiên
+              </label>
+              <input
+                type="text"
+                value={preference.preferredShifts}
+                onChange={(e) => setPreference({ ...preference, preferredShifts: e.target.value })}
+                placeholder="VD: Ca Sáng, Ca Chiều"
+                className="w-full p-2.5 border border-primary-100 text-xs focus:outline-primary-200"
+              />
+              <span className="text-[10px] text-sage-400 block mt-1">Cách nhau bằng dấu phẩy. VD: Ca Sáng, Ca Chiều, Ca Đêm</span>
+            </div>
+            <div>
+              <label className="block text-xs font-semibold uppercase tracking-wider text-sage-500 mb-1">
+                Các Ngày Bận Nghỉ (Không Thể Trực)
+              </label>
+              <input
+                type="text"
+                value={preference.unavailableDates}
+                onChange={(e) => setPreference({ ...preference, unavailableDates: e.target.value })}
+                placeholder="VD: 2026-07-20, 2026-07-22"
+                className="w-full p-2.5 border border-primary-100 text-xs focus:outline-primary-200"
+              />
+              <span className="text-[10px] text-sage-400 block mt-1">Định dạng YYYY-MM-DD, cách nhau bởi dấu phẩy</span>
+            </div>
+          </div>
+          <div className="flex justify-end">
+            <button
+              type="submit"
+              disabled={isSavingPref}
+              className="px-6 py-2.5 bg-primary-850 hover:bg-primary-900 text-white rounded-none font-semibold text-xs tracking-wider uppercase cursor-pointer disabled:opacity-50"
+            >
+              {isSavingPref ? "Đang lưu..." : "Lưu nguyện vọng"}
+            </button>
+          </div>
+        </form>
       </div>
 
       {/* Roster shift swapping */}

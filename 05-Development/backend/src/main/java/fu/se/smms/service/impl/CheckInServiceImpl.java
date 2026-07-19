@@ -96,14 +96,12 @@ public class CheckInServiceImpl {
                     checkInDate.format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy")));
         }
 
-        // 3. BR-13: Identity document is mandatory (Residence Law 2020)
+        // 3. BR-13: Identity document is required for primary guest (Residence Law 2020)
         if (identityDocument == null || identityDocument.isBlank()) {
             throw new BusinessException(
                     "CHECKIN-002", HttpStatus.BAD_REQUEST,
-                    "Số CCCD / Hộ chiếu là bắt buộc để làm thủ tục nhận phòng (Luật Cư Trú 2020).");
+                    "Thiếu thông tin căn cước / Hộ chiếu của khách chính.");
         }
-
-        // Validate document formats
         validateDocument(identityDocument, documentType);
         if (accompanyingGuests != null) {
             for (fu.se.smms.dto.AccompanyingGuestDTO dto : accompanyingGuests) {
@@ -115,7 +113,9 @@ public class CheckInServiceImpl {
 
         // Check duplicate document numbers within the check-in request (form)
         Set<String> requestDocs = new HashSet<>();
-        requestDocs.add(identityDocument.trim());
+        if (identityDocument != null && !identityDocument.isBlank()) {
+            requestDocs.add(identityDocument.trim());
+        }
         if (accompanyingGuests != null) {
             for (fu.se.smms.dto.AccompanyingGuestDTO dto : accompanyingGuests) {
                 String doc = dto.getIdentityDocument() != null ? dto.getIdentityDocument().trim() : "";
@@ -153,7 +153,7 @@ public class CheckInServiceImpl {
         fu.se.smms.entity.AccompanyingGuest mainGuestObj = new fu.se.smms.entity.AccompanyingGuest();
         mainGuestObj.setBookingId(bookingId);
         mainGuestObj.setFullName(guest != null ? guest.getFullName() : "Khách chính");
-        mainGuestObj.setIdentityDocument(identityDocument.trim());
+        mainGuestObj.setIdentityDocument(identityDocument != null ? identityDocument.trim() : null);
         mainGuestObj.setRelationship("Người đăng ký");
         mainGuestObj.setIsChild(false);
         accompanyingGuestRepository.save(mainGuestObj);

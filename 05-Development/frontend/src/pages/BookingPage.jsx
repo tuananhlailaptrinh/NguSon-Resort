@@ -19,7 +19,7 @@ export default function BookingPage() {
   const navigate = useNavigate();
   const userRole = (localStorage.getItem("userRole") || sessionStorage.getItem("userRole") || "").toUpperCase();
   const isStaffBooking = ["RECEPTIONIST", "STAFF", "ADMIN", "MANAGER"].includes(userRole);
-  const isCustomer = !userRole || userRole === "CUSTOMER";
+  const isCustomer = !userRole || userRole === "CUSTOMER" || userRole === "GUEST";
 
   if (!isCustomer && !isStaffBooking) {
     const dashboardPath = userRole === "MANAGER" || userRole === "ADMIN" 

@@ -42,7 +42,7 @@ public class UserServiceImpl implements UserService {
 
     @Override
     public UserProfileDTO signUp(SignUpRequest request) {
-        String role = "CUSTOMER";
+        String role = "GUEST"; // Default role is GUEST (matches DB schema)
         String emailLower = request.getEmail() != null ? request.getEmail().toLowerCase() : "";
         if (emailLower.contains("admin")) {
             role = "ADMIN";
@@ -123,7 +123,7 @@ public class UserServiceImpl implements UserService {
                     .email(request.getEmail())
                     .passwordHash(passwordEncoder.encode(java.util.UUID.randomUUID().toString()))
                     .fullName(request.getFullName())
-                    .role("CUSTOMER") // Role mặc định
+                    .role("GUEST") // Role mặc định (khớp với DB schema)
                     .status("ACTIVE")
                     .build();
             user = userRepository.save(user);
@@ -199,8 +199,8 @@ public class UserServiceImpl implements UserService {
     @Override
     @Transactional(readOnly = true)
     public List<UserProfileDTO> getAllStaffUsers() {
-        // Return all non-CUSTOMER users for Admin management
-        return userRepository.findByRoleNot("CUSTOMER")
+        // Return all non-GUEST users for Admin management (ADMIN, MANAGER, STAFF, THERAPIST, etc.)
+        return userRepository.findByRoleNot("GUEST")
                 .stream()
                 .map(user -> mapToProfileDTO(user))
                 .collect(java.util.stream.Collectors.toList());

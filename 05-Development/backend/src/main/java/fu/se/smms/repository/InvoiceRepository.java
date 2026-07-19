@@ -12,9 +12,13 @@ import java.util.Optional;
 
 @Repository
 public interface InvoiceRepository extends JpaRepository<Invoice, Integer> {
+
     List<Invoice> findByUser_UserId(Integer userId);
+
     List<Invoice> findByRoomBooking_BookingId(Integer bookingId);
+
     Optional<Invoice> findFirstByRoomBooking_BookingId(Integer bookingId);
+
     boolean existsByVoucher_VoucherId(Integer voucherId);
 
     // ─── Aggregation queries for recalculate() ──────────────────────────────
@@ -52,7 +56,7 @@ public interface InvoiceRepository extends JpaRepository<Invoice, Integer> {
                  WHERE bp.booking_id = :bookingId),
                 0
             ) + COALESCE(
-                (SELECT p.price FROM dbo.retreat_packages p 
+                (SELECT p.price FROM dbo.retreat_packages p
                  INNER JOIN dbo.room_booking rb ON rb.package_id = p.package_id
                  WHERE rb.booking_id = :bookingId),
                 0
@@ -155,11 +159,12 @@ public interface InvoiceRepository extends JpaRepository<Invoice, Integer> {
             """, nativeQuery = true)
     BigDecimal sumTaxRevenueByPeriod(@Param("year") Integer year, @Param("month") Integer month);
 
-    /** Count PAID invoices in period */
+    /** Count PAID + PENDING-with-deposit invoices in period (cash-basis) */
     @Query(value = """
             SELECT COUNT(*)
             FROM dbo.invoice i
-            WHERE i.status = 'PAID'
+            WHERE (i.status = 'PAID'
+                   OR (i.status = 'PENDING' AND i.deposit_amount > 0))
               AND YEAR(i.payment_time) = :year
               AND (CAST(:month AS INT) IS NULL OR MONTH(i.payment_time) = CAST(:month AS INT))
             """, nativeQuery = true)
@@ -175,12 +180,40 @@ public interface InvoiceRepository extends JpaRepository<Invoice, Integer> {
             """, nativeQuery = true)
     Long countCheckedOutBookingsByPeriod(@Param("year") Integer year, @Param("month") Integer month);
 
-    @Query("SELECT i FROM Invoice i WHERE i.status = 'PAID' AND YEAR(i.paymentTime) = :year AND (:month IS NULL OR MONTH(i.paymentTime) = :month)")
-    List<Invoice> findPaidInvoicesByPeriod(@Param("year") Integer year, @Param("month") Integer month);
+    /**
+     * Cash-basis revenue: lấy invoice PAID + PENDING có deposit đã thu.
+     * paymentTime = thời điểm tiền thực sự chuyển vào.
+     */
+    @Query("""
+            SELECT i FROM Invoice i
+            LEFT JOIN FETCH i.roomBooking
+            WHERE (i.status = 'PAID'
+                   OR (i.status = 'PENDING' AND i.depositAmount IS NOT NULL AND i.depositAmount > 0))
+              AND i.paymentTime >= :startDate
+              AND i.paymentTime < :endDate
+            """)
+    List<Invoice> findRevenueInvoicesInRange(
+        @Param("startDate") java.time.LocalDateTime startDate,
+        @Param("endDate") java.time.LocalDateTime endDate
+    );
+
+    default List<Invoice> findPaidInvoicesByPeriod(Integer year, Integer month) {
+        java.time.LocalDateTime start;
+        java.time.LocalDateTime end;
+        if (month != null) {
+            start = java.time.LocalDate.of(year, month, 1).atStartOfDay();
+            end = start.plusMonths(1);
+        } else {
+            start = java.time.LocalDate.of(year, 1, 1).atStartOfDay();
+            end = java.time.LocalDate.of(year + 1, 1, 1).atStartOfDay();
+        }
+        return findRevenueInvoicesInRange(start, end);
+    }
 
     /**
      * Monthly breakdown of revenue for chart rendering.
      * Returns [month_num, room_revenue, spa_revenue, food_revenue] for each month in a year.
+     * BR-27: Includes both PAID invoices AND PENDING invoices with deposits (cash-basis).
      */
     @Query(value = """
             SELECT
@@ -189,7 +222,8 @@ public interface InvoiceRepository extends JpaRepository<Invoice, Integer> {
                 SUM(i.spa_subtotal)     AS spa_rev,
                 SUM(i.food_subtotal)    AS food_rev
             FROM dbo.invoice i
-            WHERE i.status = 'PAID'
+            WHERE (i.status = 'PAID'
+                   OR (i.status = 'PENDING' AND i.deposit_amount IS NOT NULL AND i.deposit_amount > 0))
               AND YEAR(i.payment_time) = :year
             GROUP BY MONTH(i.payment_time)
             ORDER BY MONTH(i.payment_time)
@@ -218,10 +252,6 @@ public interface InvoiceRepository extends JpaRepository<Invoice, Integer> {
             """, nativeQuery = true)
     List<Object[]> findTherapistSessionSummary(@Param("year") Integer year, @Param("month") Integer month);
 
-    /**
-     * Scheduled working minutes per therapist from work_schedule.
-     * Returns [staff_id, scheduled_minutes].
-     */
     /**
      * Returns 1 if the legacy dbo.work_schedule table exists, 0 otherwise.
      * Used to avoid crashing the revenue dashboard on databases that never

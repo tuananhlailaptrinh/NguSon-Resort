@@ -15,6 +15,7 @@ import Login from "./pages/Login";
 import Register from "./pages/Register";
 import ForgotPassword from "./pages/ForgotPassword";
 import AdminDashboard from "./pages/AdminDashboard";
+import AdminRoster from "./pages/AdminRoster";
 import StaffDashboard from "./pages/StaffDashboard";
 import ChefDashboard from "./pages/ChefDashboard";
 import SpecialistDashboard from "./pages/SpecialistDashboard";
@@ -50,13 +51,13 @@ function App() {
             <Route path="/quen-mat-khau" element={<ForgotPassword />} />
             {/* Protected Customer Routes */}
             <Route path="/ho-so-suc-khoe" element={
-              <ProtectedRoute allowedRoles={["CUSTOMER"]}>
+              <ProtectedRoute allowedRoles={["CUSTOMER", "GUEST"]}>
                 <HealthProfile />
               </ProtectedRoute>
             } />
             <Route path="/dat-lich" element={<BookingPage />} />
             <Route path="/guest-dashboard" element={
-              <ProtectedRoute allowedRoles={["CUSTOMER"]}>
+              <ProtectedRoute allowedRoles={["CUSTOMER", "GUEST"]}>
                 <GuestDashboard />
               </ProtectedRoute>
             } />
@@ -74,6 +75,11 @@ function App() {
           <Route path="/admin" element={
             <ProtectedRoute allowedRoles={["ADMIN", "MANAGER"]}>
               <AdminDashboard />
+            </ProtectedRoute>
+          } />
+          <Route path="/admin/roster" element={
+            <ProtectedRoute allowedRoles={["ADMIN", "MANAGER"]}>
+              <AdminRoster />
             </ProtectedRoute>
           } />
           <Route path="/staff" element={

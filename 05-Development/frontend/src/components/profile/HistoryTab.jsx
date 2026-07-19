@@ -59,6 +59,14 @@ export default function HistoryTab() {
   const [roomBookings, setRoomBookings] = useState([]);
   const [spaBookings, setSpaBookings] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [now, setNow] = useState(new Date());
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setNow(new Date());
+    }, 1000);
+    return () => clearInterval(timer);
+  }, []);
 
   const handleViewInvoice = async (bookingId) => {
     try {
@@ -261,6 +269,30 @@ export default function HistoryTab() {
                         Xem hóa đơn
                       </button>
                     )}
+                    {b.status === "PENDING_DEPOSIT" && (() => {
+                      const createdAt = new Date(b.createdAt);
+                      const limitTime = new Date(createdAt.getTime() + 10 * 60 * 1000);
+                      const msLeft = limitTime - now;
+                      if (msLeft > 0) {
+                        const mins = Math.floor(msLeft / 60000);
+                        const secs = Math.floor((msLeft % 60000) / 1000);
+                        return (
+                          <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2">
+                            <span className="text-[11px] text-amber-600 font-semibold animate-pulse">
+                              Còn {mins}m {secs}s để cọc (Hạn 10 phút)
+                            </span>
+                            <button
+                              onClick={() => handleViewInvoice(b.bookingId)}
+                              className="inline-flex items-center justify-center px-3.5 py-2 bg-amber-600 hover:bg-amber-700 text-white text-[10px] font-bold uppercase tracking-wider transition-colors cursor-pointer border-none shadow-sm"
+                            >
+                              Thanh toán đặt cọc
+                            </button>
+                          </div>
+                        );
+                      } else {
+                        return <span className="text-[11px] text-red-500 font-semibold">Đã hết hạn cọc</span>;
+                      }
+                    })()}
                   </div>
                 </div>
               </div>

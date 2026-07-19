@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Menu, X, Leaf, Heart, LogOut, User, ChevronDown, CalendarDays, CreditCard, Clock, UtensilsCrossed, MessageSquare, Globe } from "lucide-react";
-import { userApi } from "../api";
+import { userApi, paymentApi } from "../api";
 
 import { useLanguage } from "../context/LanguageContext";
 
@@ -122,6 +122,54 @@ export default function Header() {
     }
   }, [isLoggedIn, dropdownOpen, isOpen]);
 
+  const [pendingDepositBooking, setPendingDepositBooking] = useState(null);
+  const [now, setNow] = useState(new Date());
+
+  // Ticking timer for countdown in the header notification bar
+  useEffect(() => {
+    if (!pendingDepositBooking) return;
+    const timer = setInterval(() => {
+      setNow(new Date());
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [pendingDepositBooking]);
+
+  useEffect(() => {
+    if (!isLoggedIn) {
+      setPendingDepositBooking(null);
+      return;
+    }
+
+    const checkPendingDeposit = () => {
+      userApi.getMyBookings()
+        .then((bookings) => {
+          if (bookings && bookings.length > 0) {
+            // Find active bookings in PENDING_DEPOSIT status
+            const pending = bookings.find(b => {
+              const status = b.status || b.bookingStatus;
+              if (status !== "PENDING_DEPOSIT") return false;
+              
+              const createdAt = new Date(b.createdAt);
+              const limitTime = new Date(createdAt.getTime() + 10 * 60 * 1000);
+              return limitTime - new Date() > 0;
+            });
+            setPendingDepositBooking(pending || null);
+          } else {
+            setPendingDepositBooking(null);
+          }
+        })
+        .catch((err) => {
+          console.error("Error checking pending deposit booking:", err);
+          setPendingDepositBooking(null);
+        });
+    };
+
+    checkPendingDeposit();
+    // Refresh every 10 seconds to detect cancellations or completions
+    const checkInterval = setInterval(checkPendingDeposit, 10000);
+    return () => clearInterval(checkInterval);
+  }, [isLoggedIn, location.pathname]);
+
   const handleLogout = () => {
     localStorage.removeItem("token");
     localStorage.removeItem("userFullName");
@@ -166,16 +214,51 @@ export default function Header() {
   }
   const isHomePage = location.pathname === "/";
 
-  // Header is glass and dark-text if scrolled OR if we are on any subpage
+   // Header is glass and dark-text if scrolled OR if we are on any subpage
   const showGlass = isScrolled || !isHomePage;
 
+  const hasBanner = pendingDepositBooking && (new Date(pendingDepositBooking.createdAt).getTime() + 10 * 60 * 1000 - now.getTime() > 0);
+
   return (
-    <header
-      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${showGlass
-        ? "glass-header shadow-[0_2px_15px_rgba(0,0,0,0.03)] py-3.5"
-        : "bg-gradient-to-b from-black/60 to-transparent py-6"
-        }`}
-    >
+    <>
+      {hasBanner && (() => {
+        const createdAt = new Date(pendingDepositBooking.createdAt);
+        const limitTime = new Date(createdAt.getTime() + 10 * 60 * 1000);
+        const msLeft = limitTime - now;
+        const mins = Math.floor(msLeft / 60000);
+        const secs = Math.floor((msLeft % 60000) / 1000);
+        return (
+          <div className="bg-amber-600 text-white text-xs font-semibold py-2 px-4 text-center flex items-center justify-center gap-3 fixed top-0 left-0 right-0 z-[60] shadow-sm animate-fade-in">
+            <span className="flex items-center gap-1.5">
+              <Clock className="h-3.5 w-3.5 animate-pulse" />
+              Bạn có đơn đặt phòng đang chờ đặt cọc (Mã #{pendingDepositBooking.bookingId}). Thời gian còn lại: <strong>{mins}m {secs}s</strong>
+            </span>
+            <button
+              onClick={async () => {
+                try {
+                  const invoiceRes = await paymentApi.createInvoice(pendingDepositBooking.bookingId);
+                  if (invoiceRes && invoiceRes.invoiceId) {
+                    window.open(`/payment?invoiceId=${invoiceRes.invoiceId}`, "_blank");
+                  }
+                } catch (err) {
+                  console.error("Error creating/navigating to invoice:", err);
+                }
+              }}
+              className="bg-white text-amber-700 hover:bg-amber-50 px-2.5 py-1 font-bold rounded-sm uppercase tracking-wider text-[9px] transition-colors cursor-pointer border-none shadow-sm"
+            >
+              Thanh toán ngay
+            </button>
+          </div>
+        );
+      })()}
+      <header
+        className={`fixed left-0 right-0 z-50 transition-all duration-300 ${
+          hasBanner ? "top-[36px]" : "top-0"
+        } ${showGlass
+          ? "glass-header shadow-[0_2px_15px_rgba(0,0,0,0.03)] py-3.5"
+          : "bg-gradient-to-b from-black/60 to-transparent py-6"
+          }`}
+      >
       <div className="max-w-7xl mx-auto px-6 sm:px-8">
         <div className="flex items-center justify-between h-12">
           {/* Left Side: Logo & Resort Name */}
@@ -281,7 +364,7 @@ export default function Header() {
                       </div>
                       {/* Menu items */}
                       <div className="py-1">
-                        {userRole && userRole !== "CUSTOMER" && (
+                        {userRole && userRole.toUpperCase() !== "CUSTOMER" && userRole.toUpperCase() !== "GUEST" && (
                           <Link to={userRole === "MANAGER" ? "/admin" : userRole === "CHEF" ? "/chef" : userRole === "RECEPTIONIST" ? "/staff" : "/specialist"} onClick={() => setDropdownOpen(false)}
                             className="flex items-center gap-2.5 px-4 py-2.5 text-xs font-medium text-sage-700 hover:bg-primary-50 hover:text-primary-900 transition-colors">
                             <User className="h-3.5 w-3.5 text-primary-600" />
@@ -293,7 +376,7 @@ export default function Header() {
                           <User className="h-3.5 w-3.5 text-primary-600" />
                           {t("nav.personalInfo")}
                         </Link>
-                        {(!userRole || userRole.toUpperCase() === "CUSTOMER") && (
+                        {(!userRole || userRole.toUpperCase() === "CUSTOMER" || userRole.toUpperCase() === "GUEST") && (
                           <>
                             <Link to="/tai-khoan/lich-su-dat-hang" onClick={() => setDropdownOpen(false)}
                               className="flex items-center gap-2.5 px-4 py-2.5 text-xs font-medium text-sage-700 hover:bg-primary-50 hover:text-primary-900 transition-colors">
@@ -412,7 +495,7 @@ export default function Header() {
               </div>
             </div>
 
-            {userRole && userRole.toUpperCase() !== "CUSTOMER" ? (
+            {userRole && userRole.toUpperCase() !== "CUSTOMER" && userRole.toUpperCase() !== "GUEST" ? (
               <Link
                 to={userRole === "MANAGER" || userRole === "ADMIN" ? "/admin" : userRole === "CHEF" ? "/chef" : userRole === "RECEPTIONIST" || userRole === "STAFF" ? "/staff" : "/specialist"}
                 className="whitespace-nowrap px-6 py-2.5 bg-primary-800 hover:bg-primary-900 text-white text-xs font-bold tracking-widest uppercase rounded-full transition-all duration-300 hover:scale-105 hover:shadow-[0_4px_15px_rgba(45,90,59,0.35)] shadow-sm"
@@ -495,7 +578,7 @@ export default function Header() {
           <div className="pt-4 border-t border-primary-50 flex flex-col space-y-2">
             {isLoggedIn ? (
               <>
-                {userRole && userRole !== "CUSTOMER" && (
+                {userRole && userRole.toUpperCase() !== "CUSTOMER" && userRole.toUpperCase() !== "GUEST" && (
                   <Link to={userRole === "MANAGER" ? "/admin" : userRole === "CHEF" ? "/chef" : userRole === "RECEPTIONIST" ? "/staff" : "/specialist"} onClick={() => setIsOpen(false)}
                     className="block px-3 py-2.5 rounded-md text-sm font-medium text-sage-800 hover:bg-primary-50 hover:text-primary-900 transition-all duration-200 hover:translate-x-1.5 flex items-center gap-2">
                     <User className="h-4 w-4 text-primary-600" /> {t("nav.dashboard")}
@@ -505,7 +588,7 @@ export default function Header() {
                   className="block px-3 py-2.5 rounded-md text-sm font-medium text-sage-800 hover:bg-primary-50 hover:text-primary-900 transition-all duration-200 hover:translate-x-1.5 flex items-center gap-2">
                   <User className="h-4 w-4 text-primary-600" /> {t("nav.personalInfo")}
                 </Link>
-                {(!userRole || userRole.toUpperCase() === "CUSTOMER") && (
+                {(!userRole || userRole.toUpperCase() === "CUSTOMER" || userRole.toUpperCase() === "GUEST") && (
                   <>
                     <Link to="/tai-khoan/suc-khoe" onClick={() => setIsOpen(false)}
                       className="block px-3 py-2.5 rounded-md text-sm font-medium text-sage-800 hover:bg-primary-50 hover:text-primary-900 transition-all duration-200 hover:translate-x-1.5 flex items-center gap-2">
@@ -601,5 +684,6 @@ export default function Header() {
         </div>
       </div>
     </header>
+    </>
   );
 }

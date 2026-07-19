@@ -679,4 +679,221 @@ public class EmailServiceImpl implements EmailService {
             log.error("Failed to send invoice email to {}: {}", toEmail, e.getMessage());
         }
     }
+
+    @Override
+    public void sendShiftRosterNotificationEmail(String toEmail, String employeeName, String date, String shiftTime, String role, String department) {
+        log.info("[EMAIL] Sending shift roster email to {} for shift on {}", toEmail, date);
+        if (toEmail != null && (toEmail.toLowerCase().endsWith("@nguson.com") || toEmail.toLowerCase().endsWith("@nguson.vn"))) {
+            log.info("[MOCK EMAIL] Shift Roster update for {} on {} ({}): {}. Simulated sending.", employeeName, date, department, shiftTime);
+            return;
+        }
+
+        try {
+            MimeMessage message = mailSender.createMimeMessage();
+            MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
+
+            helper.setFrom(fromEmail, fromName);
+            helper.setTo(toEmail);
+            helper.setSubject("Lịch làm việc ca trực mới - Ngũ Sơn Resort & Spa");
+
+            String htmlText = """
+                <html>
+                <body style="font-family: Arial, sans-serif; background-color: #f7f9f7; margin: 0; padding: 20px;">
+                    <div style="max-width: 600px; margin: 0 auto; background-color: #ffffff; border: 1px solid #e8f0e8; border-radius: 8px; overflow: hidden; box-shadow: 0 4px 12px rgba(0,0,0,0.05);">
+                        <div style="background: linear-gradient(135deg, #2d5a27, #4a7c3f); padding: 30px; text-align: center; color: #ffffff;">
+                            <h1 style="margin: 0; font-size: 22px;">Thông Báo Lịch Trực Mới</h1>
+                            <p style="margin: 5px 0 0; color: #e8f5e9; font-size: 14px;">Ngũ Sơn Resort & Spa</p>
+                        </div>
+                        <div style="padding: 30px; color: #333333; line-height: 1.6;">
+                            <p>Xin chào <strong>%s</strong>,</p>
+                            <p>Hệ thống vừa cập nhật ca trực mới của bạn tại resort. Chi tiết lịch làm việc:</p>
+                            <table style="width: 100%%; border-collapse: collapse; margin: 20px 0; font-size: 14px;">
+                                <tr>
+                                    <td style="padding: 10px; border-bottom: 1px solid #f1f5f1; font-weight: bold; width: 120px;">Ngày trực:</td>
+                                    <td style="padding: 10px; border-bottom: 1px solid #f1f5f1;">%s</td>
+                                </tr>
+                                <tr>
+                                    <td style="padding: 10px; border-bottom: 1px solid #f1f5f1; font-weight: bold;">Ca làm việc:</td>
+                                    <td style="padding: 10px; border-bottom: 1px solid #f1f5f1;">%s</td>
+                                </tr>
+                                <tr>
+                                    <td style="padding: 10px; border-bottom: 1px solid #f1f5f1; font-weight: bold;">Vai trò:</td>
+                                    <td style="padding: 10px; border-bottom: 1px solid #f1f5f1;">%s</td>
+                                </tr>
+                                <tr>
+                                    <td style="padding: 10px; border-bottom: 1px solid #f1f5f1; font-weight: bold;">Bộ phận:</td>
+                                    <td style="padding: 10px; border-bottom: 1px solid #f1f5f1;">%s</td>
+                                </tr>
+                            </table>
+                            <p>Vui lòng có mặt đúng giờ và thực hiện điểm danh (Clock-in) trên hệ thống khi vào ca.</p>
+                            <p style="margin-top: 30px; font-size: 13px; color: #666666;">Trân trọng,<br/>Ban Quản Trị Ngũ Sơn Resort & Spa</p>
+                        </div>
+                        <div style="background-color: #f7f9f7; padding: 20px; text-align: center; font-size: 11px; color: #999999; border-top: 1px solid #e8f0e8;">
+                            Email này được gửi tự động từ hệ thống NSRMS. Vui lòng không trả lời trực tiếp email này.
+                        </div>
+                    </div>
+                </body>
+                </html>
+                """.formatted(employeeName, date, shiftTime, role, department);
+
+            helper.setText(htmlText, true);
+            mailSender.send(message);
+            log.info("Shift Roster email notification sent to {}", toEmail);
+        } catch (Exception e) {
+            log.error("Failed to send shift roster email to {}: {}", toEmail, e.getMessage());
+        }
+    }
+
+    @Override
+    public void sendSwapNotificationEmail(String toEmail, String senderName, String receiverName, String date, String shiftTime, String status) {
+        log.info("[EMAIL] Sending shift swap email to {} for swap on {} status {}", toEmail, date, status);
+        if (toEmail != null && (toEmail.toLowerCase().endsWith("@nguson.com") || toEmail.toLowerCase().endsWith("@nguson.vn"))) {
+            log.info("[MOCK EMAIL] Shift Swap notification for {} and {} on {} ({}): Status {}. Simulated sending.", senderName, receiverName, date, shiftTime, status);
+            return;
+        }
+
+        try {
+            MimeMessage message = mailSender.createMimeMessage();
+            MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
+
+            helper.setFrom(fromEmail, fromName);
+            helper.setTo(toEmail);
+            
+            String subject = "Cập nhật yêu cầu đổi ca trực - Ngũ Sơn Resort & Spa";
+            helper.setSubject(subject);
+
+            String statusLabel = "Đã được phê duyệt";
+            String statusColor = "#2d5a27";
+            if ("Rejected".equalsIgnoreCase(status) || "Từ chối".equalsIgnoreCase(status)) {
+                statusLabel = "Bị từ chối";
+                statusColor = "#c62828";
+            }
+
+            String htmlText = """
+                <html>
+                <body style="font-family: Arial, sans-serif; background-color: #f7f9f7; margin: 0; padding: 20px;">
+                    <div style="max-width: 600px; margin: 0 auto; background-color: #ffffff; border: 1px solid #e8f0e8; border-radius: 8px; overflow: hidden; box-shadow: 0 4px 12px rgba(0,0,0,0.05);">
+                        <div style="background: linear-gradient(135deg, #2d5a27, #4a7c3f); padding: 30px; text-align: center; color: #ffffff;">
+                            <h1 style="margin: 0; font-size: 22px;">Cập Nhật Đổi Ca Trực</h1>
+                            <p style="margin: 5px 0 0; color: #e8f5e9; font-size: 14px;">Ngũ Sơn Resort & Spa</p>
+                        </div>
+                        <div style="padding: 30px; color: #333333; line-height: 1.6;">
+                            <p>Kính gửi nhân sự,</p>
+                            <p>Yêu cầu đổi ca làm việc của bạn đã được quản lý phê duyệt xử lý.</p>
+                            <table style="width: 100%%; border-collapse: collapse; margin: 20px 0; font-size: 14px;">
+                                <tr>
+                                    <td style="padding: 10px; border-bottom: 1px solid #f1f5f1; font-weight: bold; width: 150px;">Nhân viên xin đổi:</td>
+                                    <td style="padding: 10px; border-bottom: 1px solid #f1f5f1;">%s</td>
+                                </tr>
+                                <tr>
+                                    <td style="padding: 10px; border-bottom: 1px solid #f1f5f1; font-weight: bold;">Nhận ca/Đổi cùng:</td>
+                                    <td style="padding: 10px; border-bottom: 1px solid #f1f5f1;">%s</td>
+                                </tr>
+                                <tr>
+                                    <td style="padding: 10px; border-bottom: 1px solid #f1f5f1; font-weight: bold;">Ngày trực:</td>
+                                    <td style="padding: 10px; border-bottom: 1px solid #f1f5f1;">%s</td>
+                                </tr>
+                                <tr>
+                                    <td style="padding: 10px; border-bottom: 1px solid #f1f5f1; font-weight: bold;">Ca trực gốc:</td>
+                                    <td style="padding: 10px; border-bottom: 1px solid #f1f5f1;">%s</td>
+                                </tr>
+                                <tr>
+                                    <td style="padding: 10px; border-bottom: 1px solid #f1f5f1; font-weight: bold;">Trạng thái quyết định:</td>
+                                    <td style="padding: 10px; border-bottom: 1px solid #f1f5f1; font-weight: bold; color: %s;">%s</td>
+                                </tr>
+                            </table>
+                            <p>Vui lòng kiểm tra lại bảng phân công ca trực tuần này trên hệ thống để phối hợp làm việc.</p>
+                            <p style="margin-top: 30px; font-size: 13px; color: #666666;">Trân trọng,<br/>Ban Quản Trị Ngũ Sơn Resort & Spa</p>
+                        </div>
+                        <div style="background-color: #f7f9f7; padding: 20px; text-align: center; font-size: 11px; color: #999999; border-top: 1px solid #e8f0e8;">
+                            Email này được gửi tự động từ hệ thống NSRMS. Vui lòng không trả lời trực tiếp email này.
+                        </div>
+                    </div>
+                </body>
+                </html>
+                """.formatted(senderName, receiverName, date, shiftTime, statusColor, statusLabel);
+
+            helper.setText(htmlText, true);
+            mailSender.send(message);
+            log.info("Shift Swap email notification sent to {}", toEmail);
+        } catch (Exception e) {
+            log.error("Failed to send shift swap email to {}: {}", toEmail, e.getMessage());
+        }
+    }
+
+    @Override
+    public void sendWeeklyShiftRosterEmail(String toEmail, String employeeName, String startDate, String endDate, java.util.List<fu.se.smms.entity.Shift> shifts) {
+        log.info("[EMAIL] Sending weekly shift roster email to {} for period {} to {}", toEmail, startDate, endDate);
+        if (toEmail != null && (toEmail.toLowerCase().endsWith("@nguson.com") || toEmail.toLowerCase().endsWith("@nguson.vn"))) {
+            log.info("[MOCK EMAIL] Weekly Shift Roster for {} ({} to {}): {} shifts. Simulated sending.", employeeName, startDate, endDate, shifts.size());
+            return;
+        }
+
+        StringBuilder rows = new StringBuilder();
+        for (fu.se.smms.entity.Shift s : shifts) {
+            rows.append("""
+                <tr>
+                    <td style="padding: 12px; border-bottom: 1px solid #e8f0e8; font-weight: bold; color: #2d5a27;">%s</td>
+                    <td style="padding: 12px; border-bottom: 1px solid #e8f0e8;">%s</td>
+                    <td style="padding: 12px; border-bottom: 1px solid #e8f0e8;">%s</td>
+                    <td style="padding: 12px; border-bottom: 1px solid #e8f0e8; color: #666666;">%s</td>
+                </tr>
+                """.formatted(s.getWorkDate(), s.getTime(), s.getRole(), s.getDepartment()));
+        }
+
+        try {
+            MimeMessage message = mailSender.createMimeMessage();
+            MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
+
+            helper.setFrom(fromEmail, fromName);
+            helper.setTo(toEmail);
+            helper.setSubject("Lịch làm việc tuần mới (" + startDate + " đến " + endDate + ") - Ngũ Sơn Resort & Spa");
+
+            String htmlText = """
+                <html>
+                <body style="font-family: 'Segoe UI', Arial, sans-serif; background-color: #f7f9f7; margin: 0; padding: 20px;">
+                    <div style="max-width: 650px; margin: 0 auto; background-color: #ffffff; border: 1px solid #e8f0e8; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 15px rgba(0,0,0,0.06);">
+                        <div style="background: linear-gradient(135deg, #2d5a27, #4a7c3f); padding: 35px 30px; text-align: center; color: #ffffff;">
+                            <h1 style="margin: 0; font-size: 24px; font-weight: 700; letter-spacing: 0.5px;">Tổng Hợp Lịch Làm Việc Tuần</h1>
+                            <p style="margin: 8px 0 0; color: #c8e6c9; font-size: 15px; font-weight: 500;">%s đến %s</p>
+                        </div>
+                        <div style="padding: 30px 40px; color: #333333; line-height: 1.6;">
+                            <p style="font-size: 16px; margin-bottom: 20px;">Xin chào <strong>%s</strong>,</p>
+                            <p style="margin-bottom: 25px;">Ban Quản lý xin gửi tới bạn bảng tổng hợp lịch phân ca làm việc trong tuần tới. Vui lòng kiểm tra chi tiết dưới đây:</p>
+                            
+                            <table style="width: 100%%; border-collapse: collapse; margin: 20px 0; font-size: 13.5px; border: 1px solid #e8f0e8; text-align: left;">
+                                <thead>
+                                    <tr style="background-color: #f0f4f0; color: #2d5a27; font-weight: bold;">
+                                        <th style="padding: 12px; border-bottom: 2px solid #2d5a27;">Ngày trực</th>
+                                        <th style="padding: 12px; border-bottom: 2px solid #2d5a27;">Ca làm việc</th>
+                                        <th style="padding: 12px; border-bottom: 2px solid #2d5a27;">Vai trò</th>
+                                        <th style="padding: 12px; border-bottom: 2px solid #2d5a27;">Bộ phận</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    %s
+                                </tbody>
+                            </table>
+                            
+                            <div style="background-color: #f9fbf9; border-left: 4px solid #2d5a27; padding: 15px; margin: 25px 0; font-size: 13px; color: #4e6e4e;">
+                                💡 <strong>Lưu ý:</strong> Vui lòng có mặt trước giờ bắt đầu ca trực ít nhất 10 phút và thực hiện điểm danh (Clock-in) trên ứng dụng nội bộ khi vào ca. Nếu có nhu cầu đổi ca, hãy gửi yêu cầu trước ít nhất 24 giờ.
+                            </div>
+                            
+                            <p style="margin-top: 35px; font-size: 14px; color: #555555; border-top: 1px solid #eeeeee; padding-top: 20px;">Trân trọng,<br/><strong>Ban Nhân Sự Ngũ Sơn Resort & Spa</strong></p>
+                        </div>
+                        <div style="background-color: #f7f9f7; padding: 20px; text-align: center; font-size: 11px; color: #999999; border-top: 1px solid #e8f0e8;">
+                            Email này được gửi tự động từ hệ thống quản lý nhân sự NSRMS. Vui lòng không trả lời trực tiếp email này.
+                        </div>
+                    </div>
+                </body>
+                </html>
+                """.formatted(startDate, endDate, employeeName, rows.toString());
+
+            helper.setText(htmlText, true);
+            mailSender.send(message);
+            log.info("Weekly Shift Roster email notification sent to {}", toEmail);
+        } catch (Exception e) {
+            log.error("Failed to send weekly shift roster email to {}: {}", toEmail, e.getMessage());
+        }
+    }
 }

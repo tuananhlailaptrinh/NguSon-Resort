@@ -1,9 +1,41 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, Component } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard, CalendarRange, Bed, Flower, MessageSquare,
-  CreditCard, Clock, X, LogOut, Menu, FileText, User
+  CreditCard, Clock, X, LogOut, Menu, FileText, User, AlertTriangle
 } from 'lucide-react';
+
+// ErrorBoundary: catch render crashes so the whole page doesn't go blank
+class ErrorBoundary extends Component {
+  constructor(props) {
+    super(props);
+    this.state = { hasError: false, error: null };
+  }
+  static getDerivedStateFromError(error) {
+    return { hasError: true, error };
+  }
+  componentDidCatch(error, info) {
+    console.error('[StaffDashboard] Component crash caught by ErrorBoundary:', error, info);
+  }
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="flex flex-col items-center justify-center min-h-[300px] p-8 text-center space-y-4">
+          <AlertTriangle className="h-10 w-10 text-amber-500" />
+          <h3 className="font-serif text-lg text-sage-900">Đã xảy ra lỗi hiển thị</h3>
+          <p className="text-xs text-sage-500 max-w-sm">{this.state.error?.message || 'Lỗi không xác định'}</p>
+          <button
+            onClick={() => this.setState({ hasError: false, error: null })}
+            className="px-4 py-2 bg-primary-800 text-white text-xs rounded-none hover:bg-primary-900 transition-colors"
+          >
+            Thử lại
+          </button>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
 
 import {
   staffInitialRooms as initialRooms,
@@ -31,6 +63,7 @@ export default function StaffDashboard() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const navigate = useNavigate();
   const [currentUser, setCurrentUser] = useState(null);
+  const [hasShiftToday, setHasShiftToday] = useState(true);
 
   useEffect(() => {
     const token = localStorage.getItem("token") || sessionStorage.getItem("token");
@@ -46,11 +79,33 @@ export default function StaffDashboard() {
       return;
     }
 
-    // Load active staff profile and sync attendance status from database
+    // Load active staff profile and check today's shift allocation
     userApi.getProfile()
-      .then(user => {
+      .then(async (user) => {
         setCurrentUser(user);
-        syncClockState(user);
+        
+        const role = (user.role || "").toUpperCase();
+        if (role === "ADMIN" || role === "MANAGER") {
+          setHasShiftToday(true);
+          syncClockState(user);
+          return;
+        }
+
+        try {
+          const todayStr = new Date().toISOString().slice(0, 10);
+          const list = await shiftApi.getAllShifts(todayStr, todayStr);
+          const userShift = list.find(s => s.name === user.fullName);
+          if (!userShift) {
+            setHasShiftToday(false);
+            setActiveTab('shifts'); // Redirect to shifts tab
+          } else {
+            setHasShiftToday(true);
+            syncClockState(user);
+          }
+        } catch (err) {
+          console.error("Lỗi kiểm tra ca trực hôm nay:", err);
+          syncClockState(user);
+        }
       })
       .catch(err => console.error("Không thể tải thông tin nhân viên:", err));
   }, [navigate]);
@@ -155,6 +210,10 @@ export default function StaffDashboard() {
   };
 
   const handleClockIn = async () => {
+    if (!hasShiftToday) {
+      alert("Hôm nay bạn không có lịch ca trực được phân công trên hệ thống. Không thể thực hiện điểm danh!");
+      return;
+    }
     const timeStr = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
     try {
       if (currentUser) {
@@ -229,12 +288,23 @@ export default function StaffDashboard() {
     { id: 'profile', label: 'Hồ Sơ Của Tôi', icon: User }
   ];
 
+  const filteredSidebarItems = hasShiftToday 
+    ? sidebarItems 
+    : sidebarItems.filter(item => item.id === 'shifts' || item.id === 'profile');
+
+  const handleSetActiveTab = (tab) => {
+    if (!hasShiftToday && tab !== 'shifts' && tab !== 'profile') {
+      return;
+    }
+    setActiveTab(tab);
+  };
+
   return (
     <OperationLayout
       activeTab={activeTab}
-      setActiveTab={setActiveTab}
+      setActiveTab={handleSetActiveTab}
       handleLogout={handleLogout}
-      sidebarItems={sidebarItems}
+      sidebarItems={filteredSidebarItems}
       isMobileMenuOpen={isMobileMenuOpen}
       setIsMobileMenuOpen={setIsMobileMenuOpen}
       userRoleLabel="Lễ tân"
@@ -262,9 +332,9 @@ export default function StaffDashboard() {
 
 
       <div className="relative min-h-[600px] flex flex-col flex-1">
-        {/* Clock-in Security Block Overlay for other tabs */}
-        {activeTab !== 'shifts' && !clockState.isClockedIn && (
-          <div className="absolute inset-0 bg-[#faf8f5]/65 backdrop-blur-md z-40 flex flex-col items-center justify-center p-8 text-center animate-fade-in">
+        {/* Clock-in Security Block — shown as full-page gate (not overlay) before check-in */}
+        {activeTab !== 'shifts' && !clockState.isClockedIn ? (
+          <div className="flex flex-col items-center justify-center min-h-[500px] p-8 text-center animate-fade-in">
             <div className="max-w-md bg-white border border-[#cda250]/30 p-8 shadow-2xl space-y-6 text-center">
               <div className="w-16 h-16 bg-[#faf8f5] border border-[#cda250]/20 rounded-full flex items-center justify-center mx-auto text-[#cda250]">
                 <Clock className="h-8 w-8 animate-pulse" />
@@ -283,71 +353,75 @@ export default function StaffDashboard() {
               </button>
             </div>
           </div>
-        )}
+        ) : (
+          <ErrorBoundary>
+            {activeTab === 'bookings' && (
+              <ManageBookings
+                bookings={bookings}
+                rooms={rooms}
+                payments={payments}
+                setBookings={setBookings}
+                setRooms={setRooms}
+                setPayments={setPayments}
+                onViewItinerary={handleViewItinerary}
+              />
+            )}
 
-        {activeTab === 'bookings' && (
-          <ManageBookings
-            bookings={bookings}
-            rooms={rooms}
-            payments={payments}
-            setBookings={setBookings}
-            setRooms={setRooms}
-            setPayments={setPayments}
-            onViewItinerary={handleViewItinerary}
-          />
-        )}
+            {activeTab === 'rooms' && (
+              <ManageRooms
+                rooms={rooms}
+                setRooms={setRooms}
+                setComplaints={setComplaints}
+              />
+            )}
 
-        {activeTab === 'rooms' && (
-          <ManageRooms
-            rooms={rooms}
-            setRooms={setRooms}
-            setComplaints={setComplaints}
-          />
-        )}
+            {activeTab === 'itinerary' && (
+              <BookingItinerary
+                bookingId={selectedItineraryBookingId}
+                onClose={() => {
+                  setSelectedItineraryBookingId(null);
+                  setActiveTab('bookings');
+                }}
+              />
+            )}
 
-        {activeTab === 'itinerary' && (
-          <BookingItinerary
-            bookingId={selectedItineraryBookingId}
-            onClose={() => {
-              setSelectedItineraryBookingId(null);
-              setActiveTab('bookings');
-            }}
-          />
-        )}
+            {activeTab === 'services' && (
+              <ManageServices
+                services={services}
+                setServices={setServices}
+                rooms={rooms}
+              />
+            )}
 
-        {activeTab === 'services' && (
-          <ManageServices
-            services={services}
-            setServices={setServices}
-            rooms={rooms}
-          />
-        )}
+            {activeTab === 'support' && (
+              <ManageSupport
+                complaints={complaints}
+                setComplaints={setComplaints}
+                rooms={rooms}
+              />
+            )}
 
-        {activeTab === 'support' && (
-          <ManageSupport
-            complaints={complaints}
-            setComplaints={setComplaints}
-            rooms={rooms}
-          />
-        )}
+            {activeTab === 'payments' && (
+              <ManagePayments />
+            )}
 
-        {activeTab === 'payments' && (
-          <ManagePayments />
-        )}
+            {activeTab === 'shifts' && (
+              <ManageShifts
+                clockState={clockState}
+                setClockState={setClockState}
+                shiftSwapRequests={shiftSwapRequests}
+                setShiftSwapRequests={setShiftSwapRequests}
+                handleClockIn={handleClockIn}
+                handleClockOut={handleClockOut}
+                currentUser={currentUser}
+                hasShiftToday={hasShiftToday}
+              />
+            )}
 
-        {activeTab === 'shifts' && (
-          <ManageShifts
-            clockState={clockState}
-            setClockState={setClockState}
-            shiftSwapRequests={shiftSwapRequests}
-            setShiftSwapRequests={setShiftSwapRequests}
-            handleClockIn={handleClockIn}
-            handleClockOut={handleClockOut}
-          />
-        )}
-
-        {activeTab === 'profile' && (
-          <StaffProfile />
+            {activeTab === 'profile' && (
+              <StaffProfile />
+            )}
+          </ErrorBoundary>
         )}
       </div>
     </OperationLayout>

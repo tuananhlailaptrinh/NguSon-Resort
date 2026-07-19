@@ -71,4 +71,39 @@ public interface EmailService {
      * @param invoice the fully-populated invoice details to render in the email
      */
     void sendInvoiceEmail(String toEmail, fu.se.smms.dto.InvoiceDTO invoice);
+
+    /**
+     * Sends an HTML shift roster notification email to an employee.
+     *
+     * @param toEmail recipient's email address
+     * @param employeeName name of the employee
+     * @param date shift date (YYYY-MM-DD)
+     * @param shiftTime shift name/hours
+     * @param role employee's role
+     * @param department employee's department
+     */
+    void sendShiftRosterNotificationEmail(String toEmail, String employeeName, String date, String shiftTime, String role, String department);
+
+    /**
+     * Sends a consolidated HTML weekly shift roster email to an employee.
+     *
+     * @param toEmail recipient's email address
+     * @param employeeName name of the employee
+     * @param startDate publication start date
+     * @param endDate publication end date
+     * @param shifts list of shifts scheduled for this employee
+     */
+    void sendWeeklyShiftRosterEmail(String toEmail, String employeeName, String startDate, String endDate, java.util.List<fu.se.smms.entity.Shift> shifts);
+
+    /**
+     * Sends an HTML shift swap confirmation/update email to employee.
+     *
+     * @param toEmail recipient's email address
+     * @param senderName name of the swap requester
+     * @param receiverName name of the target colleague
+     * @param date shift date
+     * @param shiftTime shift name/hours
+     * @param status swap status (Approved, Rejected)
+     */
+    void sendSwapNotificationEmail(String toEmail, String senderName, String receiverName, String date, String shiftTime, String status);
 }

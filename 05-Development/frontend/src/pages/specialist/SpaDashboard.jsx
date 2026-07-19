@@ -5,7 +5,7 @@ import {
   Loader2, AlertCircle, XCircle, LogOut, LayoutGrid, CalendarDays, PlusCircle,
   DoorOpen, Sparkles, RefreshCw, CalendarCheck,
 } from "lucide-react";
-import { specialistApi, spaApi } from "../../api";
+import { specialistApi, spaApi, shiftApi } from "../../api";
 import SpecialistCalendarTab from "../../components/specialist/SpecialistCalendarTab";
 
 // ---------- helpers ----------
@@ -62,6 +62,9 @@ export default function SpaDashboard() {
   const [error, setError] = useState("");
   const [actionId, setActionId] = useState(null);
 
+  const [myShiftToday, setMyShiftToday] = useState(null);
+  const [weekShifts, setWeekShifts] = useState([]);
+
   const [form, setForm] = useState({ guestUserId: "", roomBookingId: "", serviceId: "", date: toLocalDate(new Date()), time: "09:00" });
   const [matching, setMatching] = useState(false);
   const [matchResult, setMatchResult] = useState(null);
@@ -72,10 +75,19 @@ export default function SpaDashboard() {
     try {
       const data = await specialistApi.getTherapistSchedule(selectedDate);
       setAppointments(data || []);
+
+      // Fetch shift today
+      try {
+        const shifts = await shiftApi.getAllShifts(selectedDate, selectedDate);
+        const mine = shifts.find(s => s.name === fullName);
+        setMyShiftToday(mine || null);
+      } catch (err) {
+        console.error("Error loading shift today:", err);
+      }
     } catch (e) {
       setError(e.message || "Không thể tải lịch làm việc.");
     } finally { setLoading(false); }
-  }, [selectedDate]);
+  }, [selectedDate, fullName]);
 
   const loadRooms = useCallback(async () => {
     try {
@@ -97,8 +109,17 @@ export default function SpaDashboard() {
       const end = new Date(weekStart); end.setDate(end.getDate() + 6);
       const data = await specialistApi.getTherapistScheduleRange(toLocalDate(weekStart), toLocalDate(end));
       setWeekAppts(data || []);
+
+      // Fetch weekly shifts for this therapist
+      try {
+        const shifts = await shiftApi.getAllShifts(toLocalDate(weekStart), toLocalDate(end));
+        const mine = shifts.filter(s => s.name === fullName);
+        setWeekShifts(mine);
+      } catch (err) {
+        console.error("Error loading week shifts:", err);
+      }
     } catch { setWeekAppts([]); } finally { setWeekLoading(false); }
-  }, [weekStart]);
+  }, [weekStart, fullName]);
 
   useEffect(() => { loadSchedule(); }, [loadSchedule]);
   useEffect(() => { loadRooms(); loadServices(); }, [loadRooms, loadServices]);
@@ -318,6 +339,25 @@ export default function SpaDashboard() {
                   className="px-3 py-2 border border-slate-300 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-teal-400" />
               </div>
 
+              {myShiftToday && (
+                <div className="bg-teal-50/50 border border-teal-200/50 p-4 rounded-xl flex items-center justify-between text-teal-900 shadow-2xs">
+                  <div className="flex items-center space-x-2.5">
+                    <Clock className="h-5 w-5 text-teal-600" />
+                    <div>
+                      <p className="text-[10px] font-bold uppercase tracking-wider text-teal-800">Ca trực hôm nay của bạn</p>
+                      <p className="text-xs font-semibold mt-0.5">{myShiftToday.time} ({myShiftToday.status})</p>
+                    </div>
+                  </div>
+                  <span className={`px-2 py-0.5 text-[8px] font-bold uppercase rounded-full border ${
+                    myShiftToday.status === "Checked-in" 
+                      ? "bg-green-50 text-green-700 border-green-200" 
+                      : "bg-blue-50 text-blue-700 border-blue-200"
+                  }`}>
+                    {myShiftToday.status === "Checked-in" ? "Đã điểm danh" : "Đã công bố"}
+                  </span>
+                </div>
+              )}
+
               {loading ? (
                 <div className="flex flex-col items-center py-20 gap-3"><Loader2 className="h-8 w-8 animate-spin text-teal-600" /><span className="text-xs text-slate-500 uppercase tracking-wide font-bold">Đang tải…</span></div>
               ) : error ? (
@@ -343,11 +383,22 @@ export default function SpaDashboard() {
                 <div className="flex justify-center py-16"><Loader2 className="h-7 w-7 animate-spin text-teal-600" /></div>
               ) : (
                 <div className="grid grid-cols-1 md:grid-cols-7 gap-3">
-                  {weekDays.map((d) => (
-                    <div key={d.key} className="bg-white border border-slate-200 rounded-xl p-3 min-h-[12rem]">
-                      <p className="text-[10px] uppercase tracking-wide font-bold text-slate-400">{d.date.toLocaleDateString("vi-VN", { weekday: "short" })}</p>
-                      <p className="text-sm font-serif font-bold text-slate-900 mb-2">{pad(d.date.getDate())}/{pad(d.date.getMonth() + 1)}</p>
-                      <div className="space-y-1.5">
+                  {weekDays.map((d) => {
+                    const dayShift = weekShifts.find(s => (s.workDate || s.date) === d.key);
+                    return (
+                      <div key={d.key} className="bg-white border border-slate-200 rounded-xl p-3 min-h-[12rem] flex flex-col justify-between">
+                        <div>
+                          <p className="text-[10px] uppercase tracking-wide font-bold text-slate-400">{d.date.toLocaleDateString("vi-VN", { weekday: "short" })}</p>
+                          <p className="text-sm font-serif font-bold text-slate-900 mb-2">{pad(d.date.getDate())}/{pad(d.date.getMonth() + 1)}</p>
+                          
+                          {dayShift && (
+                            <div className="mb-2 p-1 bg-amber-50 border border-amber-200 rounded text-[8px] text-amber-850 font-bold uppercase tracking-wider flex items-center gap-1">
+                              <Clock className="h-2.5 w-2.5 text-amber-600 animate-pulse" />
+                              <span>Ca: {dayShift.time.split(" ")[1] || "Trực"}</span>
+                            </div>
+                          )}
+
+                          <div className="space-y-1.5">
                         {d.items.map((a) => (
                           <div key={a.spaBookingId} className="p-1.5 rounded bg-teal-50 border border-teal-100">
                             <p className="text-[10px] font-mono text-teal-800 font-bold">{fmtTime(a.startDatetime)}</p>
@@ -357,7 +408,9 @@ export default function SpaDashboard() {
                         {d.items.length === 0 && <p className="text-[10px] text-slate-300 italic">—</p>}
                       </div>
                     </div>
-                  ))}
+                  </div>
+                    );
+                  })}
                 </div>
               )}
             </div>

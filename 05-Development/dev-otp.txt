@@ -1,6 +1,6 @@
 ========================================
-Email: hoaianhpham@imail.edu.vn
+Email: leducduong@nik.edu.pl
 Purpose: REGISTER / ACTIVATE ACCOUNT
-OTP Code: 356055
-Time: 2026-07-13T11:33:41.356371300
+OTP Code: 443321
+Time: 2026-07-19T16:15:03.921034900
 ========================================

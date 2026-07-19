@@ -11,11 +11,13 @@ import fu.se.smms.service.InvoiceService;
 import fu.se.smms.service.impl.ItineraryServiceImpl;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.transaction.annotation.Transactional;
 import java.util.*;
 import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/bookings")
+@Transactional
 public class RoomBookingController {
 
     private final RoomBookingService roomBookingService;

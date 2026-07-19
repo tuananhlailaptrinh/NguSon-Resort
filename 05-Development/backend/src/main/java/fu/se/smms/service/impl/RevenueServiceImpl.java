@@ -99,7 +99,8 @@ public class RevenueServiceImpl implements RevenueService {
             BigDecimal rawFood = foodSub.add(extraFood);
 
             BigDecimal rawTotal = rawRoom.add(rawSpa).add(rawFood);
-            BigDecimal finalAmt = invoice.getFinalAmount() != null ? invoice.getFinalAmount() : BigDecimal.ZERO;
+            // Cash-basis: money actually received (deposit for PENDING, finalAmount for PAID)
+            BigDecimal finalAmt = getReceivedAmount(invoice);
 
             BigDecimal netRoom = BigDecimal.ZERO;
             BigDecimal netSpa = BigDecimal.ZERO;
@@ -131,7 +132,8 @@ public class RevenueServiceImpl implements RevenueService {
             totalRoomRevenue = totalRoomRevenue.add(netRoom);
             totalSpaRevenue = totalSpaRevenue.add(netSpa);
             totalFoodRevenue = totalFoodRevenue.add(netFood);
-            grandTotalRevenue = grandTotalRevenue.add(finalAmt);
+            // Cash-basis: use amount actually received (deposit or full payment)
+            grandTotalRevenue = grandTotalRevenue.add(getReceivedAmount(invoice));
         }
 
         dto.setTotalRoomRevenue(totalRoomRevenue);
@@ -257,7 +259,8 @@ public class RevenueServiceImpl implements RevenueService {
             BigDecimal rawFood = foodSub.add(extraFood);
 
             BigDecimal rawTotal = rawRoom.add(rawSpa).add(rawFood);
-            BigDecimal finalAmt = invoice.getFinalAmount() != null ? invoice.getFinalAmount() : BigDecimal.ZERO;
+            // Cash-basis: money actually received (deposit for PENDING, finalAmount for PAID)
+            BigDecimal finalAmt = getReceivedAmount(invoice);
 
             BigDecimal netRoom = BigDecimal.ZERO;
             BigDecimal netSpa = BigDecimal.ZERO;
@@ -289,7 +292,8 @@ public class RevenueServiceImpl implements RevenueService {
             item.setRoomRevenue(item.getRoomRevenue().add(netRoom));
             item.setSpaRevenue(item.getSpaRevenue().add(netSpa));
             item.setFoodRevenue(item.getFoodRevenue().add(netFood));
-            item.setTotalRevenue(item.getTotalRevenue().add(finalAmt));
+            // Cash-basis: accumulate actual received amount
+            item.setTotalRevenue(item.getTotalRevenue().add(getReceivedAmount(invoice)));
         }
 
         return breakdown;
@@ -706,5 +710,18 @@ public class RevenueServiceImpl implements RevenueService {
         if (value == null) return BigDecimal.ZERO;
         if (value instanceof BigDecimal) return (BigDecimal) value;
         return new BigDecimal(value.toString()).setScale(2, RoundingMode.HALF_UP);
+    }
+
+    /**
+     * Cash-basis: returns the amount of money actually received from an invoice.
+     * - PAID invoice: full finalAmount (complete payment received)
+     * - PENDING invoice with deposit: depositAmount (partial payment received)
+     */
+    private BigDecimal getReceivedAmount(fu.se.smms.entity.Invoice invoice) {
+        if ("PAID".equals(invoice.getStatus())) {
+            return invoice.getFinalAmount() != null ? invoice.getFinalAmount() : BigDecimal.ZERO;
+        }
+        // PENDING with deposit paid
+        return invoice.getDepositAmount() != null ? invoice.getDepositAmount() : BigDecimal.ZERO;
     }
 }

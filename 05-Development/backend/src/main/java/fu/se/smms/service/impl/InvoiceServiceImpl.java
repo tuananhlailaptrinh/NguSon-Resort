@@ -62,7 +62,8 @@ public class InvoiceServiceImpl implements InvoiceService {
 
     /** Invoice lifecycle statuses */
     private static final String INVOICE_STATUS_PENDING = "PENDING";
-    private static final String INVOICE_STATUS_PAID    = "PAID";
+    private static final String INVOICE_STATUS_PAID = "PAID";
+    private static final String INVOICE_STATUS_UNPAID = "UNPAID";
 
     private final InvoiceRepository invoiceRepository;
     private final RoomBookingRepository roomBookingRepository;
@@ -94,8 +95,7 @@ public class InvoiceServiceImpl implements InvoiceService {
             SystemConfigurationRepository systemConfigurationRepository,
             FoodOrderRepository foodOrderRepository,
             EmailService emailService,
-            SpaBookingRepository spaBookingRepository
-    ) {
+            SpaBookingRepository spaBookingRepository) {
         this.invoiceRepository = invoiceRepository;
         this.roomBookingRepository = roomBookingRepository;
         this.roomRepository = roomRepository;
@@ -194,7 +194,8 @@ public class InvoiceServiceImpl implements InvoiceService {
             roomBookingRepository.save(booking);
 
             try {
-                tableAssignmentService.assignTableForBooking(booking.getBookingId(), booking.getGuestsCount() != null ? booking.getGuestsCount() : 2);
+                tableAssignmentService.assignTableForBooking(booking.getBookingId(),
+                        booking.getGuestsCount() != null ? booking.getGuestsCount() : 2);
             } catch (Exception e) {
                 log.warn("Lỗi xếp bàn tự động khi xác nhận cọc: {}", e.getMessage());
             }
@@ -217,7 +218,10 @@ public class InvoiceServiceImpl implements InvoiceService {
             invoice.setDepositAmount(payableAmount);
             invoice.setAmountDue(invoice.getFinalAmount().subtract(payableAmount));
             invoice.setPaymentTime(LocalDateTime.now());
-            
+            // BR-27 / UC24: Set invoice status to PENDING after deposit to include in
+            // revenue dashboard
+            invoice.setStatus("PENDING");
+
             incrementVoucherUsage(invoice);
 
             Invoice savedInvoice = invoiceRepository.save(invoice);
@@ -257,16 +261,16 @@ public class InvoiceServiceImpl implements InvoiceService {
         if (pendingSpa != null && pendingSpa > 0) {
             throw new BusinessException("INV-409", HttpStatus.CONFLICT,
                     "Không thể Check-out: Còn " + pendingSpa +
-                    " buổi trị liệu Spa chưa hoàn thành hoặc chưa xác nhận. " +
-                    "Vui lòng hoàn tất tất cả lịch Spa trước khi trả phòng.");
+                            " buổi trị liệu Spa chưa hoàn thành hoặc chưa xác nhận. " +
+                            "Vui lòng hoàn tất tất cả lịch Spa trước khi trả phòng.");
         }
         // Also check for pending food orders
         Long pendingFood = invoiceRepository.countPendingFoodOrders(bookingId);
         if (pendingFood != null && pendingFood > 0) {
             throw new BusinessException("INV-409", HttpStatus.CONFLICT,
                     "Không thể Check-out: Còn " + pendingFood +
-                    " đơn gọi món F&B đang chế biến hoặc chờ xử lý. " +
-                    "Vui lòng đợi tất cả đơn ăn uống hoàn tất trước khi trả phòng.");
+                            " đơn gọi món F&B đang chế biến hoặc chờ xử lý. " +
+                            "Vui lòng đợi tất cả đơn ăn uống hoàn tất trước khi trả phòng.");
         }
     }
 
@@ -295,7 +299,8 @@ public class InvoiceServiceImpl implements InvoiceService {
         // BR-14: Mark associated rooms as DIRTY (Vacant/Needs Cleaning)
         int updatedRooms = roomRepository.markRoomsAsDirtyAfterCheckout(booking.getBookingId());
         if (updatedRooms == 0) {
-            // Log warning - booking may not have room_booking_detail records but still proceed
+            // Log warning - booking may not have room_booking_detail records but still
+            // proceed
         }
 
         // Xóa thông tin người phụ thuộc / người đi cùng khi trả phòng
@@ -324,7 +329,7 @@ public class InvoiceServiceImpl implements InvoiceService {
                 .findByRoomBooking_BookingId(booking.getBookingId())
                 .stream()
                 .filter(o -> "PENDING".equalsIgnoreCase(o.getStatus())
-                          || "PREPARING".equalsIgnoreCase(o.getStatus()))
+                        || "PREPARING".equalsIgnoreCase(o.getStatus()))
                 .toList();
 
         for (fu.se.smms.entity.FoodOrder order : pendingOrders) {
@@ -379,7 +384,8 @@ public class InvoiceServiceImpl implements InvoiceService {
                 roomBookingRepository.save(booking);
 
                 try {
-                    tableAssignmentService.assignTableForBooking(booking.getBookingId(), booking.getGuestsCount() != null ? booking.getGuestsCount() : 2);
+                    tableAssignmentService.assignTableForBooking(booking.getBookingId(),
+                            booking.getGuestsCount() != null ? booking.getGuestsCount() : 2);
                 } catch (Exception e) {
                     log.warn("Lỗi xếp bàn tự động khi VNPay xác nhận cọc: {}", e.getMessage());
                 }
@@ -403,6 +409,9 @@ public class InvoiceServiceImpl implements InvoiceService {
                 invoice.setAmountDue(invoice.getFinalAmount().subtract(paymentAmount));
                 invoice.setVnpayTranId(paymentResult.getTransactionNo());
                 invoice.setPaymentTime(LocalDateTime.now());
+                // BR-27 / UC24: Set invoice status to PENDING after deposit to include in
+                // revenue dashboard
+                invoice.setStatus("PENDING");
                 triggerEmail = true;
 
                 incrementVoucherUsage(invoice);
@@ -417,12 +426,14 @@ public class InvoiceServiceImpl implements InvoiceService {
                     incrementVoucherUsage(invoice);
                 }
 
-                // Auto check-out when remaining amount is paid successfully via VNPay for CHECKED_IN bookings
+                // Auto check-out when remaining amount is paid successfully via VNPay for
+                // CHECKED_IN bookings
                 if (booking != null && "CHECKED_IN".equalsIgnoreCase(booking.getStatus())) {
                     booking.setStatus("CHECKED_OUT");
                     roomBookingRepository.save(booking);
                     roomRepository.markRoomsAsDirtyAfterCheckout(booking.getBookingId());
-                    log.info("[VNPay Auto-Checkout] Successfully checked-out bookingId={} and marked rooms as DIRTY", booking.getBookingId());
+                    log.info("[VNPay Auto-Checkout] Successfully checked-out bookingId={} and marked rooms as DIRTY",
+                            booking.getBookingId());
                 }
             }
         } else {
@@ -451,9 +462,11 @@ public class InvoiceServiceImpl implements InvoiceService {
                 invoice.setStatus("CANCELLED");
 
                 try {
-                    List<fu.se.smms.entity.FoodOrder> pendingOrders = foodOrderRepository.findByRoomBooking_BookingId(booking.getBookingId())
+                    List<fu.se.smms.entity.FoodOrder> pendingOrders = foodOrderRepository
+                            .findByRoomBooking_BookingId(booking.getBookingId())
                             .stream()
-                            .filter(o -> "PENDING".equalsIgnoreCase(o.getStatus()) || "PREPARING".equalsIgnoreCase(o.getStatus()))
+                            .filter(o -> "PENDING".equalsIgnoreCase(o.getStatus())
+                                    || "PREPARING".equalsIgnoreCase(o.getStatus()))
                             .toList();
                     for (fu.se.smms.entity.FoodOrder order : pendingOrders) {
                         order.setStatus("CANCELLED");
@@ -468,7 +481,8 @@ public class InvoiceServiceImpl implements InvoiceService {
                 try {
                     List<SpaBooking> spaBookings = spaBookingRepository.findByRoomBookingId(booking.getBookingId());
                     for (SpaBooking sb : spaBookings) {
-                        if ("PENDING".equalsIgnoreCase(sb.getStatus()) || "CONFIRMED".equalsIgnoreCase(sb.getStatus())) {
+                        if ("PENDING".equalsIgnoreCase(sb.getStatus())
+                                || "CONFIRMED".equalsIgnoreCase(sb.getStatus())) {
                             sb.setStatus("CANCELLED");
                             sb.setCancellationReason("Hủy do thanh toán cọc phòng thất bại.");
                             sb.setCancellationTime(LocalDateTime.now());
@@ -591,7 +605,7 @@ public class InvoiceServiceImpl implements InvoiceService {
         Invoice invoice = new Invoice();
         invoice.setUser(booking.getUser());
         invoice.setRoomBooking(booking);
-        invoice.setStatus("UNPAID");
+        invoice.setStatus(INVOICE_STATUS_UNPAID);
         return invoice;
     }
 
@@ -631,7 +645,8 @@ public class InvoiceServiceImpl implements InvoiceService {
         if (invoice.getVoucher() != null) {
             Voucher voucher = invoice.getVoucher();
             if ("PERCENTAGE".equalsIgnoreCase(voucher.getDiscountType())) {
-                discount = grandTotal.multiply(voucher.getDiscountValue().divide(new BigDecimal("100"), 4, RoundingMode.HALF_UP));
+                discount = grandTotal
+                        .multiply(voucher.getDiscountValue().divide(new BigDecimal("100"), 4, RoundingMode.HALF_UP));
                 if (voucher.getMaxDiscountAmount() != null && discount.compareTo(voucher.getMaxDiscountAmount()) > 0) {
                     discount = voucher.getMaxDiscountAmount();
                 }
@@ -662,19 +677,21 @@ public class InvoiceServiceImpl implements InvoiceService {
         invoice.setDepositAmount(depositAmount);
         invoice.setAmountDue(amountDue);
         if (invoice.getStatus() == null) {
-            invoice.setStatus("UNPAID");
+            invoice.setStatus(INVOICE_STATUS_UNPAID);
         }
     }
 
     private BigDecimal calculateSpaChildDiscount(RoomBooking booking) {
-        if (booking == null) return BigDecimal.ZERO;
+        if (booking == null)
+            return BigDecimal.ZERO;
 
         int adults = booking.getGuestsCount() != null ? booking.getGuestsCount() : 1;
         int under5 = booking.getChildrenUnder5() != null ? booking.getChildrenUnder5() : 0;
         int between5And12 = booking.getChildren5to12() != null ? booking.getChildren5to12() : 0;
 
         int totalGuests = adults + under5 + between5And12;
-        if (totalGuests <= 0) return BigDecimal.ZERO;
+        if (totalGuests <= 0)
+            return BigDecimal.ZERO;
 
         BigDecimal activeSpaBookingsSum = BigDecimal.ZERO;
         try {
@@ -683,7 +700,8 @@ public class InvoiceServiceImpl implements InvoiceService {
                 for (SpaBooking sb : spaBookings) {
                     if (sb.getIsPackageIncluded() != null && !sb.getIsPackageIncluded()) {
                         BigDecimal price = sb.getPriceAtBooking() != null ? sb.getPriceAtBooking() : BigDecimal.ZERO;
-                        if ("CONFIRMED".equalsIgnoreCase(sb.getStatus()) || "COMPLETED".equalsIgnoreCase(sb.getStatus())) {
+                        if ("CONFIRMED".equalsIgnoreCase(sb.getStatus())
+                                || "COMPLETED".equalsIgnoreCase(sb.getStatus())) {
                             activeSpaBookingsSum = activeSpaBookingsSum.add(price);
                         } else if ("CANCELLED".equalsIgnoreCase(sb.getStatus()) && sb.getRefundAmount() != null) {
                             activeSpaBookingsSum = activeSpaBookingsSum.add(price.subtract(sb.getRefundAmount()));
@@ -729,8 +747,10 @@ public class InvoiceServiceImpl implements InvoiceService {
 
         // Tổng người thực sự = guestsCount (đã bao gồm 5-12) + dưới 5
         int totalPeople = guestsCountWithSlots + under5;
-        if (totalPeople <= 0) return BigDecimal.ZERO;
-        if (under5 == 0 && between5And12 == 0) return BigDecimal.ZERO;
+        if (totalPeople <= 0)
+            return BigDecimal.ZERO;
+        if (under5 == 0 && between5And12 == 0)
+            return BigDecimal.ZERO;
 
         // Phần food trẻ dưới 5 → miễn phí 100%
         BigDecimal discountUnder5 = foodTotal
@@ -814,10 +834,12 @@ public class InvoiceServiceImpl implements InvoiceService {
                 if (cancelledSpas != null) {
                     for (SpaBooking spa : cancelledSpas) {
                         if ("CANCELLED".equalsIgnoreCase(spa.getStatus())) {
-                            sb.append("- Hủy lịch Spa: ").append(spa.getSpaService() != null ? spa.getSpaService().getName() : "Dịch vụ Spa");
+                            sb.append("- Hủy lịch Spa: ").append(
+                                    spa.getSpaService() != null ? spa.getSpaService().getName() : "Dịch vụ Spa");
                             if (spa.getRefundAmount() != null) {
                                 totalRefund = totalRefund.add(spa.getRefundAmount());
-                                sb.append(" (Hoàn trả: ").append(String.format("%,.0f ₫", spa.getRefundAmount())).append(")");
+                                sb.append(" (Hoàn trả: ").append(String.format("%,.0f ₫", spa.getRefundAmount()))
+                                        .append(")");
                             }
                             if (spa.getCancellationReason() != null && !spa.getCancellationReason().isBlank()) {
                                 sb.append(" - Lý do: ").append(spa.getCancellationReason());
@@ -838,7 +860,8 @@ public class InvoiceServiceImpl implements InvoiceService {
                             sb.append("- Hủy đơn gọi món (Đơn gọi món #").append(fo.getOrderId()).append(")");
                             if (fo.getRefundAmount() != null) {
                                 totalRefund = totalRefund.add(fo.getRefundAmount());
-                                sb.append(" (Hoàn trả: ").append(String.format("%,.0f ₫", fo.getRefundAmount())).append(")");
+                                sb.append(" (Hoàn trả: ").append(String.format("%,.0f ₫", fo.getRefundAmount()))
+                                        .append(")");
                             }
                             if (fo.getCancellationReason() != null && !fo.getCancellationReason().isBlank()) {
                                 sb.append(" - Lý do: ").append(fo.getCancellationReason());
@@ -856,9 +879,9 @@ public class InvoiceServiceImpl implements InvoiceService {
 
             if (rb.getDetails() != null) {
                 String roomNumbers = rb.getDetails().stream()
-                    .map(detail -> detail.getRoom() != null ? detail.getRoom().getRoomNumber() : "")
-                    .filter(num -> !num.isBlank())
-                    .collect(java.util.stream.Collectors.joining(", "));
+                        .map(detail -> detail.getRoom() != null ? detail.getRoom().getRoomNumber() : "")
+                        .filter(num -> !num.isBlank())
+                        .collect(java.util.stream.Collectors.joining(", "));
                 dto.setRoomNumber(roomNumbers.isEmpty() ? "N/A" : roomNumbers);
             } else {
                 dto.setRoomNumber("N/A");
@@ -880,8 +903,6 @@ public class InvoiceServiceImpl implements InvoiceService {
             throw new BusinessException("INV-001", HttpStatus.BAD_REQUEST, "Invalid VNPay order id");
         }
     }
-
-
 
     private Map<String, String> ipnResponse(String rspCode, String message) {
         Map<String, String> response = new LinkedHashMap<>();
@@ -944,7 +965,7 @@ public class InvoiceServiceImpl implements InvoiceService {
      * This method must NOT throw exceptions (best-effort logging).
      */
     private void writeTransactionLog(Invoice invoice, String paymentMethod, BigDecimal amount,
-                                      String gatewayRef, String responseCode, String status) {
+            String gatewayRef, String responseCode, String status) {
         try {
             PaymentTransactionLog log = new PaymentTransactionLog();
             log.setInvoice(invoice);
@@ -957,7 +978,8 @@ public class InvoiceServiceImpl implements InvoiceService {
             transactionLogRepository.save(log);
         } catch (Exception ex) {
             // Log to application log but do not fail the payment flow
-            // per BR-26: audit is best-effort for individual log rows but payment state is authoritative
+            // per BR-26: audit is best-effort for individual log rows but payment state is
+            // authoritative
         }
     }
 
@@ -976,20 +998,21 @@ public class InvoiceServiceImpl implements InvoiceService {
         String roomDetails = "N/A";
         if (booking.getDetails() != null && !booking.getDetails().isEmpty()) {
             roomDetails = booking.getDetails().stream()
-                .map(detail -> {
-                    String rNum = detail.getRoom() != null ? detail.getRoom().getRoomNumber() : "";
-                    String rType = (detail.getRoom() != null && detail.getRoom().getRoomType() != null)
-                        ? detail.getRoom().getRoomType().getTypeName() : "";
-                    if (!rNum.isEmpty() && !rType.isEmpty()) {
-                        return rType + " (Phòng " + rNum + ")";
-                    } else if (!rNum.isEmpty()) {
-                        return "Phòng " + rNum;
-                    } else {
-                        return rType;
-                    }
-                })
-                .filter(s -> s != null && !s.isEmpty())
-                .collect(java.util.stream.Collectors.joining(", "));
+                    .map(detail -> {
+                        String rNum = detail.getRoom() != null ? detail.getRoom().getRoomNumber() : "";
+                        String rType = (detail.getRoom() != null && detail.getRoom().getRoomType() != null)
+                                ? detail.getRoom().getRoomType().getTypeName()
+                                : "";
+                        if (!rNum.isEmpty() && !rType.isEmpty()) {
+                            return rType + " (Phòng " + rNum + ")";
+                        } else if (!rNum.isEmpty()) {
+                            return "Phòng " + rNum;
+                        } else {
+                            return rType;
+                        }
+                    })
+                    .filter(s -> s != null && !s.isEmpty())
+                    .collect(java.util.stream.Collectors.joining(", "));
         }
         if (roomDetails.isEmpty()) {
             roomDetails = "N/A";
@@ -1044,7 +1067,7 @@ public class InvoiceServiceImpl implements InvoiceService {
         if ("PAID".equals(invoice.getStatus())) {
             throw conflict("Cannot apply voucher to a paid invoice");
         }
-        
+
         BigDecimal roomSubtotal = defaultZero(invoiceRepository.sumRoomSubtotal(invoice.getRoomBooking().getBookingId()));
         BigDecimal spaSubtotal = defaultZero(invoiceRepository.sumSpaSubtotal(invoice.getRoomBooking().getBookingId()));
         BigDecimal foodSubtotal = defaultZero(invoiceRepository.sumFoodSubtotal(invoice.getRoomBooking().getBookingId()));
@@ -1054,7 +1077,7 @@ public class InvoiceServiceImpl implements InvoiceService {
 
         Voucher voucher = voucherService.validateAndGetVoucher(code, grandTotal);
         invoice.setVoucher(voucher);
-        
+
         recalculate(invoice, invoice.getRoomBooking().getBookingId());
         Invoice saved = invoiceRepository.save(invoice);
         return toDto(saved);
@@ -1071,7 +1094,7 @@ public class InvoiceServiceImpl implements InvoiceService {
 
         invoice.setVoucher(null);
         invoice.setDiscountAmount(BigDecimal.ZERO);
-        
+
         recalculate(invoice, invoice.getRoomBooking().getBookingId());
         Invoice saved = invoiceRepository.save(invoice);
         return toDto(saved);
@@ -1085,4 +1108,3 @@ public class InvoiceServiceImpl implements InvoiceService {
         }
     }
 }
-

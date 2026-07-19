@@ -230,9 +230,9 @@ export default function PaymentHistory({ profile }) {
                       <span>{t("profile.paymentDepositPaid")}:</span>
                       <span>-{fmtCurrency(inv.depositAmount)}</span>
                     </div>
-                    <div className="flex justify-between text-xs font-semibold text-rose-700">
+                    <div className={`flex justify-between text-xs font-semibold ${["PAID", "CANCELLED"].includes(inv.status) ? "text-sage-500" : "text-rose-700"}`}>
                       <span>{t("profile.paymentAmountDue")}:</span>
-                      <span>{inv.status === "PAID" ? fmtCurrency(0) : fmtCurrency(inv.amountDue)}</span>
+                      <span>{["PAID", "CANCELLED"].includes(inv.status) ? fmtCurrency(0) : fmtCurrency(inv.amountDue)}</span>
                     </div>
 
                     {inv.status === "PAID" && (
