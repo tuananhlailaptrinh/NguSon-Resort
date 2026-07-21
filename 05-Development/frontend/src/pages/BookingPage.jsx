@@ -21,8 +21,8 @@ export default function BookingPage() {
   const userRole = (localStorage.getItem("userRole") || sessionStorage.getItem("userRole") || "").toUpperCase();
   // Kiểm tra nếu user là nhân viîn (có quyền đặt phòng thay mặt khách)
   const isStaffBooking = ["RECEPTIONIST", "STAFF", "ADMIN", "MANAGER"].includes(userRole);
-  // Khách hàng (chưa đăng nhập hoặc role CUSTOMER) tự đặt phòng
-  const isCustomer = !userRole || userRole === "CUSTOMER";
+  // Khách hàng (chưa đăng nhập hoặc role CUSTOMER / GUEST) tự đặt phòng
+  const isCustomer = !userRole || userRole === "CUSTOMER" || userRole === "GUEST";
 
   if (!isCustomer && !isStaffBooking) {
     const dashboardPath = userRole === "MANAGER" || userRole === "ADMIN" 

@@ -666,4 +666,95 @@ public class EmailServiceImpl implements EmailService {
             log.error("Failed to send invoice email to {}: {}", toEmail, e.getMessage());
         }
     }
+
+    @Override
+    public void sendRefundConfirmationEmail(String toEmail, String guestName, String itemType, java.math.BigDecimal refundAmount, String cancellationReason) {
+        log.info("Sending refund confirmation email to: {}, amount: {}", toEmail, refundAmount);
+        try {
+            String content = "========================================\n" +
+                             "REFUND CONFIRMATION EMAIL\n" +
+                             "Email: " + toEmail + "\n" +
+                             "Guest Name: " + guestName + "\n" +
+                             "Item Type: " + itemType + "\n" +
+                             "Refund Amount: " + String.format("%,.0f VNĐ", refundAmount) + "\n" +
+                             "Reason: " + cancellationReason + "\n" +
+                             "Time Sent: " + java.time.LocalDateTime.now() + "\n" +
+                             "========================================\n";
+            try {
+                java.nio.file.Files.writeString(
+                    java.nio.file.Path.of("./dev-otp.txt"), 
+                    content, 
+                    java.nio.file.StandardOpenOption.CREATE, 
+                    java.nio.file.StandardOpenOption.APPEND
+                );
+            } catch (Exception ignored) {}
+        } catch (Exception e) {
+            log.error("Error writing dev-otp.txt for refund: {}", e.getMessage());
+        }
+
+        if (toEmail != null && (toEmail.toLowerCase().endsWith("@nguson.com") || toEmail.toLowerCase().endsWith("@nguson.vn"))) {
+            log.info("[MOCK EMAIL] Refund confirmation for {} is simulated.", toEmail);
+            return;
+        }
+
+        try {
+            MimeMessage message = mailSender.createMimeMessage();
+            MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
+
+            helper.setFrom(fromEmail, fromName);
+            helper.setTo(toEmail);
+            helper.setSubject("Xác Nhận Đã Hoàn Tiền Hủy Dịch Vụ - Ngũ Sơn Resort & Spa");
+
+            String formattedRefund = String.format("%,.0f VNĐ", refundAmount != null ? refundAmount : java.math.BigDecimal.ZERO);
+            String htmlText = """
+                <!DOCTYPE html>
+                <html>
+                <head><meta charset="UTF-8"></head>
+                <body style="font-family: Arial, sans-serif; background-color: #f7f9f6; padding: 20px; color: #1a2c22;">
+                  <div style="max-width: 600px; margin: 0 auto; background: #ffffff; padding: 30px; border-radius: 12px; border: 1px solid #e2e8f0; box-shadow: 0 4px 6px rgba(0,0,0,0.05);">
+                    <div style="text-align: center; border-b: 2px solid #2d5a3b; padding-bottom: 15px; margin-bottom: 20px;">
+                      <h2 style="color: #2d5a3b; margin: 0; font-family: 'Playfair Display', Georgia, serif;">NGŨ SƠN RESORT & SPA</h2>
+                      <p style="color: #64748b; font-size: 12px; margin: 5px 0 0 0; text-transform: uppercase; letter-spacing: 2px;">Trải Nghiệm Trị Liệu Tự Nhiên</p>
+                    </div>
+
+                    <h3 style="color: #1a2c22; font-size: 18px; margin-bottom: 15px;">XÁC NHẬN HOÀN TIỀN DỊCH VỤ</h3>
+                    <p style="font-size: 14px; line-height: 1.6; color: #334155;">Kính gửi Quý khách <strong>%s</strong>,</p>
+                    <p style="font-size: 14px; line-height: 1.6; color: #334155;">Ngũ Sơn Resort & Spa trân trọng cảm ơn Quý khách đã quan tâm và tin tưởng lựa chọn dịch vụ của chúng tôi. Chúng tôi rất tiếc khi Quý khách chưa thể trải nghiệm chuyến nghỉ dưỡng đợt này.</p>
+                    <p style="font-size: 14px; line-height: 1.6; color: #334155;">Bộ phận Kế toán của Resort xin xác nhận **ĐÃ HOÀN TẤT GIAO DỊCH CHUYỂN KHOẢN HOÀN TIỀN** cho dịch vụ đã hủy của Quý khách với thông tin chi tiết như sau:</p>
+                    
+                    <div style="background-color: #f0f7f2; padding: 20px; border-radius: 8px; margin: 20px 0; border-left: 4px solid #2d5a3b;">
+                      <p style="margin: 6px 0; font-size: 13px; color: #475569;"><strong>Hạng mục dịch vụ:</strong> %s</p>
+                      <p style="margin: 6px 0; font-size: 13px; color: #475569;"><strong>Lý do hủy:</strong> %s</p>
+                      <p style="margin: 8px 0 0 0; font-size: 16px; color: #2d5a3b;"><strong>Số tiền đã chuyển hoàn: <span style="font-size: 18px; font-weight: bold;">%s</span></strong></p>
+                    </div>
+
+                    <div style="background-color: #fffbeb; border: 1px solid #fef3c7; padding: 15px; border-radius: 8px; margin-bottom: 25px;">
+                      <p style="margin: 0; font-size: 13px; color: #b45309; line-height: 1.5;">
+                        📌 <strong>Lưu ý quan trọng:</strong> Kính mời Quý khách vui lòng kiểm tra lại biến động số dư tài khoản ngân hàng / hòm thư giao dịch. Tùy thuộc vào ngân hàng thụ hưởng, giao dịch có thể cần ít phút để ghi nhận.
+                      </p>
+                    </div>
+
+                    <p style="font-size: 14px; line-height: 1.6; color: #334155;">Ngũ Sơn Resort & Spa rất hy vọng sẽ có cơ hội được đón tiếp Quý khách trong những hành trình nghỉ dưỡng và trị liệu tiếp theo.</p>
+                    
+                    <div style="margin-top: 30px; border-top: 1px solid #e2e8f0; padding-top: 20px; text-align: center; font-size: 12px; color: #64748b; line-height: 1.6;">
+                      <p style="margin: 0; font-weight: bold; color: #2d5a3b;">BỘ PHẬN CHĂM SÓC KHÁCH HÀNG & KẾ TOÁN</p>
+                      <p style="margin: 4px 0 0 0;">Ngũ Sơn Resort & Spa • Hòa Sơn, Hòa Vang, Đà Nẵng</p>
+                    </div>
+                  </div>
+                </body>
+                </html>
+                """.formatted(
+                    guestName != null ? guestName : "Khách hàng", 
+                    itemType != null ? itemType : "Dịch vụ", 
+                    cancellationReason != null ? cancellationReason : "Hủy dịch vụ", 
+                    formattedRefund
+                );
+
+            helper.setText(htmlText, true);
+            mailSender.send(message);
+            log.info("Refund confirmation email sent successfully to: {}", toEmail);
+        } catch (Exception e) {
+            log.error("Failed to send refund confirmation email to {}: {}", toEmail, e.getMessage());
+        }
+    }
 }

@@ -237,7 +237,7 @@ export default function Header() {
                       </div>
                       {/* Menu items */}
                       <div className="py-1">
-                        {userRole && userRole !== "CUSTOMER" && (
+                        {userRole && !["CUSTOMER", "GUEST"].includes(userRole.toUpperCase()) && (
                           <Link to={userRole === "MANAGER" ? "/admin" : userRole === "CHEF" ? "/chef" : userRole === "RECEPTIONIST" ? "/staff" : "/specialist"} onClick={() => setDropdownOpen(false)}
                             className="flex items-center gap-2.5 px-4 py-2.5 text-xs font-medium text-sage-700 hover:bg-primary-50 hover:text-primary-900 transition-colors">
                             <User className="h-3.5 w-3.5 text-primary-600" />
@@ -249,7 +249,7 @@ export default function Header() {
                           <User className="h-3.5 w-3.5 text-primary-600" />
                           {t("nav.personalInfo")}
                         </Link>
-                        {(!userRole || userRole.toUpperCase() === "CUSTOMER") && (
+                        {(!userRole || ["CUSTOMER", "GUEST"].includes(userRole.toUpperCase())) && (
                           <>
                             <Link to="/tai-khoan/lich-su-dat-hang" onClick={() => setDropdownOpen(false)}
                               className="flex items-center gap-2.5 px-4 py-2.5 text-xs font-medium text-sage-700 hover:bg-primary-50 hover:text-primary-900 transition-colors">
@@ -271,7 +271,7 @@ export default function Header() {
                               <MessageSquare className="h-3.5 w-3.5 text-primary-600" />
                               {t("nav.support")}
                             </Link>
-                            
+
                             {/* Lịch trình section inside dropdown */}
                             <div className="border-t border-primary-100 my-1" />
                             <div className="px-4 py-2">
@@ -286,8 +286,8 @@ export default function Header() {
                                   <p><span className="font-semibold text-primary-800">{t("nav.checkIn")}:</span> {fmtDate(latestBooking.checkInDate)}</p>
                                   <p><span className="font-semibold text-primary-800">{t("nav.packageName")}:</span> {latestBooking.packageName || "N/A"}</p>
                                   <p><span className="font-semibold text-primary-800">{t("nav.checkOut")}:</span> {fmtDate(latestBooking.checkOutDate)}</p>
-                                  <Link 
-                                    to="/tai-khoan/lich-su-dat-hang" 
+                                  <Link
+                                    to="/tai-khoan/lich-su-dat-hang"
                                     onClick={() => setDropdownOpen(false)}
                                     className="block text-center text-[10px] font-bold text-primary-700 hover:text-primary-900 hover:underline mt-1.5 pt-1 border-t border-primary-100/50"
                                   >
@@ -315,18 +315,16 @@ export default function Header() {
               <div className="flex items-center space-x-1">
                 <Link
                   to="/dang-nhap"
-                  className={`whitespace-nowrap px-2.5 py-1.5 text-xs font-semibold tracking-wider transition-colors duration-300 hover:text-[#cda250] ${
-                    showGlass ? "text-sage-700" : "text-white/80"
-                  }`}
+                  className={`whitespace-nowrap px-2.5 py-1.5 text-xs font-semibold tracking-wider transition-colors duration-300 hover:text-[#cda250] ${showGlass ? "text-sage-700" : "text-white/80"
+                    }`}
                 >
                   {t("nav.signIn")}
                 </Link>
                 <span className={`text-[10px] ${showGlass ? "text-sage-300" : "text-white/20"}`}>|</span>
                 <Link
                   to="/dang-ky"
-                  className={`whitespace-nowrap px-2.5 py-1.5 text-xs font-semibold tracking-wider transition-colors duration-300 hover:text-[#cda250] ${
-                    showGlass ? "text-sage-700" : "text-white/80"
-                  }`}
+                  className={`whitespace-nowrap px-2.5 py-1.5 text-xs font-semibold tracking-wider transition-colors duration-300 hover:text-[#cda250] ${showGlass ? "text-sage-700" : "text-white/80"
+                    }`}
                 >
                   {t("nav.register")}
                 </Link>
@@ -336,31 +334,28 @@ export default function Header() {
             {/* Language Selector Dropdown */}
             <div className="relative group z-50">
               <button
-                className={`flex items-center gap-1.5 py-1.5 text-[11px] font-bold tracking-wider uppercase transition-colors duration-300 cursor-pointer ${
-                  showGlass ? "text-sage-750 hover:text-primary-950" : "text-white/80 hover:text-white"
-                }`}
+                className={`flex items-center gap-1.5 py-1.5 text-[11px] font-bold tracking-wider uppercase transition-colors duration-300 cursor-pointer ${showGlass ? "text-sage-750 hover:text-primary-950" : "text-white/80 hover:text-white"
+                  }`}
               >
                 <Globe className="h-3.5 w-3.5" />
                 <span className="leading-none">{language === "VIE" ? "VI" : "EN"}</span>
                 <ChevronDown className="h-3 w-3 opacity-50 transition-transform duration-200 group-hover:rotate-180" />
               </button>
-              
+
               {/* Dropdown Options */}
               <div className="absolute right-0 top-full mt-2 w-32 bg-white border border-primary-100 rounded-xl shadow-xl py-1.5 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200">
                 <button
                   onClick={() => setLanguage("VIE")}
-                  className={`w-full text-left px-4 py-2 text-xs font-semibold transition-colors flex items-center justify-between cursor-pointer ${
-                    language === "VIE" ? "text-primary-955 bg-primary-50/70 font-extrabold" : "text-sage-750 hover:bg-primary-50/40 hover:text-primary-900"
-                  }`}
+                  className={`w-full text-left px-4 py-2 text-xs font-semibold transition-colors flex items-center justify-between cursor-pointer ${language === "VIE" ? "text-primary-955 bg-primary-50/70 font-extrabold" : "text-sage-750 hover:bg-primary-50/40 hover:text-primary-900"
+                    }`}
                 >
                   <span>Tiếng Việt</span>
                   {language === "VIE" && <span className="h-1.5 w-1.5 rounded-full bg-primary-850" />}
                 </button>
                 <button
                   onClick={() => setLanguage("ENG")}
-                  className={`w-full text-left px-4 py-2 text-xs font-semibold transition-colors flex items-center justify-between cursor-pointer ${
-                    language === "ENG" ? "text-primary-955 bg-primary-50/70 font-extrabold" : "text-sage-750 hover:bg-primary-50/40 hover:text-primary-900"
-                  }`}
+                  className={`w-full text-left px-4 py-2 text-xs font-semibold transition-colors flex items-center justify-between cursor-pointer ${language === "ENG" ? "text-primary-955 bg-primary-50/70 font-extrabold" : "text-sage-750 hover:bg-primary-50/40 hover:text-primary-900"
+                    }`}
                 >
                   <span>English</span>
                   {language === "ENG" && <span className="h-1.5 w-1.5 rounded-full bg-primary-850" />}
@@ -368,7 +363,7 @@ export default function Header() {
               </div>
             </div>
 
-            {userRole && userRole.toUpperCase() !== "CUSTOMER" ? (
+            {userRole && !["CUSTOMER", "GUEST"].includes(userRole.toUpperCase()) ? (
               <Link
                 to={userRole === "MANAGER" || userRole === "ADMIN" ? "/admin" : userRole === "CHEF" ? "/chef" : userRole === "RECEPTIONIST" || userRole === "STAFF" ? "/staff" : "/specialist"}
                 className="whitespace-nowrap px-6 py-2.5 bg-primary-800 hover:bg-primary-900 text-white text-xs font-bold tracking-widest uppercase rounded-full transition-all duration-300 hover:scale-105 hover:shadow-[0_4px_15px_rgba(45,90,59,0.35)] shadow-sm"
@@ -451,7 +446,7 @@ export default function Header() {
           <div className="pt-4 border-t border-primary-50 flex flex-col space-y-2">
             {isLoggedIn ? (
               <>
-                {userRole && userRole !== "CUSTOMER" && (
+                {userRole && !["CUSTOMER", "GUEST"].includes(userRole.toUpperCase()) && (
                   <Link to={userRole === "MANAGER" ? "/admin" : userRole === "CHEF" ? "/chef" : userRole === "RECEPTIONIST" ? "/staff" : "/specialist"} onClick={() => setIsOpen(false)}
                     className="block px-3 py-2.5 rounded-md text-sm font-medium text-sage-800 hover:bg-primary-50 hover:text-primary-900 transition-all duration-200 hover:translate-x-1.5 flex items-center gap-2">
                     <User className="h-4 w-4 text-primary-600" /> {t("nav.dashboard")}
@@ -461,7 +456,7 @@ export default function Header() {
                   className="block px-3 py-2.5 rounded-md text-sm font-medium text-sage-800 hover:bg-primary-50 hover:text-primary-900 transition-all duration-200 hover:translate-x-1.5 flex items-center gap-2">
                   <User className="h-4 w-4 text-primary-600" /> {t("nav.personalInfo")}
                 </Link>
-                {(!userRole || userRole.toUpperCase() === "CUSTOMER") && (
+                {(!userRole || ["CUSTOMER", "GUEST"].includes(userRole.toUpperCase())) && (
                   <>
                     <Link to="/tai-khoan/suc-khoe" onClick={() => setIsOpen(false)}
                       className="block px-3 py-2.5 rounded-md text-sm font-medium text-sage-800 hover:bg-primary-50 hover:text-primary-900 transition-all duration-200 hover:translate-x-1.5 flex items-center gap-2">
@@ -525,21 +520,19 @@ export default function Header() {
               <div className="flex gap-2">
                 <button
                   onClick={() => setLanguage("VIE")}
-                  className={`px-3 py-1 text-xs font-bold rounded-md border cursor-pointer ${
-                    language === "VIE"
+                  className={`px-3 py-1 text-xs font-bold rounded-md border cursor-pointer ${language === "VIE"
                       ? "bg-primary-800 text-white border-primary-800"
                       : "bg-white text-sage-800 border-sage-200"
-                  }`}
+                    }`}
                 >
                   VIE
                 </button>
                 <button
                   onClick={() => setLanguage("ENG")}
-                  className={`px-3 py-1 text-xs font-bold rounded-md border cursor-pointer ${
-                    language === "ENG"
+                  className={`px-3 py-1 text-xs font-bold rounded-md border cursor-pointer ${language === "ENG"
                       ? "bg-primary-800 text-white border-primary-800"
                       : "bg-white text-sage-800 border-sage-200"
-                  }`}
+                    }`}
                 >
                   ENG
                 </button>

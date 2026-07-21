@@ -75,6 +75,13 @@ export default function Payment() {
       .then((data) => {
         setInvoice(data);
         setLoading(false);
+        if (data.createdAt) {
+          const createdTime = new Date(data.createdAt).getTime();
+          const now = Date.now();
+          const elapsedSec = Math.floor((now - createdTime) / 1000);
+          const remainingSec = Math.max(0, 300 - elapsedSec);
+          setTimeLeft(remainingSec);
+        }
         const isPaidNow = 
           data.status === "PAID" || 
           (data.bookingStatus === "CONFIRMED" && Number(data.depositAmount || 0) > 0);

@@ -32,8 +32,8 @@ public class BookingCleanupScheduler {
     // Run every minute
     @Scheduled(cron = "0 * * * * ?")
     public void cleanupExpiredBookings() {
-        // Expiry threshold: 15 minutes ago (matching VNPay's expiry time)
-        LocalDateTime threshold = LocalDateTime.now().minusMinutes(15);
+        // Expiry threshold: 5 minutes ago (matching payment session expiry time)
+        LocalDateTime threshold = LocalDateTime.now().minusMinutes(5);
         
         try {
             List<RoomBooking> expiredBookings = roomBookingRepository.findByStatusAndCreatedAtBefore("PENDING_DEPOSIT", threshold);

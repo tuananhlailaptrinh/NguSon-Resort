@@ -90,8 +90,8 @@ export default function GuestDashboard() {
       return;
     }
     
-    // Chỉ cho phép role CUSTOMER truy cập trang này
-    if (role !== "CUSTOMER") {
+    // Cho phép role CUSTOMER và GUEST truy cập trang này
+    if (role !== "CUSTOMER" && role !== "GUEST") {
       alert("Vai trò hiện tại không phải Khách Hàng. Vui lòng đăng nhập lại!");
       navigate("/dang-nhap");
       return;

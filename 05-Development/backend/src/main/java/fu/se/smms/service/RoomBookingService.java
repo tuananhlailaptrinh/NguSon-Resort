@@ -163,6 +163,10 @@ public class RoomBookingService {
             for (Integer specificRoomId : dto.getRoomIds()) {
                 Room room = roomRepository.findById(specificRoomId).orElse(null);
                 if (room != null) {
+                    if ("PENDING_DEPOSIT".equalsIgnoreCase(booking.getStatus())) {
+                        room.setStatus("VIEWING");
+                        roomRepository.save(room);
+                    }
                     RoomBookingDetail detail = new RoomBookingDetail();
                     detail.setRoomBooking(booking);
                     detail.setRoom(room);
@@ -235,6 +239,10 @@ public class RoomBookingService {
                 }
 
                 if (assignedRoom != null) {
+                    if ("PENDING_DEPOSIT".equalsIgnoreCase(booking.getStatus())) {
+                        assignedRoom.setStatus("VIEWING");
+                        roomRepository.save(assignedRoom);
+                    }
                     RoomBookingDetail detail = new RoomBookingDetail();
                     detail.setRoomBooking(booking);
                     detail.setRoom(assignedRoom);
@@ -255,6 +263,10 @@ public class RoomBookingService {
             List<Room> allRooms = roomRepository.findAll();
             Room fallbackRoom = allRooms.isEmpty() ? null : allRooms.get(0);
             if (fallbackRoom != null) {
+                if ("PENDING_DEPOSIT".equalsIgnoreCase(booking.getStatus())) {
+                    fallbackRoom.setStatus("VIEWING");
+                    roomRepository.save(fallbackRoom);
+                }
                 RoomBookingDetail detail = new RoomBookingDetail();
                 detail.setRoomBooking(booking);
                 detail.setRoom(fallbackRoom);
@@ -591,12 +603,12 @@ public class RoomBookingService {
 
         RoomBooking saved = roomBookingRepository.save(booking);
 
-        // Khôi phục trạng thái phòng từ VIEWING về AVAILABLE
+        // Khôi phục trạng thái phòng từ VIEWING / BOOKED về AVAILABLE
         try {
             if (booking.getDetails() != null) {
                 for (RoomBookingDetail detail : booking.getDetails()) {
                     Room room = detail.getRoom();
-                    if (room != null && "VIEWING".equalsIgnoreCase(room.getStatus())) {
+                    if (room != null && ("VIEWING".equalsIgnoreCase(room.getStatus()) || "BOOKED".equalsIgnoreCase(room.getStatus()))) {
                         room.setStatus("AVAILABLE");
                         roomRepository.save(room);
                     }
@@ -690,20 +702,28 @@ public class RoomBookingService {
             nights = 1;
         BigDecimal roomTotalAmount = roomPrice.multiply(BigDecimal.valueOf(nights));
 
-        // Get deposit ratio from config, default to 30%
-        BigDecimal depositRatio = systemConfigurationRepository.findByConfigKey("deposit_ratio")
-                .map(c -> {
-                    try {
-                        return new BigDecimal(c.getConfigValue());
-                    } catch (Exception e) {
-                        return new BigDecimal("0.30");
-                    }
-                })
-                .orElse(new BigDecimal("0.30"));
+        // Calculate room deposit proportionally from booking.getTotalDeposit()
+        BigDecimal totalRoomsPrice = booking.getDetails().stream()
+                .map(d -> d.getPriceAtBooking() != null ? d.getPriceAtBooking() : BigDecimal.ZERO)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
 
-        // deposit for this room = roomTotalAmount * 1.10 (tax) * depositRatio
-        BigDecimal roomDeposit = roomTotalAmount.multiply(new BigDecimal("1.10")).multiply(depositRatio).setScale(2,
-                java.math.RoundingMode.HALF_UP);
+        BigDecimal roomDeposit;
+        if (totalRoomsPrice.compareTo(BigDecimal.ZERO) > 0 && booking.getTotalDeposit() != null && booking.getTotalDeposit().compareTo(BigDecimal.ZERO) > 0) {
+            roomDeposit = booking.getTotalDeposit()
+                    .multiply(roomPrice)
+                    .divide(totalRoomsPrice, 2, java.math.RoundingMode.HALF_UP);
+        } else {
+            BigDecimal depositRatio = systemConfigurationRepository.findByConfigKey("deposit_ratio")
+                    .map(c -> {
+                        try {
+                            return new BigDecimal(c.getConfigValue());
+                        } catch (Exception e) {
+                            return new BigDecimal("0.30");
+                        }
+                    })
+                    .orElse(new BigDecimal("0.30"));
+            roomDeposit = roomTotalAmount.multiply(new BigDecimal("1.10")).multiply(depositRatio).setScale(2, java.math.RoundingMode.HALF_UP);
+        }
 
         if ("CONFIRMED".equalsIgnoreCase(booking.getStatus())) {
             LocalDateTime checkIn = booking.getCheckInDate();

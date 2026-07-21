@@ -225,7 +225,11 @@ export default function CancelServicesTab() {
       ].filter(r => r).join("; ");
 
       if (cancelType === "room") {
-        await axiosClient.post(`/bookings/detail/${selectedItem.detailId}/cancel`, { reason: combinedReason });
+        if (selectedItem.detailId) {
+          await axiosClient.post(`/bookings/detail/${selectedItem.detailId}/cancel`, { reason: combinedReason });
+        } else if (selectedItem.bookingId) {
+          await axiosClient.post(`/bookings/${selectedItem.bookingId}/cancel`, { reason: combinedReason });
+        }
       } else if (cancelType === "food") {
         await axiosClient.post(`/guest/orders/${selectedItem.orderId}/cancel`, { reason: combinedReason });
       } else if (cancelType === "spa") {

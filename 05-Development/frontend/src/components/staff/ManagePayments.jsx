@@ -1,10 +1,30 @@
 import React, { useState, useEffect } from "react";
 import { CreditCard, Printer, X, Loader2, AlertCircle, CheckCircle2, LogOut, ShieldAlert, Search, Filter, Users, Clock, CheckCircle, RefreshCw } from "lucide-react";
 import { paymentApi, bookingLookupApi } from "../../api";
+import axiosClient from "../../api/axiosClient";
 
 export default function ManagePayments() {
   const [payments, setPayments] = useState([]);
   const [loading, setLoading] = useState(true);
+
+  const handleConfirmRefund = async (invoiceItem) => {
+    const guestInfo = invoiceItem.customerName ? `${invoiceItem.customerName}` : "khách hàng";
+    if (!window.confirm(`Xác nhận ĐÃ CHUYỂN KHOẢN HOÀN TIỀN cho ${guestInfo}?\n\nHệ thống sẽ cập nhật trạng thái đơn hủy và TỰ ĐỘNG GỬI EMAIL cảm ơn & nhắc nhở kiểm tra tài khoản tới email của khách.`)) {
+      return;
+    }
+
+    try {
+      await axiosClient.post("/admin/confirm-refund", {
+        invoiceId: invoiceItem.invoiceId,
+        bookingId: invoiceItem.bookingId,
+        itemType: "Dịch vụ đặt phòng nghỉ dưỡng"
+      });
+      alert(`Thành công! Đã xác nhận hoàn tiền cho ${guestInfo} và tự động gửi email thông báo.`);
+      fetchInvoices();
+    } catch (err) {
+      alert("Lỗi xác nhận hoàn tiền: " + (err.response?.data?.message || err.message));
+    }
+  };
   const [error, setError] = useState(null);
   const [showInvoicePrintModal, setShowInvoicePrintModal] = useState(false);
   const [selectedInvoice, setSelectedInvoice] = useState(null);
@@ -459,6 +479,8 @@ export default function ManagePayments() {
                 </tr>
               ) : (
                 filteredPayments.map((p) => {
+                  const isCancelled = p.status?.toUpperCase() === "CANCELLED" || p.bookingStatus?.toUpperCase() === "CANCELLED" || (p.refundAmount && p.refundAmount > 0);
+                  const isRefunded = p.cancellationReason?.includes("[ĐÃ HOÀN TIỀN CHUYỂN KHOẢN]");
                   const isPaid = p.status?.toUpperCase() === "PAID";
                   const methodText = p.vnpayTranId ? "VNPAY" : "Tiền mặt tại quầy";
                   const isPendingDeposit = p.bookingStatus === "PENDING_DEPOSIT";
@@ -487,25 +509,40 @@ export default function ManagePayments() {
                       <td className="p-4 text-right text-sage-600">
                         {formatCurrency(p.depositAmount)}
                       </td>
-                      <td className={`p-4 text-right font-black text-sm ${isPaid ? "text-emerald-700" : "text-red-700"}`}>
-                        {isPaid
-                          ? "0 ₫"
-                          : isPendingDeposit
-                            ? `${formatCurrency(p.finalAmount * 0.3)} (Cọc)`
-                            : formatCurrency(p.amountDue)}
+                      <td className={`p-4 text-right font-black text-sm ${isCancelled ? "text-sage-400" : isPaid ? "text-emerald-700" : "text-red-700"}`}>
+                        {isCancelled
+                          ? "—"
+                          : isPaid
+                            ? "0 ₫"
+                            : isPendingDeposit
+                              ? `${formatCurrency(p.finalAmount * 0.3)} (Cọc)`
+                              : formatCurrency(p.amountDue)}
                       </td>
                       <td className="p-4 text-center">
                         <span
-                          className={`px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider ${isPaid
-                              ? "bg-emerald-100 text-emerald-800 border border-emerald-300"
-                              : isPendingDeposit
-                                ? "bg-amber-100 text-amber-800 border border-amber-300"
-                                : "bg-red-100 text-red-800 border border-red-300 animate-pulse"
+                          className={`px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider ${
+                            isCancelled
+                              ? isRefunded
+                                ? "bg-teal-100 text-teal-800 border border-teal-300"
+                                : "bg-red-100 text-red-800 border border-red-300"
+                              : isPaid
+                                ? "bg-emerald-100 text-emerald-800 border border-emerald-300"
+                                : isPendingDeposit
+                                  ? "bg-amber-100 text-amber-800 border border-amber-300"
+                                  : "bg-red-100 text-red-800 border border-red-300 animate-pulse"
                             }`}
                         >
-                          {isPaid ? "✓ ĐÃ CHECK-OUT" : isPendingDeposit ? "CHỜ THU CỌC" : "🔴 CHỜ CHECK-OUT"}
+                          {isCancelled
+                            ? isRefunded
+                              ? "✓ ĐÃ HỦY & ĐÃ HOÀN TIỀN"
+                              : "🔴 ĐÃ HỦY (CHỜ HOÀN)"
+                            : isPaid
+                              ? "✓ ĐÃ CHECK-OUT"
+                              : isPendingDeposit
+                                ? "CHỜ THU CỌC"
+                                : "🔴 CHỜ CHECK-OUT"}
                         </span>
-                        {isPaid && (
+                        {isPaid && !isCancelled && (
                           <span className="block text-[9px] text-sage-500 mt-1 italic">
                             ({methodText})
                           </span>
@@ -513,7 +550,17 @@ export default function ManagePayments() {
                       </td>
                       <td className="p-4 text-center">
                         <div className="flex items-center justify-center space-x-1.5">
-                          {!isPaid ? (
+                          {isCancelled && !isRefunded && (
+                            <button
+                              onClick={() => handleConfirmRefund(p)}
+                              className="px-3 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg text-xs font-black uppercase tracking-wide cursor-pointer inline-flex items-center gap-1 shadow-md hover:shadow-lg transition-all"
+                              title="Xác nhận đã chuyển khoản hoàn tiền cho khách"
+                            >
+                              <CheckCircle className="h-3.5 w-3.5" />
+                              <span>Xác Nhận Đã Chuyển Khoản</span>
+                            </button>
+                          )}
+                          {!isPaid && !isCancelled ? (
                             <button
                               onClick={() => openPaymentModal(p)}
                               disabled={actionLoading === p.invoiceId}

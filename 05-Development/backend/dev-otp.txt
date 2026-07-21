@@ -109,3 +109,167 @@ Deposit Paid: 6,300,360 VNĐ
 Amount Due: 14,700,840 VNĐ
 Time Sent: 2026-07-17T00:06:43.559310
 ========================================
+========================================
+ROOM BOOKING CONFIVERMATION EMAIL
+Email: nam@gmail.com
+Guest Name: nam
+Booking ID: #NS-142
+Check-in: 2026-07-21T14:00
+Check-out: 2026-07-23T12:00
+Rooms: Bungalow Gỗ Hướng Suối (Phòng #S102), Bungalow Đá Cuội Bên Rừng (Phòng #V102)
+Total Amount: 27,178,800 VNĐ
+Deposit Paid: 8,153,640 VNĐ
+Amount Due: 19,025,160 VNĐ
+Time Sent: 2026-07-21T16:31:00.875824
+========================================
+========================================
+ROOM BOOKING CONFIVERMATION EMAIL
+Email: nam@gmail.com
+Guest Name: nam
+Booking ID: #NS-143
+Check-in: 2026-07-21T14:00
+Check-out: 2026-07-23T12:00
+Rooms: Bungalow Gỗ Hướng Suối (Phòng #S108)
+Total Amount: 15,928,000 VNĐ
+Deposit Paid: 4,778,400 VNĐ
+Amount Due: 11,149,600 VNĐ
+Time Sent: 2026-07-21T16:34:21.101804300
+========================================
+========================================
+ROOM BOOKING CONFIVERMATION EMAIL
+Email: ha@gmail.com
+Guest Name: nam
+Booking ID: #NS-144
+Check-in: 2026-07-22T14:00
+Check-out: 2026-07-23T12:00
+Rooms: Bungalow Đá Cuội Bên Rừng (Phòng #V103)
+Total Amount: 10,485,200 VNĐ
+Deposit Paid: 3,145,560 VNĐ
+Amount Due: 7,339,640 VNĐ
+Time Sent: 2026-07-21T16:39:27.487876
+========================================
+========================================
+INVOICE EMAIL
+Email: ha@gmail.com
+Invoice: #NS-INV-119
+Guest: nam
+Total: 10,485,200 VNĐ
+Payment Method: Tiền mặt tại quầy
+Time Sent: 2026-07-21T16:42:14.751813700
+========================================
+========================================
+INVOICE EMAIL
+Email: nam@gmail.com
+Invoice: #NS-INV-118
+Guest: nam
+Total: 15,928,000 VNĐ
+Payment Method: Tiền mặt tại quầy
+Time Sent: 2026-07-21T16:42:27.158978200
+========================================
+========================================
+INVOICE EMAIL
+Email: nam@gmail.com
+Invoice: #NS-INV-117
+Guest: nam
+Total: 27,178,800 VNĐ
+Payment Method: Tiền mặt tại quầy
+Time Sent: 2026-07-21T16:42:38.759568800
+========================================
+========================================
+INVOICE EMAIL
+Email: nghiacoc2562005@gmail.com
+Invoice: #NS-INV-107
+Guest: b
+Total: 44,809,600 VNĐ
+Payment Method: Tiền mặt tại quầy
+Time Sent: 2026-07-21T16:42:49.899741800
+========================================
+========================================
+INVOICE EMAIL
+Email: nha29052005@gmail.com
+Invoice: #NS-INV-103
+Guest: hoàng anh
+Total: 10,450,000 VNĐ
+Payment Method: Tiền mặt tại quầy
+Time Sent: 2026-07-21T16:42:55.908812900
+========================================
+========================================
+INVOICE EMAIL
+Email: nghiacoc2562005@gmail.com
+Invoice: #NS-INV-101
+Guest: b
+Total: 37,620,000 VNĐ
+Payment Method: Tiền mặt tại quầy
+Time Sent: 2026-07-21T16:43:03.724522700
+========================================
+========================================
+INVOICE EMAIL
+Email: nghiacoc2562005@gmail.com
+Invoice: #NS-INV-100
+Guest: b
+Total: 3,520,000 VNĐ
+Payment Method: Tiền mặt tại quầy
+Time Sent: 2026-07-21T16:43:09.471938500
+========================================
+========================================
+INVOICE EMAIL
+Email: nghiacoc2562005@gmail.com
+Invoice: #NS-INV-98
+Guest: b
+Total: 27,500,000 VNĐ
+Payment Method: Tiền mặt tại quầy
+Time Sent: 2026-07-21T16:43:14.310720700
+========================================
+========================================
+INVOICE EMAIL
+Email: nghiacoc2562005@gmail.com
+Invoice: #NS-INV-95
+Guest: b
+Total: 27,500,000 VNĐ
+Payment Method: Tiền mặt tại quầy
+Time Sent: 2026-07-21T16:43:18.324190200
+========================================
+========================================
+INVOICE EMAIL
+Email: nghiacoc2562005@gmail.com
+Invoice: #NS-INV-91
+Guest: b
+Total: 89,650,000 VNĐ
+Payment Method: Tiền mặt tại quầy
+Time Sent: 2026-07-21T16:43:23.843539
+========================================
+========================================
+INVOICE EMAIL
+Email: staff@nguson.com
+Invoice: #NS-INV-88
+Guest: Staff Ngu Son
+Total: 41,375,125 VNĐ
+Payment Method: Tiền mặt tại quầy
+Time Sent: 2026-07-21T16:43:33.539799100
+========================================
+========================================
+ROOM BOOKING CONFIVERMATION EMAIL
+Email: nghiacoc2562005@gmail.com
+Guest Name: b
+Booking ID: #NS-145
+Check-in: 2026-07-21T14:00
+Check-out: 2026-07-23T12:00
+Rooms: Bungalow Gỗ Hướng Suối (Phòng #S102), Bungalow Gỗ Hướng Suối (Phòng #S103)
+Total Amount: 22,968,000 VNĐ
+Deposit Paid: 6,890,400 VNĐ
+Amount Due: 16,077,600 VNĐ
+Time Sent: 2026-07-21T17:14:33.649132500
+========================================
+========================================
+ROOM BOOKING CONFIVERMATION EMAIL
+Email: nghiacoc2562005@gmail.com
+Guest Name: b
+Booking ID: #NS-146
+Check-in: 2026-07-24T14:00
+Check-out: 2026-07-27T12:00
+Rooms: Bungalow Gỗ Hướng Suối (Phòng #S102), Bungalow Đá Cuội Bên Rừng (Phòng #V101), Bungalow Đá Cuội Bên Rừng (Phòng #V102)
+Total Amount: 44,484,000 VNĐ
+Deposit Paid: 13,345,200 VNĐ
+Amount Due: 31,138,800 VNĐ
+Time Sent: 2026-07-21T17:19:36.174216600
+========================================

@@ -395,7 +395,7 @@ export default function Home() {
 
           <ScrollReveal delay={600}>
             <div className="flex flex-col sm:flex-row justify-center items-center gap-4 pt-6">
-              {userRole && userRole.toUpperCase() !== "CUSTOMER" ? (
+              {userRole && !["CUSTOMER", "GUEST"].includes(userRole.toUpperCase()) ? (
                 <Link
                   to={userRole === "MANAGER" || userRole === "ADMIN" ? "/admin" : userRole === "CHEF" ? "/chef" : userRole === "RECEPTIONIST" || userRole === "STAFF" ? "/staff" : "/specialist"}
                   className="w-full sm:w-auto inline-flex items-center justify-center px-10 py-4 text-xs font-bold tracking-widest bg-gradient-to-r from-[#2d5a3b] to-[#1e3d27] text-white hover:from-[#3b754e] hover:to-[#264a30] transition-all duration-300 shadow-md hover:-translate-y-0.5 hover:scale-105 uppercase cursor-pointer rounded-full"

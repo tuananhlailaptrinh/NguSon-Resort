@@ -721,19 +721,27 @@ public class GuestMealServiceImpl implements GuestMealService {
 
         LocalDateTime now = LocalDateTime.now();
         LocalDateTime serveTime = order.getOrderTime();
-        long diffMinutes = java.time.Duration.between(now, serveTime).toMinutes();
-
-        if (diffMinutes < 120) {
-            throw new RuntimeException("Đối với đồ ăn, không thể hủy đơn hàng trước giờ phục vụ dưới 2 tiếng.");
-        }
-
         BigDecimal refundAmt = BigDecimal.ZERO;
         BigDecimal totalAmount = order.getTotalAmount() != null ? order.getTotalAmount() : BigDecimal.ZERO;
 
-        if (diffMinutes >= 240) {
+        if ("ROOM SERVICE".equalsIgnoreCase(order.getOrigin())) {
+            // For instant room service orders in PENDING/PREPARING status, allow cancellation with full refund
             refundAmt = totalAmount;
         } else {
-            refundAmt = totalAmount.multiply(new BigDecimal("0.50")).setScale(2, java.math.RoundingMode.HALF_UP);
+            long diffMinutes = serveTime != null ? java.time.Duration.between(now, serveTime).toMinutes() : -1;
+
+            if (diffMinutes < 0) {
+                throw new RuntimeException("Đơn hàng ăn uống đã qua giờ phục vụ, không thể hủy.");
+            }
+            if (diffMinutes < 120) {
+                throw new RuntimeException("Đối với đồ ăn, không thể hủy đơn hàng trước giờ phục vụ dưới 2 tiếng.");
+            }
+
+            if (diffMinutes >= 240) {
+                refundAmt = totalAmount;
+            } else {
+                refundAmt = totalAmount.multiply(new BigDecimal("0.50")).setScale(2, java.math.RoundingMode.HALF_UP);
+            }
         }
 
         order.setStatus("CANCELLED");

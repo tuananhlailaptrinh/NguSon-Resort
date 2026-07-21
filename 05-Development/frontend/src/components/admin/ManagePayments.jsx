@@ -1,11 +1,35 @@
 import React, { useState } from "react";
-import { CreditCard, Printer, X } from "lucide-react";
+import { CreditCard, Printer, X, CheckCircle, Loader2 } from "lucide-react";
+import axiosClient from "../../api/axiosClient";
 
 export default function ManagePayments({ payments }) {
   const [showInvoicePrintModal, setShowInvoicePrintModal] = useState(false);
   const [selectedInvoice, setSelectedInvoice] = useState(null);
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
+  const [isSubmittingRefund, setIsSubmittingRefund] = useState(false);
+
+  const handleConfirmRefund = async (invoiceItem) => {
+    const guestInfo = invoiceItem.customerName ? `${invoiceItem.customerName}` : "khách hàng";
+    if (!window.confirm(`Xác nhận ĐÃ CHUYỂN KHOẢN HOÀN TIỀN cho ${guestInfo}?\n\nHệ thống sẽ cập nhật trạng thái đơn hủy và TỰ ĐỘNG GỬI EMAIL cảm ơn & nhắc nhở kiểm tra tài khoản tới email của khách.`)) {
+      return;
+    }
+
+    setIsSubmittingRefund(true);
+    try {
+      await axiosClient.post("/admin/confirm-refund", {
+        invoiceId: invoiceItem.invoiceId,
+        bookingId: invoiceItem.bookingId,
+        itemType: "Dịch vụ đặt phòng nghỉ dưỡng"
+      });
+      alert(`Thành công! Đã xác nhận hoàn tiền cho ${guestInfo} và tự động gửi email thông báo.`);
+      window.location.reload();
+    } catch (err) {
+      alert("Lỗi xác nhận hoàn tiền: " + (err.response?.data?.message || err.message));
+    } finally {
+      setIsSubmittingRefund(false);
+    }
+  };
 
   const triggerPrintModal = (p) => {
     setSelectedInvoice(p);
@@ -119,6 +143,7 @@ export default function ManagePayments({ payments }) {
               ) : (
                 filteredPayments.map((p) => {
                   const isCancelled = p.status?.toUpperCase() === "CANCELLED" || p.bookingStatus?.toUpperCase() === "CANCELLED" || (p.refundAmount && p.refundAmount > 0);
+                  const isRefunded = p.cancellationReason?.includes("[ĐÃ HOÀN TIỀN CHUYỂN KHOẢN]");
                   const isPaid = p.status?.toUpperCase() === "PAID";
                   const methodText = p.vnpayTranId ? "VNPAY" : "Tiền mặt tại quầy";
                   const isPendingDeposit = p.bookingStatus === "PENDING_DEPOSIT";
@@ -156,7 +181,9 @@ export default function ManagePayments({ payments }) {
                         <span
                           className={`px-2 py-0.5 rounded-none text-[10px] font-bold uppercase tracking-wider ${
                             isCancelled
-                              ? "bg-red-100 text-red-800 border border-red-200"
+                              ? isRefunded
+                                ? "bg-teal-100 text-teal-800 border border-teal-200"
+                                : "bg-red-100 text-red-800 border border-red-200"
                               : isPaid
                                 ? "bg-green-100 text-green-700"
                                 : isPendingDeposit
@@ -164,7 +191,15 @@ export default function ManagePayments({ payments }) {
                                   : "bg-red-50 text-red-700"
                           }`}
                         >
-                          {isCancelled ? "Đã Hủy" : isPaid ? "Đã thu" : isPendingDeposit ? "Chờ cọc" : "Chờ thu"}
+                          {isCancelled
+                            ? isRefunded
+                              ? "Đã Hủy & Đã Hoàn"
+                              : "Đã Hủy (Chờ hoàn)"
+                            : isPaid
+                              ? "Đã thu"
+                              : isPendingDeposit
+                                ? "Chờ cọc"
+                                : "Chờ thu"}
                         </span>
                         {isPaid && !isCancelled && (
                           <span className="block text-[9px] text-sage-400 mt-0.5 italic">
@@ -173,7 +208,18 @@ export default function ManagePayments({ payments }) {
                         )}
                       </td>
                       <td className="p-4 text-center">
-                        <div className="flex items-center justify-center">
+                        <div className="flex items-center justify-center gap-1.5">
+                          {isCancelled && !isRefunded && (
+                            <button
+                              onClick={() => handleConfirmRefund(p)}
+                              disabled={isSubmittingRefund}
+                              className="px-2 py-1 bg-emerald-700 hover:bg-emerald-800 text-white rounded-none cursor-pointer flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider transition shadow-sm"
+                              title="Xác nhận đã chuyển khoản hoàn tiền cho khách"
+                            >
+                              {isSubmittingRefund ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <CheckCircle className="h-3.5 w-3.5" />}
+                              <span>Xác Nhận Đã Chuyển Khoản</span>
+                            </button>
+                          )}
                           <button
                             onClick={() => triggerPrintModal(p)}
                             className="p-1.5 bg-primary-100 hover:bg-primary-200 text-primary-955 rounded-none cursor-pointer flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider"

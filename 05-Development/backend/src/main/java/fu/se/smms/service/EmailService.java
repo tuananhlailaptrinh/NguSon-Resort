@@ -71,4 +71,9 @@ public interface EmailService {
      * @param invoice the fully-populated invoice details to render in the email
      */
     void sendInvoiceEmail(String toEmail, fu.se.smms.dto.InvoiceDTO invoice);
+
+    /**
+     * Sends an HTML email confirming refund transfer completion to guest with thank-you note and bank balance check reminder.
+     */
+    void sendRefundConfirmationEmail(String toEmail, String guestName, String itemType, java.math.BigDecimal refundAmount, String cancellationReason);
 }
