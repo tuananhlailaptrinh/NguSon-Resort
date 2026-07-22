@@ -96,6 +96,75 @@ public class DatabaseSeeder implements CommandLineRunner {
         }
 
         try {
+            System.out.println("[DB Seeder] Creating voucher table if not exists...");
+            jdbcTemplate.execute("""
+                IF OBJECT_ID('dbo.voucher','U') IS NULL
+                BEGIN
+                    CREATE TABLE dbo.voucher (
+                        voucher_id          INT IDENTITY(1,1) PRIMARY KEY,
+                        code                VARCHAR(50)   NOT NULL UNIQUE,
+                        discount_type       VARCHAR(20)   NOT NULL,
+                        discount_value      DECIMAL(12,2) NOT NULL,
+                        max_discount_amount DECIMAL(12,2) NULL,
+                        min_booking_amount  DECIMAL(12,2) NULL DEFAULT(0),
+                        start_date          DATETIME2     NOT NULL,
+                        expiry_date         DATETIME2     NOT NULL,
+                        usage_limit         INT           NULL DEFAULT(100),
+                        used_count          INT           NULL DEFAULT(0),
+                        status              VARCHAR(20)   NULL DEFAULT('ACTIVE'),
+                        created_at          DATETIME2     NULL
+                    );
+                END
+                """);
+
+            System.out.println("[DB Seeder] Adding discount_amount and voucher_id columns to invoice if not exist...");
+            jdbcTemplate.execute("""
+                IF COL_LENGTH('dbo.invoice','discount_amount') IS NULL
+                BEGIN
+                    ALTER TABLE dbo.invoice ADD discount_amount DECIMAL(12,2) NOT NULL DEFAULT(0);
+                END
+                """);
+            jdbcTemplate.execute("""
+                IF COL_LENGTH('dbo.invoice','voucher_id') IS NULL
+                BEGIN
+                    ALTER TABLE dbo.invoice ADD voucher_id INT NULL;
+                END
+                """);
+
+            System.out.println("[DB Seeder] Creating FK_invoice_voucher constraint if not exists...");
+            jdbcTemplate.execute("""
+                IF NOT EXISTS (SELECT 1 FROM sys.foreign_keys WHERE name='FK_invoice_voucher')
+                BEGIN
+                    ALTER TABLE dbo.invoice ADD CONSTRAINT FK_invoice_voucher FOREIGN KEY (voucher_id) REFERENCES dbo.voucher (voucher_id);
+                END
+                """);
+
+            System.out.println("[DB Seeder] Adding document_type, identity_front_image_url, and identity_back_image_url to room_booking if not exist...");
+            jdbcTemplate.execute("""
+                IF COL_LENGTH('dbo.room_booking','document_type') IS NULL
+                BEGIN
+                    ALTER TABLE dbo.room_booking ADD document_type VARCHAR(20) NULL;
+                END
+                """);
+            jdbcTemplate.execute("""
+                IF COL_LENGTH('dbo.room_booking','identity_front_image_url') IS NULL
+                BEGIN
+                    ALTER TABLE dbo.room_booking ADD identity_front_image_url VARCHAR(500) NULL;
+                END
+                """);
+            jdbcTemplate.execute("""
+                IF COL_LENGTH('dbo.room_booking','identity_back_image_url') IS NULL
+                BEGIN
+                    ALTER TABLE dbo.room_booking ADD identity_back_image_url VARCHAR(500) NULL;
+                END
+                """);
+
+            System.out.println("[DB Seeder] Successfully applied voucher and room_booking migrations.");
+        } catch (Exception e) {
+            System.err.println("[DB Seeder] Warning: Could not run voucher and room_booking migrations: " + e.getMessage());
+        }
+
+        try {
             System.out.println("[DB Seeder] Creating booking_packages table if not exists...");
             jdbcTemplate.execute("""
                     IF OBJECT_ID('dbo.booking_packages', 'U') IS NULL

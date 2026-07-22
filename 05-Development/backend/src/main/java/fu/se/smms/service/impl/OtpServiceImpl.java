@@ -48,6 +48,21 @@ public class OtpServiceImpl implements OtpService {
                 .orElseThrow(
                         () -> new RuntimeException("Không tìm thấy tài khoản với email này. Vui lòng kiểm tra lại."));
 
+        // Check cooldown to prevent spamming (wait 60 seconds)
+        Optional<OtpToken> lastTokenOpt = otpTokenRepository
+                .findTopByEmailAndIsUsedFalseOrderByCreatedAtDesc(email);
+        if (lastTokenOpt.isPresent()) {
+            OtpToken lastToken = lastTokenOpt.get();
+            LocalDateTime now = LocalDateTime.now();
+            LocalDateTime lastCreated = lastToken.getCreatedAt();
+            if (lastCreated.isAfter(now.minusSeconds(60))) {
+                long secondsLeft = 60 - java.time.Duration.between(lastCreated, now).getSeconds();
+                if (secondsLeft > 0) {
+                    throw new RuntimeException("Vui lòng đợi " + secondsLeft + " giây trước khi yêu cầu gửi lại mã OTP mới.");
+                }
+            }
+        }
+
         // Invalidate all previous OTPs for this email
         otpTokenRepository.deleteAllByEmail(email);
 

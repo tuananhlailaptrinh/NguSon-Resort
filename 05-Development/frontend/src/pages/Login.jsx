@@ -5,8 +5,10 @@ import heroBg from "../assets/hero_bg.png";
 import { signInWithPopup } from "firebase/auth";
 
 import { auth, googleProvider } from "../firebase";
+import { useLanguage } from "../context/LanguageContext";
 
 export default function Login() {
+  const { t } = useLanguage();
   const [email, setEmail] = useState(() => {
     const saved = localStorage.getItem("rememberedEmail");
     return (saved && saved !== "null" && saved !== "undefined") ? saved : "";
@@ -21,10 +23,13 @@ export default function Login() {
     return !!(saved && saved !== "null" && saved !== "undefined" && saved.trim() !== "");
   });
   const [error, setError] = useState("");
-  
+  // State lưu trạng thái loading khi submit form
+  const [loading, setLoading] = useState(false);
+
   // Custom states for animated floating placeholders
   const [emailFocused, setEmailFocused] = useState(false);
   const [passwordFocused, setPasswordFocused] = useState(false);
+  // mounted dùng để trigger animation khi component được render lần đầu
   const [mounted, setMounted] = useState(false);
 
   const navigate = useNavigate();
@@ -76,6 +81,12 @@ export default function Login() {
       const data = await response.json();
 
       if (response.ok) {
+        // Clear stale auth items from both storages first to prevent conflicts
+        ["token", "userEmail", "userRole", "userFullName", "userSpecialty", "specialistRole"].forEach((k) => {
+          localStorage.removeItem(k);
+          sessionStorage.removeItem(k);
+        });
+
         const storage = rememberMe ? localStorage : sessionStorage;
         storage.setItem("token", data.token);
         storage.setItem("userEmail", data.email);
@@ -91,8 +102,8 @@ export default function Login() {
           localStorage.removeItem("rememberedPassword");
         }
 
-        alert(`Đăng nhập Google thành công! Chào mừng ${data.fullName}`);
-        
+        alert(t("auth.login.googleSuccess").replace("{name}", data.fullName));
+
         const role = data.role.toUpperCase();
         localStorage.removeItem("specialistRole");
         sessionStorage.removeItem("specialistRole");
@@ -113,24 +124,24 @@ export default function Login() {
           navigate("/");
         }
       } else {
-        setError(data.message || "Đăng nhập Google qua Backend thất bại.");
+        setError(data.message || t("auth.login.googleBackendFail"));
       }
     } catch (error) {
       console.error("Lỗi đăng nhập Google:", error);
-      setError(error.message || "Lỗi kết nối hệ thống. Không thể đăng nhập bằng Google.");
+      setError(error.message || t("auth.login.systemError"));
     }
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!email || !password) {
-      setError("Vui lòng điền đầy đủ các thông tin đăng nhập.");
+      setError(t("auth.login.errEmpty"));
       return;
     }
     setError("");
 
     const normalizedEmail = email.toLowerCase();
-    
+
     let loginEmail = email;
     if (!email.includes("@")) {
       if (email === "admin") loginEmail = "admin@nguson.com";
@@ -140,11 +151,12 @@ export default function Login() {
       else if (email === "yoga") loginEmail = "yoga@nguson.com";
       else if (email === "physio") loginEmail = "physio@nguson.com";
     }
-
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(loginEmail)) {
-      setError("Định dạng Email không hợp lệ (ví dụ: example@gmail.com).");
-      return;
+    if (email.includes("@")) {
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      if (!emailRegex.test(email)) {
+        setError(t("auth.login.errEmailInvalid"));
+        return;
+      }
     }
 
     try {
@@ -161,6 +173,12 @@ export default function Login() {
       const data = await response.json();
 
       if (response.ok) {
+        // Clear stale auth items from both storages first to prevent conflicts
+        ["token", "userEmail", "userRole", "userFullName", "userSpecialty", "specialistRole"].forEach((k) => {
+          localStorage.removeItem(k);
+          sessionStorage.removeItem(k);
+        });
+
         const storage = rememberMe ? localStorage : sessionStorage;
         storage.setItem("token", data.token);
         storage.setItem("userEmail", data.email);
@@ -177,7 +195,7 @@ export default function Login() {
         }
 
         alert(`Đăng nhập hệ thống thành công! Chào mừng ${data.fullName}`);
-        
+
         const role = data.role.toUpperCase();
         localStorage.removeItem("specialistRole");
         sessionStorage.removeItem("specialistRole");
@@ -199,12 +217,12 @@ export default function Login() {
         }
         return;
       } else {
-        setError(data.message || "Tên đăng nhập hoặc mật khẩu không đúng.");
+        setError(data.message || t("auth.login.errCredentials"));
         return;
       }
     } catch (err) {
       console.error("Không kết nối được với Backend:", err);
-      setError("Không thể kết nối đến máy chủ. Vui lòng kiểm tra lại kết nối mạng hoặc thử lại sau.");
+      setError(t("auth.login.errServer"));
     }
   };
 
@@ -217,14 +235,13 @@ export default function Login() {
       <div className="absolute inset-0 bg-[#faf8f5]/85 backdrop-blur-md" />
 
       {/* Login Card (Ivory glass container) */}
-      <div 
-        className={`relative z-10 w-full max-w-md bg-white/95 backdrop-blur-xl border border-[#cda250]/25 rounded-2xl shadow-[0_30px_70px_rgba(26,44,34,0.08)] p-8 sm:p-10 transition-all duration-[1200ms] ease-out transform ${
-          mounted ? "opacity-100 scale-100" : "opacity-0 scale-95"
-        }`}
+      <div
+        className={`relative z-10 w-full max-w-md bg-white/95 backdrop-blur-xl border border-[#cda250]/25 rounded-2xl shadow-[0_30px_70px_rgba(26,44,34,0.08)] p-8 sm:p-10 transition-all duration-[1200ms] ease-out transform ${mounted ? "opacity-100 scale-100" : "opacity-0 scale-95"
+          }`}
       >
-        
+
         {/* Back button */}
-        <div 
+        <div
           className={`transition-all duration-700 transform ${mounted ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4"}`}
           style={{ transitionDelay: "100ms" }}
         >
@@ -233,12 +250,12 @@ export default function Login() {
             className="inline-flex items-center space-x-2 text-xs font-semibold text-sage-600 hover:text-[#b28a50] transition-colors duration-200 mb-6 group cursor-pointer"
           >
             <ArrowLeft className="h-4 w-4 transition-transform duration-200 group-hover:-translate-x-1" />
-            <span>Quay lại trang chủ</span>
+            <span>{t("auth.login.backToHome")}</span>
           </Link>
         </div>
 
         {/* Branding Header */}
-        <div 
+        <div
           className={`text-center mb-8 space-y-3 transition-all duration-700 transform ${mounted ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4"}`}
           style={{ transitionDelay: "200ms" }}
         >
@@ -246,16 +263,16 @@ export default function Login() {
             <Crown className="h-6 w-6" />
           </div>
           <h2 className="font-serif text-2xl sm:text-3xl font-light text-[#1a2f23] tracking-wide">
-            Chào Mừng Trở Lại
+            {t("auth.login.welcomeBack")}
           </h2>
           <p className="text-xs text-sage-650 font-light leading-relaxed">
-            Đăng nhập tài khoản để tiếp tục hành trình chăm sóc sức khỏe hoàng gia tại Ngũ Sơn Resort.
+            {t("auth.login.subtitle")}
           </p>
         </div>
 
         {/* Error message */}
         {error && (
-          <div 
+          <div
             className="mb-6 p-4 rounded-lg bg-red-50 text-red-700 text-xs sm:text-sm border border-red-200 animate-fade-in"
           >
             {error}
@@ -264,21 +281,20 @@ export default function Login() {
 
         {/* Form fields */}
         <form onSubmit={handleSubmit} className="space-y-6" autoComplete="off">
-          
+
           {/* Email / Username field */}
-          <div 
+          <div
             className={`space-y-1.5 transition-all duration-700 transform ${mounted ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4"}`}
             style={{ transitionDelay: "300ms" }}
           >
             <div className="relative border-b border-[#cda250]/30 focus-within:border-[#b28a50] transition-colors duration-300 py-2">
-              <label 
-                className={`absolute left-9 transition-all duration-300 pointer-events-none ${
-                  emailActive 
-                    ? "-top-3.5 text-[#b28a50] text-[9px] font-bold uppercase tracking-wider" 
+              <label
+                className={`absolute left-9 transition-all duration-300 pointer-events-none ${emailActive
+                    ? "-top-3.5 text-[#b28a50] text-[9px] font-bold uppercase tracking-wider"
                     : "top-2 text-sage-500 text-xs font-light"
-                }`}
+                  }`}
               >
-                Email / Số Điện Thoại
+                {t("auth.login.emailOrPhone")}
               </label>
               <span className="absolute left-0 top-2 flex items-center text-[#b28a50]/70">
                 <Mail className="h-4.5 w-4.5" />
@@ -296,19 +312,18 @@ export default function Login() {
           </div>
 
           {/* Password field */}
-          <div 
+          <div
             className={`space-y-1.5 transition-all duration-700 transform ${mounted ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4"}`}
             style={{ transitionDelay: "400ms" }}
           >
             <div className="relative border-b border-[#cda250]/30 focus-within:border-[#b28a50] transition-colors duration-300 py-2">
-              <label 
-                className={`absolute left-9 transition-all duration-300 pointer-events-none ${
-                  passwordActive 
-                    ? "-top-3.5 text-[#b28a50] text-[9px] font-bold uppercase tracking-wider" 
+              <label
+                className={`absolute left-9 transition-all duration-300 pointer-events-none ${passwordActive
+                    ? "-top-3.5 text-[#b28a50] text-[9px] font-bold uppercase tracking-wider"
                     : "top-2 text-sage-500 text-xs font-light"
-                }`}
+                  }`}
               >
-                Mật Khẩu
+                {t("auth.login.password")}
               </label>
               <span className="absolute left-0 top-2 flex items-center text-[#b28a50]/70">
                 <Lock className="h-4.5 w-4.5" />
@@ -337,7 +352,7 @@ export default function Login() {
           </div>
 
           {/* Remember me & Forgot Password */}
-          <div 
+          <div
             className={`flex items-center justify-between text-xs pt-1 transition-all duration-700 transform ${mounted ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4"}`}
             style={{ transitionDelay: "500ms" }}
           >
@@ -348,18 +363,18 @@ export default function Login() {
                 onChange={(e) => setRememberMe(e.target.checked)}
                 className="rounded-sm border-[#cda250]/40 bg-transparent text-[#b28a50] focus:ring-0 focus:ring-offset-0 cursor-pointer"
               />
-              <span>Ghi nhớ đăng nhập</span>
+              <span>{t("auth.login.rememberMe")}</span>
             </label>
             <Link
               to="/quen-mat-khau"
               className="font-bold text-[#b28a50] hover:text-[#1a2f23] transition-colors"
             >
-              Quên mật khẩu?
+              {t("auth.login.forgotPassword")}
             </Link>
           </div>
 
           {/* Submit button */}
-          <div 
+          <div
             className={`transition-all duration-700 transform ${mounted ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4"}`}
             style={{ transitionDelay: "600ms" }}
           >
@@ -367,13 +382,13 @@ export default function Login() {
               type="submit"
               className="w-full py-4 rounded-xl text-xs font-bold uppercase tracking-widest bg-gradient-to-r from-[#cda250] to-[#b1893c] hover:from-[#d9b360] hover:to-[#c29a4a] text-[#070e0a] shadow-md shadow-[#cda250]/10 hover:shadow-lg transition-all duration-300 hover:-translate-y-0.5 cursor-pointer mt-4"
             >
-              Đăng Nhập
+              {t("auth.login.submit")}
             </button>
           </div>
         </form>
 
         {/* Social Login Division */}
-        <div 
+        <div
           className={`relative my-8 transition-all duration-700 transform ${mounted ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4"}`}
           style={{ transitionDelay: "700ms" }}
         >
@@ -382,13 +397,13 @@ export default function Login() {
           </div>
           <div className="relative flex justify-center text-[10px] uppercase tracking-wider">
             <span className="bg-white px-4 text-sage-500 font-bold">
-              Hoặc đăng nhập bằng
+              {t("auth.login.orLoginWith")}
             </span>
           </div>
         </div>
 
         {/* Social Login Button */}
-        <div 
+        <div
           className={`w-full transition-all duration-700 transform ${mounted ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4"}`}
           style={{ transitionDelay: "800ms" }}
         >
@@ -402,21 +417,21 @@ export default function Login() {
                 d="M12.24 10.285V14.4h6.887c-.275 1.565-1.88 4.604-6.887 4.604-4.33 0-7.859-3.579-7.859-7.989 0-4.41 3.529-7.989 7.859-7.989 2.463 0 4.116 1.015 5.054 1.916l3.257-3.132C18.318 1.928 15.538 1 12.24 1 5.922 1 12.24s4.922 11.24 11.24 11.24c6.598 0 10.985-4.636 10.985-11.168 0-.751-.081-1.326-.18-1.742H12.24z"
               />
             </svg>
-            <span>Đăng nhập với Google</span>
+            <span>{t("auth.login.googleLogin")}</span>
           </button>
         </div>
 
         {/* Link to Register */}
-        <div 
+        <div
           className={`text-center mt-8 pt-4 border-t border-[#cda250]/15 text-xs transition-all duration-700 transform ${mounted ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4"}`}
           style={{ transitionDelay: "900ms" }}
         >
-          <span className="text-sage-500">Bạn chưa có tài khoản? </span>
+          <span className="text-sage-500">{t("auth.login.noAccount")}</span>
           <Link
             to="/dang-ky"
             className="font-bold text-[#b28a50] hover:text-[#1a2f23] transition-colors"
           >
-            Đăng ký ngay
+            {t("auth.login.registerNow")}
           </Link>
         </div>
 

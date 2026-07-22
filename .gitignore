@@ -85,7 +85,6 @@ node_modules/.vite/
 **/google-calendar-credentials*.json
 05-Development/backend/credentials/
 credentials/
-
 # ===== Local sync files & dev artifacts (NEVER commit) =====
 CheckOrder.java
 git
@@ -99,3 +98,5 @@ boot_err.log
 boot_out.log
 compile.log
 *.log
+05-Development/backend/uploads/
+uploads/

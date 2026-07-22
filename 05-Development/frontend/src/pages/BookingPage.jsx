@@ -17,7 +17,9 @@ import BookingSuccess from "../components/booking/BookingSuccess";
 
 export default function BookingPage() {
   const navigate = useNavigate();
+  // Lấy role từ localStorage hoặc sessionStorage, chuẩn hóa về uppercase
   const userRole = (localStorage.getItem("userRole") || sessionStorage.getItem("userRole") || "").toUpperCase();
+  // Kiểm tra nếu user là nhân viîn (có quyền đặt phòng thay mặt khách)
   const isStaffBooking = ["RECEPTIONIST", "STAFF", "ADMIN", "MANAGER"].includes(userRole);
   const isCustomer = !userRole || userRole === "CUSTOMER" || userRole === "GUEST";
 

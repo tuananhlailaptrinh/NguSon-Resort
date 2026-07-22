@@ -799,5 +799,36 @@ public class RoomBookingService {
 
         return saved;
     }
+
+    @Transactional
+    public RoomBooking cancelBooking(Integer bookingId, String reason, String actorEmail, boolean isStaffOrAdmin) {
+        if (!isStaffOrAdmin) {
+            RoomBooking booking = roomBookingRepository.findById(bookingId)
+                    .orElseThrow(() -> new fu.se.smms.exception.BusinessException("BOOKING-001",
+                            org.springframework.http.HttpStatus.NOT_FOUND, "Không tìm thấy thông tin đặt phòng."));
+            User user = booking.getUser();
+            if (user == null || !actorEmail.equalsIgnoreCase(user.getEmail())) {
+                throw new RuntimeException("Bạn không có quyền hủy đặt phòng của người khác.");
+            }
+        }
+        return cancelBooking(bookingId, reason);
+    }
+
+    @Transactional
+    public RoomBooking cancelRoomBookingDetail(Integer detailId, String reason, String actorEmail, boolean isStaffOrAdmin) {
+        if (!isStaffOrAdmin) {
+            RoomBookingDetail detail = roomBookingDetailRepository.findById(detailId)
+                    .orElseThrow(() -> new fu.se.smms.exception.BusinessException("BOOKING-001",
+                            org.springframework.http.HttpStatus.NOT_FOUND, "Không tìm thấy chi tiết đặt phòng."));
+            RoomBooking booking = detail.getRoomBooking();
+            if (booking != null) {
+                User user = booking.getUser();
+                if (user == null || !actorEmail.equalsIgnoreCase(user.getEmail())) {
+                    throw new RuntimeException("Bạn không có quyền hủy phòng của người khác.");
+                }
+            }
+        }
+        return cancelRoomBookingDetail(detailId, reason);
+    }
 }
 

@@ -1690,6 +1690,187 @@ BEGIN
 END
 GO
 
+-- ============================================================
+-- 5. CONSOLIDATED MODULE MIGRATIONS (VOUCHER, SHIFTS, INVENTORY, INCURRED SERVICES)
+-- ============================================================
 
+-- 5.1 Voucher Table
+IF OBJECT_ID('dbo.voucher', 'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.voucher (
+        voucher_id          INT IDENTITY(1,1) PRIMARY KEY,
+        code                VARCHAR(50)   NOT NULL UNIQUE,
+        discount_type       VARCHAR(20)   NOT NULL,         -- PERCENTAGE | FIXED_AMOUNT
+        discount_value      DECIMAL(12,2) NOT NULL,
+        max_discount_amount DECIMAL(12,2) NULL,
+        min_booking_amount  DECIMAL(12,2) NULL DEFAULT(0),
+        start_date          DATETIME2     NOT NULL,
+        expiry_date         DATETIME2     NOT NULL,
+        usage_limit         INT           NULL DEFAULT(100),
+        used_count          INT           NULL DEFAULT(0),
+        status              VARCHAR(20)   NULL DEFAULT('ACTIVE'),
+        created_at          DATETIME2     NULL DEFAULT GETDATE()
+    );
+END
+GO
+
+-- 5.2 Invoice Voucher Columns
+IF COL_LENGTH('dbo.invoice','discount_amount') IS NULL
+    ALTER TABLE dbo.invoice ADD discount_amount DECIMAL(12,2) NOT NULL CONSTRAINT DF_invoice_discount_amount DEFAULT(0);
+GO
+
+IF COL_LENGTH('dbo.invoice','voucher_id') IS NULL
+    ALTER TABLE dbo.invoice ADD voucher_id INT NULL;
+GO
+
+IF NOT EXISTS (SELECT 1 FROM sys.foreign_keys WHERE name='FK_invoice_voucher')
+    ALTER TABLE dbo.invoice WITH CHECK
+        ADD CONSTRAINT FK_invoice_voucher FOREIGN KEY (voucher_id)
+        REFERENCES dbo.voucher (voucher_id);
+GO
+
+-- 5.3 Shifts & Work Schedule Tables
+IF OBJECT_ID('dbo.shifts', 'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.shifts (
+        id INT IDENTITY(1,1) PRIMARY KEY,
+        name NVARCHAR(100) NOT NULL,
+        role NVARCHAR(100) NOT NULL,
+        time NVARCHAR(100) NOT NULL,
+        department NVARCHAR(100) NOT NULL,
+        status NVARCHAR(50) NOT NULL
+    );
+END
+GO
+
+IF OBJECT_ID('dbo.swap_requests', 'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.swap_requests (
+        id INT IDENTITY(1,1) PRIMARY KEY,
+        sender NVARCHAR(100) NOT NULL,
+        shift NVARCHAR(100) NOT NULL,
+        date NVARCHAR(50) NOT NULL,
+        receiver NVARCHAR(100) NOT NULL,
+        reason NVARCHAR(255) NOT NULL,
+        status NVARCHAR(50) NOT NULL
+    );
+END
+GO
+
+-- 5.4 Inventory Table
+IF OBJECT_ID('dbo.inventory', 'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.inventory (
+        id VARCHAR(50) PRIMARY KEY,
+        name NVARCHAR(100) NOT NULL,
+        category NVARCHAR(100) NOT NULL,
+        stock INT NOT NULL,
+        min_qty INT NOT NULL,
+        unit NVARCHAR(50) NOT NULL
+    );
+END
+GO
+
+-- 5.5 Incurred Services Table
+IF OBJECT_ID('dbo.incurred_services', 'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.incurred_services (
+        id INT IDENTITY(1,1) PRIMARY KEY,
+        room_number VARCHAR(50) NOT NULL,
+        service_name NVARCHAR(255) NOT NULL,
+        quantity INT NOT NULL DEFAULT 1,
+        price DECIMAL(15,2) NOT NULL DEFAULT 0.00,
+        total DECIMAL(15,2) NOT NULL DEFAULT 0.00,
+        order_date DATETIME2 NOT NULL DEFAULT GETDATE(),
+        status NVARCHAR(50) NOT NULL DEFAULT 'PENDING'
+    );
+END
+GO
+
+-- 5.6 Complaint Messages Table
+IF OBJECT_ID('dbo.complaint_messages', 'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.complaint_messages (
+        id INT IDENTITY(1,1) PRIMARY KEY,
+        complaint_id INT NOT NULL REFERENCES dbo.complaints(id) ON DELETE CASCADE,
+        sender_name NVARCHAR(255) NOT NULL,
+        sender_role NVARCHAR(50) NOT NULL,
+        sender_id INT NULL,
+        content NVARCHAR(MAX) NOT NULL,
+        created_at DATETIME2 NOT NULL DEFAULT GETDATE()
+    );
+END
+GO
+
+-- 5.7 Accompanying Guest Columns (Identity Photos & Document Type)
+IF COL_LENGTH('dbo.accompanying_guest', 'document_type') IS NULL
+    ALTER TABLE dbo.accompanying_guest ADD document_type VARCHAR(20) NULL DEFAULT 'CCCD';
+GO
+
+IF COL_LENGTH('dbo.accompanying_guest', 'identity_front_image_url') IS NULL
+    ALTER TABLE dbo.accompanying_guest ADD identity_front_image_url VARCHAR(255) NULL;
+GO
+
+IF COL_LENGTH('dbo.accompanying_guest', 'identity_back_image_url') IS NULL
+    ALTER TABLE dbo.accompanying_guest ADD identity_back_image_url VARCHAR(255) NULL;
+GO
+
+-- 5.8 Room Booking Columns (Identity Photos & Guest Counts)
+IF COL_LENGTH('dbo.room_booking', 'document_type') IS NULL
+    ALTER TABLE dbo.room_booking ADD document_type VARCHAR(20) NULL DEFAULT 'CCCD';
+GO
+
+IF COL_LENGTH('dbo.room_booking', 'identity_front_image_url') IS NULL
+    ALTER TABLE dbo.room_booking ADD identity_front_image_url VARCHAR(255) NULL;
+GO
+
+IF COL_LENGTH('dbo.room_booking', 'identity_back_image_url') IS NULL
+    ALTER TABLE dbo.room_booking ADD identity_back_image_url VARCHAR(255) NULL;
+GO
+
+IF COL_LENGTH('dbo.room_booking', 'nationality') IS NULL
+    ALTER TABLE dbo.room_booking ADD nationality NVARCHAR(100) NULL DEFAULT 'Vietnam';
+GO
+
+IF COL_LENGTH('dbo.room_booking', 'adult_count') IS NULL
+    ALTER TABLE dbo.room_booking ADD adult_count INT NOT NULL DEFAULT 1;
+GO
+
+IF COL_LENGTH('dbo.room_booking', 'child_count') IS NULL
+    ALTER TABLE dbo.room_booking ADD child_count INT NOT NULL DEFAULT 0;
+GO
+
+-- 5.9 Sample Vouchers & Inventory Seed Data
+IF NOT EXISTS (SELECT 1 FROM dbo.voucher WHERE code = 'CHAOMUONG')
+BEGIN
+    INSERT INTO dbo.voucher (code, discount_type, discount_value, max_discount_amount, min_booking_amount, start_date, expiry_date, usage_limit, used_count, status, created_at)
+    VALUES ('CHAOMUONG', 'PERCENTAGE', 10.00, 500000.00, 1000000.00, '2026-01-01', '2026-12-31', 200, 0, 'ACTIVE', GETDATE());
+END
+GO
+
+IF NOT EXISTS (SELECT 1 FROM dbo.voucher WHERE code = 'GIAM100K')
+BEGIN
+    INSERT INTO dbo.voucher (code, discount_type, discount_value, max_discount_amount, min_booking_amount, start_date, expiry_date, usage_limit, used_count, status, created_at)
+    VALUES ('GIAM100K', 'FIXED_AMOUNT', 100000.00, 100000.00, 500000.00, '2026-01-01', '2026-12-31', 500, 0, 'ACTIVE', GETDATE());
+END
+GO
+
+IF NOT EXISTS (SELECT 1 FROM dbo.inventory WHERE id = 'INV-101')
+BEGIN
+    INSERT INTO dbo.inventory (id, name, category, stock, min_qty, unit) VALUES
+    ('INV-101', N'Tinh dầu oải hương (Lavender)', N'Spa trị liệu', 25, 5, N'Lít'),
+    ('INV-102', N'Trà thảo mộc hoa cúc', N'Bếp ăn nhà hàng', 120, 20, N'Hộp'),
+    ('INV-103', N'Khăn tắm cotton cao cấp', N'Buồng phòng', 8, 15, N'Cái'),
+    ('INV-104', N'Dầu gội organic bạc hà', N'Buồng phòng', 45, 10, N'Chai');
+END
+GO
+
+IF NOT EXISTS (SELECT 1 FROM dbo.shifts WHERE name = N'Lê Thị Thu')
+BEGIN
+    INSERT INTO dbo.shifts (name, role, time, department, status) VALUES
+    (N'Lê Thị Thu', N'Lễ tân chính', N'Ca Sáng (06:00 - 14:00)', N'Lễ tân', N'Checked-in'),
+    (N'Nguyễn Văn Huy', N'Trưởng bộ phận Spa', N'Ca Chiều (14:00 - 22:00)', N'Bộ phận Spa', N'Checked-in'),
+    (N'Phạm Văn Long', N'Kỹ thuật viên', N'Ca Đêm (22:00 - 06:00)', N'Kỹ thuật', N'Absent');
+END
 GO
 

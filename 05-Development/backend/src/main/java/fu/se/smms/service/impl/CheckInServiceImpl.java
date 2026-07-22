@@ -55,21 +55,20 @@ public class CheckInServiceImpl {
     @Autowired
     private fu.se.smms.repository.AccompanyingGuestRepository accompanyingGuestRepository;
 
+    @Autowired
+    private fu.se.smms.service.FileStorageService fileStorageService;
+
     /**
-     * Perform guest check-in.
-     *
-     * @param bookingId        The booking ID to check in.
-     * @param identityDocument CCCD or Passport number of the primary guest (must not be null/blank).
-     * @param nationality      Nationality of the primary guest.
-     * @param accompanyingGuests Accompanying guests lists.
+     * Perform guest check-in with document photos upload (Multipart).
      */
     @Transactional
-    public void performCheckIn(CheckInRequestDTO request) {
+    public void performCheckInWithImages(
+            CheckInRequestDTO request,
+            org.springframework.web.multipart.MultipartFile primaryFrontImage,
+            org.springframework.web.multipart.MultipartFile primaryBackImage,
+            org.springframework.web.multipart.MultipartHttpServletRequest httpServletRequest) {
+
         Integer bookingId = request.getBookingId();
-        String identityDocument = request.getIdentityDocument();
-        String nationality = request.getNationality();
-        String documentType = request.getDocumentType();
-        List<fu.se.smms.dto.AccompanyingGuestDTO> accompanyingGuests = request.getAccompanyingGuests();
 
         // 1. Lookup booking
         RoomBooking booking = roomBookingRepository.findById(bookingId)
@@ -78,7 +77,6 @@ public class CheckInServiceImpl {
                         "Không tìm thấy đặt phòng với ID: " + bookingId));
 
         // 2. BR-12: Booking must be CONFIRMED
-        // Use constant CHECKIN_STATUS_REQUIRED to avoid magic string comparison
         if (!CHECKIN_STATUS_REQUIRED.equals(booking.getStatus())) {
             throw new BusinessException(
                     "CHECKIN-003", HttpStatus.CONFLICT,
@@ -96,13 +94,42 @@ public class CheckInServiceImpl {
                     checkInDate.format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy")));
         }
 
+        String identityDocument = request.getIdentityDocument();
+        String docType = request.getDocumentType() != null ? request.getDocumentType().toUpperCase() : "CCCD";
+        java.util.List<fu.se.smms.dto.AccompanyingGuestDTO> accompanyingGuests = request.getAccompanyingGuests();
+
+        booking.setDocumentType(docType);
+
+        // Upload primary guest images
+        String pFrontUrl = request.getIdentityFrontImageUrl();
+        if (primaryFrontImage != null && !primaryFrontImage.isEmpty()) {
+            pFrontUrl = fileStorageService.storeFile(primaryFrontImage);
+        }
+        String pBackUrl = request.getIdentityBackImageUrl();
+        if (primaryBackImage != null && !primaryBackImage.isEmpty()) {
+            pBackUrl = fileStorageService.storeFile(primaryBackImage);
+        }
+
+        // Validate mandatory document photos for primary guest
+        if (pFrontUrl == null || pFrontUrl.isBlank()) {
+            throw new BusinessException("CHECKIN-002A", HttpStatus.BAD_REQUEST,
+                    "Vui lòng cung cấp ảnh mặt trước " + ("PASSPORT".equals(docType) ? "Hộ chiếu" : "Căn cước công dân") + " của khách chính.");
+        }
+        if ("CCCD".equals(docType) && (pBackUrl == null || pBackUrl.isBlank())) {
+            throw new BusinessException("CHECKIN-002B", HttpStatus.BAD_REQUEST,
+                    "Vui lòng cung cấp ảnh mặt sau Căn cước công dân của khách chính.");
+        }
+
+        booking.setIdentityFrontImageUrl(pFrontUrl);
+        booking.setIdentityBackImageUrl("CCCD".equals(docType) ? pBackUrl : null);
+
         // 3. BR-13: Identity document is required for primary guest (Residence Law 2020)
         if (identityDocument == null || identityDocument.isBlank()) {
             throw new BusinessException(
                     "CHECKIN-002", HttpStatus.BAD_REQUEST,
                     "Thiếu thông tin căn cước / Hộ chiếu của khách chính.");
         }
-        validateDocument(identityDocument, documentType);
+        validateDocument(identityDocument, docType);
         if (accompanyingGuests != null) {
             for (fu.se.smms.dto.AccompanyingGuestDTO dto : accompanyingGuests) {
                 if (dto.getIdentityDocument() != null && !dto.getIdentityDocument().isBlank()) {
@@ -128,60 +155,94 @@ public class CheckInServiceImpl {
             }
         }
 
-        // Check duplicate document numbers in Database of dependents (excluding current booking)
-        for (String doc : requestDocs) {
-            if (accompanyingGuestRepository.existsByIdentityDocumentAndBookingIdNot(doc, bookingId)) {
-                throw new BusinessException("CHECKIN-005", HttpStatus.CONFLICT,
-                        "Số CCCD / Hộ chiếu '" + doc + "' đã được sử dụng check-in ở một đặt phòng khác trong hệ thống.");
-            }
-        }
-
-        // 4. Save identity document to user profile (AES-256 encrypted via AesEncryptor converter)
-        User guest = booking.getUser();
-        if (guest != null) {
-            guest.setIdPassportEncrypted(identityDocument.trim());
-            userRepository.save(guest);
-        }
-
-        // 4b. Clear and save accompanying guests (and the main guest)
+        // Clear existing accompanying guests for this booking
         List<fu.se.smms.entity.AccompanyingGuest> existing = accompanyingGuestRepository.findByBookingId(bookingId);
         if (existing != null && !existing.isEmpty()) {
             accompanyingGuestRepository.deleteAll(existing);
         }
 
-        // Save main guest as an AccompanyingGuest entry with relationship "Người đăng ký"
+        // Save main guest as an AccompanyingGuest entry
+        User guest = booking.getUser();
         fu.se.smms.entity.AccompanyingGuest mainGuestObj = new fu.se.smms.entity.AccompanyingGuest();
         mainGuestObj.setBookingId(bookingId);
         mainGuestObj.setFullName(guest != null ? guest.getFullName() : "Khách chính");
         mainGuestObj.setIdentityDocument(identityDocument != null ? identityDocument.trim() : null);
         mainGuestObj.setRelationship("Người đăng ký");
         mainGuestObj.setIsChild(false);
+        mainGuestObj.setDocumentType(docType);
+        mainGuestObj.setIdentityFrontImageUrl(pFrontUrl);
+        mainGuestObj.setIdentityBackImageUrl("CCCD".equals(docType) ? pBackUrl : null);
         accompanyingGuestRepository.save(mainGuestObj);
 
-        // Save actual accompanying guests
+        // Process accompanying guests
+        accompanyingGuests = request.getAccompanyingGuests();
         if (accompanyingGuests != null && !accompanyingGuests.isEmpty()) {
-            for (fu.se.smms.dto.AccompanyingGuestDTO dto : accompanyingGuests) {
+            for (int i = 0; i < accompanyingGuests.size(); i++) {
+                fu.se.smms.dto.AccompanyingGuestDTO dto = accompanyingGuests.get(i);
                 if (dto.getFullName() == null || dto.getFullName().isBlank()) continue;
+
                 fu.se.smms.entity.AccompanyingGuest guestObj = new fu.se.smms.entity.AccompanyingGuest();
                 guestObj.setBookingId(bookingId);
                 guestObj.setFullName(dto.getFullName().trim());
-                guestObj.setIdentityDocument(dto.getIdentityDocument() != null ? dto.getIdentityDocument().trim() : null);
-                guestObj.setRelationship(dto.getRelationship() != null ? dto.getRelationship().trim() : null);
-                guestObj.setIsChild(dto.getIsChild() != null ? dto.getIsChild() : false);
+                guestObj.setRelationship(dto.getRelationship() != null ? dto.getRelationship().trim() : "Khách đi cùng");
+                boolean isChild = Boolean.TRUE.equals(dto.getIsChild());
+                guestObj.setIsChild(isChild);
+
+                if (!isChild) {
+                    String accDocType = dto.getDocumentType() != null ? dto.getDocumentType().toUpperCase() : "CCCD";
+                    guestObj.setDocumentType(accDocType);
+
+                    // Extract files if available
+                    String frontUrl = dto.getFrontImageUrl();
+                    String backUrl = dto.getBackImageUrl();
+
+                    if (httpServletRequest != null) {
+                        org.springframework.web.multipart.MultipartFile accFrontFile = httpServletRequest.getFile("acc_" + i + "_frontImage");
+                        org.springframework.web.multipart.MultipartFile accBackFile = httpServletRequest.getFile("acc_" + i + "_backImage");
+                        if (accFrontFile != null && !accFrontFile.isEmpty()) {
+                            frontUrl = fileStorageService.storeFile(accFrontFile);
+                        }
+                        if (accBackFile != null && !accBackFile.isEmpty()) {
+                            backUrl = fileStorageService.storeFile(accBackFile);
+                        }
+                    }
+
+                    if (frontUrl == null || frontUrl.isBlank()) {
+                        throw new BusinessException("CHECKIN-006A", HttpStatus.BAD_REQUEST,
+                                "Vui lòng cung cấp ảnh mặt trước giấy tờ cho người đi cùng: " + dto.getFullName());
+                    }
+                    if ("CCCD".equals(accDocType) && (backUrl == null || backUrl.isBlank())) {
+                        throw new BusinessException("CHECKIN-006B", HttpStatus.BAD_REQUEST,
+                                "Vui lòng cung cấp ảnh mặt sau CCCD cho người đi cùng: " + dto.getFullName());
+                    }
+
+                    guestObj.setIdentityFrontImageUrl(frontUrl);
+                    guestObj.setIdentityBackImageUrl("CCCD".equals(accDocType) ? backUrl : null);
+                    guestObj.setIdentityDocument(dto.getIdentityDocument() != null ? dto.getIdentityDocument().trim() : null);
+                }
+
                 accompanyingGuestRepository.save(guestObj);
             }
         }
 
-        // 5. Update booking status to CHECKED_IN
+        // Update booking status to CHECKED_IN
         booking.setStatus("CHECKED_IN");
         roomBookingRepository.save(booking);
 
-        // 6. BR-13b: Update all rooms linked to booking to OCCUPIED
+        // Update all rooms linked to booking to OCCUPIED
         List<Room> rooms = roomRepository.findRoomsByBookingId(bookingId);
         for (Room room : rooms) {
             room.setStatus("OCCUPIED");
             roomRepository.save(room);
         }
+    }
+
+    /**
+     * Perform guest check-in (Legacy JSON endpoint).
+     */
+    @Transactional
+    public void performCheckIn(CheckInRequestDTO request) {
+        performCheckInWithImages(request, null, null, null);
     }
 
     private void validateDocument(String doc, String docType) {
@@ -278,6 +339,9 @@ public class CheckInServiceImpl {
             dto.setIdentityDocument(g.getIdentityDocument());
             dto.setRelationship(g.getRelationship());
             dto.setIsChild(g.getIsChild());
+            dto.setDocumentType(g.getDocumentType());
+            dto.setIdentityFrontImageUrl(g.getIdentityFrontImageUrl());
+            dto.setIdentityBackImageUrl(g.getIdentityBackImageUrl());
             dto.setCreatedAt(g.getCreatedAt());
 
             // Fetch booking info

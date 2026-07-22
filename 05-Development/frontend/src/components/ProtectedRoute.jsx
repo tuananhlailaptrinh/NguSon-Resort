@@ -1,9 +1,10 @@
 import React from "react";
 import { Navigate } from "react-router-dom";
+import { getAuthToken, getUserRole } from "../api";
 
 export default function ProtectedRoute({ children, allowedRoles }) {
-  const token = localStorage.getItem("token") || sessionStorage.getItem("token");
-  const userRole = localStorage.getItem("userRole") || sessionStorage.getItem("userRole");
+  const token = getAuthToken();
+  const userRole = getUserRole();
 
   if (!token) {
     // Not logged in -> Redirect to login page

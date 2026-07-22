@@ -318,7 +318,7 @@ export default function AdminDashboard() {
               {activeTab === "users" &&
                 "2. Quản Lý Tài Khoản (User Management)"}
               {activeTab === "rooms" && "3. Quản Lý Phòng & Loại Phòng Resort"}
-              {activeTab === "guests" && "3b. Tra Cứu Khai Báo & Thông Tin Khách Trú"}
+              {activeTab === "guests" && "Tra Cứu Khai Báo & Thông Tin Khách Trú"}
               {activeTab === "services" && "4. Danh Mục Dịch Vụ Resort & Yoga"}
               {activeTab === "support" &&
                 "5. Cổng Tiếp Nhận & Hỗ Trợ Khách Hàng"}

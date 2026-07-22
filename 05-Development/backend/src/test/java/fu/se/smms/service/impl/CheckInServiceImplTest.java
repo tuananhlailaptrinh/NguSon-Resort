@@ -43,17 +43,19 @@ class CheckInServiceImplTest {
         roomRepository = mock(RoomRepository.class);
         userRepository = mock(UserRepository.class);
         accompanyingGuestRepository = mock(AccompanyingGuestRepository.class);
+        fu.se.smms.service.FileStorageService fileStorageService = mock(fu.se.smms.service.FileStorageService.class);
         checkInService = new CheckInServiceImpl();
         ReflectionTestUtils.setField(checkInService, "roomBookingRepository", roomBookingRepository);
         ReflectionTestUtils.setField(checkInService, "roomRepository", roomRepository);
         ReflectionTestUtils.setField(checkInService, "userRepository", userRepository);
         ReflectionTestUtils.setField(checkInService, "accompanyingGuestRepository", accompanyingGuestRepository);
+        ReflectionTestUtils.setField(checkInService, "fileStorageService", fileStorageService);
     }
 
     // ─── TC-004 ──────────────────────────────────────────────────────────────
 
     @Test
-    @DisplayName("RESORT-M2-TC-004: Fail check-in when identity card/passport is null")
+    @DisplayName("RESORT-M2-TC-004: Fail check-in when document photos are missing")
     void performCheckIn_missingIdentity_throwsBadRequest() {
         // Arrange
         RoomBooking booking = new RoomBooking();
@@ -65,7 +67,7 @@ class CheckInServiceImplTest {
         // Act & Assert
         CheckInRequestDTO request = new CheckInRequestDTO();
         request.setBookingId(202);
-        request.setIdentityDocument(null);
+        request.setDocumentType("CCCD");
         request.setNationality("Vietnamese");
         request.setAccompanyingGuests(java.util.Collections.emptyList());
 
@@ -73,33 +75,8 @@ class CheckInServiceImplTest {
                 checkInService.performCheckIn(request)
         );
 
-        assertEquals("CHECKIN-002", exception.getCode());
+        assertEquals("CHECKIN-002A", exception.getCode());
         assertEquals(HttpStatus.BAD_REQUEST, exception.getStatus());
-        verify(roomBookingRepository, never()).save(any());
-    }
-
-    @Test
-    @DisplayName("RESORT-M2-TC-004: Fail check-in when identity card/passport is blank")
-    void performCheckIn_blankIdentity_throwsBadRequest() {
-        // Arrange
-        RoomBooking booking = new RoomBooking();
-        booking.setBookingId(203);
-        booking.setStatus("CONFIRMED");
-
-        when(roomBookingRepository.findById(203)).thenReturn(Optional.of(booking));
-
-        // Act & Assert
-        CheckInRequestDTO request = new CheckInRequestDTO();
-        request.setBookingId(203);
-        request.setIdentityDocument("   ");
-        request.setNationality("Vietnamese");
-        request.setAccompanyingGuests(java.util.Collections.emptyList());
-
-        BusinessException exception = assertThrows(BusinessException.class, () ->
-                checkInService.performCheckIn(request)
-        );
-
-        assertEquals("CHECKIN-002", exception.getCode());
         verify(roomBookingRepository, never()).save(any());
     }
 
@@ -120,14 +97,15 @@ class CheckInServiceImplTest {
 
         when(roomBookingRepository.findById(202)).thenReturn(Optional.of(booking));
         when(roomBookingRepository.save(any(RoomBooking.class))).thenAnswer(i -> i.getArgument(0));
-        // Simulate finding rooms linked to this booking (via room_booking_detail)
         when(roomRepository.findRoomsByBookingId(202)).thenReturn(List.of(room));
         when(roomRepository.save(any(Room.class))).thenAnswer(i -> i.getArgument(0));
 
         // Act
         CheckInRequestDTO request = new CheckInRequestDTO();
         request.setBookingId(202);
-        request.setIdentityDocument("012345678901");
+        request.setDocumentType("CCCD");
+        request.setIdentityFrontImageUrl("/uploads/documents/202607/front.jpg");
+        request.setIdentityBackImageUrl("/uploads/documents/202607/back.jpg");
         request.setNationality("Vietnamese");
         request.setAccompanyingGuests(java.util.Collections.emptyList());
 

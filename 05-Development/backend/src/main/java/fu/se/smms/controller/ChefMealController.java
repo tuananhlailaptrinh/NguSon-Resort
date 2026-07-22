@@ -155,6 +155,15 @@ public class ChefMealController {
     @PostMapping("/menu/upload")
     public ResponseEntity<?> uploadImage(@RequestParam("file") org.springframework.web.multipart.MultipartFile file) {
         try {
+            String originalFilename = file.getOriginalFilename();
+            if (originalFilename == null || originalFilename.isBlank()) {
+                return ResponseEntity.badRequest().body("Tên file không hợp lệ.");
+            }
+            String lower = originalFilename.toLowerCase();
+            if (!lower.endsWith(".jpg") && !lower.endsWith(".jpeg") && !lower.endsWith(".png") && !lower.endsWith(".webp")) {
+                return ResponseEntity.badRequest().body("Chỉ cho phép tải lên các định dạng ảnh (.jpg, .jpeg, .png, .webp).");
+            }
+
             java.io.File workDir = new java.io.File(System.getProperty("user.dir"));
             java.io.File root = workDir;
             while (workDir != null) {
@@ -166,7 +175,7 @@ public class ChefMealController {
             }
             java.io.File dir = new java.io.File(root, "05-Development/frontend/public/images/dishes");
             if (!dir.exists()) dir.mkdirs();
-            String filename = System.currentTimeMillis() + "_" + file.getOriginalFilename().replaceAll("[^a-zA-Z0-9\\.\\-]", "_");
+            String filename = System.currentTimeMillis() + "_" + originalFilename.replaceAll("[^a-zA-Z0-9\\.\\-]", "_");
             java.io.File dest = new java.io.File(dir, filename);
             file.transferTo(dest);
             return ResponseEntity.ok(Map.of("success", true, "imageUrl", "/images/dishes/" + filename));

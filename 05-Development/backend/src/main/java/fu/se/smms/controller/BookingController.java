@@ -86,7 +86,7 @@ public class BookingController {
                 user = loggedIn;
             }
         } else {
-            // Guest user — find or create by email from request body
+            // Khách vãng lai (chưa đăng nhập) — tìm hoặc tạo mới user theo email từ request body
             if (request.getEmail() == null || request.getEmail().isBlank()) {
                 throw new BusinessException(
                         "BOOKING-001", HttpStatus.BAD_REQUEST,
@@ -136,6 +136,7 @@ public class BookingController {
         // createInvoice is idempotent — returns existing invoice if one already exists
         InvoiceDTO invoice = invoiceService.createInvoice(booking.getBookingId());
 
+        // Lấy tỷ lệ đặt cọc từ cấu hình hệ thống, mặc định 30% nếu không có cấu hình
         BigDecimal depositRatio = systemConfigurationRepository.findByConfigKey("deposit_ratio")
                 .map(SystemConfiguration::getConfigValue)
                 .map(BigDecimal::new)

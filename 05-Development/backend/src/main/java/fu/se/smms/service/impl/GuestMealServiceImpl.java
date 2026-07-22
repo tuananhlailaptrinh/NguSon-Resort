@@ -155,9 +155,13 @@ public class GuestMealServiceImpl implements GuestMealService {
 
     @Override
     @Transactional
-    public Map<String, Object> updateConsent(Integer userId, Boolean consent) {
+    public Map<String, Object> updateConsent(Integer userId, Boolean consent, String actorEmail, boolean isStaffOrAdmin) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new RuntimeException("User not found with id: " + userId));
+
+        if (!isStaffOrAdmin && !actorEmail.equalsIgnoreCase(user.getEmail())) {
+            throw new RuntimeException("Access Denied: You cannot update consent for another user.");
+        }
 
         Optional<MedicalProfile> profileOpt = medicalProfileRepository.findByUser_UserId(userId);
         MedicalProfile profile;
@@ -180,7 +184,14 @@ public class GuestMealServiceImpl implements GuestMealService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<Map<String, Object>> getFilteredMenu(Integer userId) {
+    public List<Map<String, Object>> getFilteredMenu(Integer userId, String actorEmail, boolean isStaffOrAdmin) {
+        if (userId != null && !isStaffOrAdmin) {
+            User user = userRepository.findById(userId)
+                    .orElseThrow(() -> new RuntimeException("User not found with id: " + userId));
+            if (!actorEmail.equalsIgnoreCase(user.getEmail())) {
+                throw new RuntimeException("Access Denied: You cannot view this menu.");
+            }
+        }
         List<FoodMenu> allItems = foodMenuRepository.findAll();
         boolean consentSigned = false;
         String allergiesRaw = "";

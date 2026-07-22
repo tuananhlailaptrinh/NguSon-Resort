@@ -621,6 +621,34 @@ BEGIN
 END
 GO
 
+-- ============================================================
+-- Check-in Document Photos (CCCD / Passport) Migration
+-- ============================================================
+IF NOT EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID('dbo.room_booking') AND name = 'document_type')
+    ALTER TABLE dbo.room_booking ADD document_type NVARCHAR(20) NULL;
+GO
+
+IF NOT EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID('dbo.room_booking') AND name = 'identity_front_image_url')
+    ALTER TABLE dbo.room_booking ADD identity_front_image_url NVARCHAR(500) NULL;
+GO
+
+IF NOT EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID('dbo.room_booking') AND name = 'identity_back_image_url')
+    ALTER TABLE dbo.room_booking ADD identity_back_image_url NVARCHAR(500) NULL;
+GO
+
+IF NOT EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID('dbo.accompanying_guest') AND name = 'document_type')
+    ALTER TABLE dbo.accompanying_guest ADD document_type NVARCHAR(20) NULL;
+GO
+
+IF NOT EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID('dbo.accompanying_guest') AND name = 'identity_front_image_url')
+    ALTER TABLE dbo.accompanying_guest ADD identity_front_image_url NVARCHAR(500) NULL;
+GO
+
+IF NOT EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID('dbo.accompanying_guest') AND name = 'identity_back_image_url')
+    ALTER TABLE dbo.accompanying_guest ADD identity_back_image_url NVARCHAR(500) NULL;
+GO
+
+
 
 
 

@@ -1,8 +1,12 @@
 package fu.se.smms.controller;
 
 import fu.se.smms.dto.MealPreselectionDTO;
+import fu.se.smms.entity.User;
+import fu.se.smms.repository.UserRepository;
 import fu.se.smms.service.GuestMealService;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.GrantedAuthority;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Collections;
@@ -13,17 +17,28 @@ import java.util.Map;
 public class GuestMealController {
 
     private final GuestMealService guestMealService;
+    private final UserRepository userRepository;
 
-    public GuestMealController(GuestMealService guestMealService) {
+    public GuestMealController(GuestMealService guestMealService, UserRepository userRepository) {
         this.guestMealService = guestMealService;
+        this.userRepository = userRepository;
     }
 
     /**
      * Retrieve guest details, active booking, and health profile status.
      */
     @GetMapping("/profile")
-    public ResponseEntity<?> getGuestProfile(@RequestParam String email) {
+    public ResponseEntity<?> getGuestProfile(@RequestParam String email, Authentication authentication) {
         try {
+            String authenticatedEmail = authentication.getName();
+            boolean isStaffOrAdmin = authentication.getAuthorities().stream()
+                    .map(GrantedAuthority::getAuthority)
+                    .anyMatch(role -> role.equals("ROLE_ADMIN") || role.equals("ROLE_MANAGER") || role.equals("ROLE_RECEPTIONIST") || role.equals("ROLE_STAFF"));
+
+            if (!isStaffOrAdmin && !email.equalsIgnoreCase(authenticatedEmail)) {
+                return ResponseEntity.status(403).body("Access Denied: You cannot access another user's profile.");
+            }
+
             return ResponseEntity.ok(guestMealService.getGuestProfile(email));
         } catch (Exception e) {
             return ResponseEntity.status(404).body(e.getMessage());
@@ -34,9 +49,14 @@ public class GuestMealController {
      * Guest signs explicit consent for personal sensitive data processing.
      */
     @PostMapping("/consent")
-    public ResponseEntity<?> updateConsent(@RequestParam Integer userId, @RequestParam Boolean consent) {
+    public ResponseEntity<?> updateConsent(@RequestParam Integer userId, @RequestParam Boolean consent, Authentication authentication) {
         try {
-            return ResponseEntity.ok(guestMealService.updateConsent(userId, consent));
+            String email = authentication.getName();
+            boolean isStaffOrAdmin = authentication.getAuthorities().stream()
+                    .map(GrantedAuthority::getAuthority)
+                    .anyMatch(role -> role.equals("ROLE_ADMIN") || role.equals("ROLE_MANAGER") || role.equals("ROLE_RECEPTIONIST") || role.equals("ROLE_STAFF"));
+
+            return ResponseEntity.ok(guestMealService.updateConsent(userId, consent, email, isStaffOrAdmin));
         } catch (Exception e) {
             return ResponseEntity.status(404).body(e.getMessage());
         }
@@ -46,16 +66,33 @@ public class GuestMealController {
      * Retrieve food menu with automatic warning indicator flags based on the user's allergy profile.
      */
     @GetMapping("/menu")
-    public ResponseEntity<?> getFilteredMenu(@RequestParam(required = false) Integer userId) {
-        return ResponseEntity.ok(guestMealService.getFilteredMenu(userId));
+    public ResponseEntity<?> getFilteredMenu(@RequestParam(required = false) Integer userId, Authentication authentication) {
+        String email = authentication.getName();
+        boolean isStaffOrAdmin = authentication.getAuthorities().stream()
+                .map(GrantedAuthority::getAuthority)
+                .anyMatch(role -> role.equals("ROLE_ADMIN") || role.equals("ROLE_MANAGER") || role.equals("ROLE_RECEPTIONIST") || role.equals("ROLE_STAFF"));
+
+        return ResponseEntity.ok(guestMealService.getFilteredMenu(userId, email, isStaffOrAdmin));
     }
 
     /**
      * Submit daily meal selections. Checks package food limits to apply pricing.
      */
     @PostMapping("/preselect-meals")
-    public ResponseEntity<?> preselectMeals(@RequestBody MealPreselectionDTO dto) {
+    public ResponseEntity<?> preselectMeals(@RequestBody MealPreselectionDTO dto, Authentication authentication) {
         try {
+            String email = authentication.getName();
+            boolean isStaffOrAdmin = authentication.getAuthorities().stream()
+                    .map(GrantedAuthority::getAuthority)
+                    .anyMatch(role -> role.equals("ROLE_ADMIN") || role.equals("ROLE_MANAGER") || role.equals("ROLE_RECEPTIONIST") || role.equals("ROLE_STAFF"));
+
+            if (!isStaffOrAdmin) {
+                User user = userRepository.findById(dto.getUserId()).orElse(null);
+                if (user == null || !email.equalsIgnoreCase(user.getEmail())) {
+                    return ResponseEntity.status(403).body("Access Denied: You cannot preselect meals for another user.");
+                }
+            }
+
             return ResponseEntity.ok(guestMealService.preselectMeals(dto));
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(e.getMessage());
@@ -76,8 +113,20 @@ public class GuestMealController {
     }
 
     @PostMapping("/order-extra")
-    public ResponseEntity<?> orderExtra(@RequestBody MealPreselectionDTO dto) {
+    public ResponseEntity<?> orderExtra(@RequestBody MealPreselectionDTO dto, Authentication authentication) {
         try {
+            String email = authentication.getName();
+            boolean isStaffOrAdmin = authentication.getAuthorities().stream()
+                    .map(GrantedAuthority::getAuthority)
+                    .anyMatch(role -> role.equals("ROLE_ADMIN") || role.equals("ROLE_MANAGER") || role.equals("ROLE_RECEPTIONIST") || role.equals("ROLE_STAFF"));
+
+            if (!isStaffOrAdmin) {
+                User user = userRepository.findById(dto.getUserId()).orElse(null);
+                if (user == null || !email.equalsIgnoreCase(user.getEmail())) {
+                    return ResponseEntity.status(403).body("Access Denied: You cannot order meals for another user.");
+                }
+            }
+
             return ResponseEntity.ok(guestMealService.orderExtra(dto));
         } catch (Exception e) {
             return ResponseEntity.status(404).body(e.getMessage());

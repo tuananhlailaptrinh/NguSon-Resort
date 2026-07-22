@@ -108,3 +108,69 @@ Service Name: Massage dẫn lưu cơ học hệ bạch huyết toàn diện
 Start Time: 2026-07-19T18:00
 Time Sent: 2026-07-19T17:00:00.114220700
 ========================================
+========================================
+ROOM BOOKING CONFIVERMATION EMAIL
+Email: nghia2@gmail.com
+Guest Name: thành 
+Booking ID: #NS-137
+Check-in: 2026-07-04T14:00
+Check-out: 2026-07-06T12:00
+Rooms: Biệt Thự Đồi Trà Thiền Định (Phòng BT-103)
+Total Amount: 21,648,000 VNĐ
+Deposit Paid: 6,494,400 VNĐ
+Amount Due: 15,153,600 VNĐ
+Time Sent: 2026-07-04T18:31:03.542170700
+========================================
+========================================
+ROOM BOOKING CONFIVERMATION EMAIL
+Email: nghiacoc2562005@gmail.com
+Guest Name: b
+Booking ID: #NS-138
+Check-in: 2026-07-16T14:00
+Check-out: 2026-07-18T12:00
+Rooms: Bungalow Gỗ Hướng Suối (Phòng BG-103), Bungalow Gỗ Hướng Suối (Phòng BG-104), Bungalow Gỗ Hướng Suối (Phòng BG-105)
+Total Amount: 33,792,000 VNĐ
+Deposit Paid: 10,137,600 VNĐ
+Amount Due: 23,654,400 VNĐ
+Time Sent: 2026-07-13T08:57:53.771551900
+========================================
+========================================
+INVOICE EMAIL
+Email: guest2@gmail.com
+Invoice: #NS-INV-54
+Guest: LÃª Minh ChÃ¢u
+Total: 7,040,000 VNĐ
+Payment Method: Tiền mặt tại quầy
+Time Sent: 2026-07-16T22:35:44.714619200
+========================================
+========================================
+INVOICE EMAIL
+Email: nghia2@gmail.com
+Invoice: #NS-INV-112
+Guest: thành 
+Total: 21,648,000 VNĐ
+Payment Method: Tiền mặt tại quầy
+Time Sent: 2026-07-16T23:09:59.385609500
+========================================
+========================================
+INVOICE EMAIL
+Email: nghiacoc2562005@gmail.com
+Invoice: #NS-INV-109
+Guest: b
+Total: 53,691,000 VNĐ
+Payment Method: Tiền mặt tại quầy
+Time Sent: 2026-07-16T23:15:45.141623200
+========================================
+========================================
+ROOM BOOKING CONFIVERMATION EMAIL
+Email: nam@gmail.com
+Guest Name: nam
+Booking ID: #NS-140
+Check-in: 2026-07-17T14:00
+Check-out: 2026-07-18T12:00
+Rooms: Bungalow Gỗ Hướng Suối (Phòng #S102), Bungalow Đá Cuội Bên Rừng (Phòng #V102), Biệt Thự Đồi Trà Thiền Định (Phòng #P108)
+Total Amount: 21,001,200 VNĐ
+Deposit Paid: 6,300,360 VNĐ
+Amount Due: 14,700,840 VNĐ
+Time Sent: 2026-07-17T00:06:43.559310
+========================================

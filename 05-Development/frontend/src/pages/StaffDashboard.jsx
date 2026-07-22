@@ -45,7 +45,7 @@ import {
   staffInitialPayments as initialPayments,
   staffInitialChatMessages
 } from '../mockData';
-import { complaintsApi, shiftApi, userApi, staffApi, incurredServicesApi } from '../api';
+import { complaintsApi, shiftApi, userApi, staffApi, incurredServicesApi, getAuthToken, getUserRole } from '../api';
 
 // Import sub-components
 import OperationLayout from '../layouts/OperationLayout';
@@ -59,10 +59,23 @@ import BookingItinerary from '../components/staff/BookingItinerary';
 import StaffProfile from '../components/staff/StaffProfile';
 
 export default function StaffDashboard() {
+  const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState('bookings');
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const navigate = useNavigate();
   const [currentUser, setCurrentUser] = useState(null);
+  const [bookings, setBookings] = useState(initialBookings);
+  const [rooms, setRooms] = useState(initialRooms);
+  const [services, setServices] = useState(initialServices);
+  const [complaints, setComplaints] = useState(initialComplaints);
+  const [payments, setPayments] = useState(initialPayments);
+  const [shiftSwapRequests, setShiftSwapRequests] = useState([]);
+  const [selectedItineraryBookingId, setSelectedItineraryBookingId] = useState(null);
+  const [clockState, setClockState] = useState({
+    isClockedIn: false,
+    clockInTime: null,
+    clockOutTime: null,
+    history: []
+  });
   const [hasShiftToday, setHasShiftToday] = useState(true);
 
   useEffect(() => {
@@ -140,17 +153,23 @@ export default function StaffDashboard() {
     }
   };
 
+
+
   // Load complaints from backend database
   useEffect(() => {
     complaintsApi.getAllComplaints()
-      .then(list => setComplaints(list || []))
+      .then(list => {
+        if (Array.isArray(list)) setComplaints(list);
+      })
       .catch(err => console.error("Lỗi khi tải khiếu nại:", err));
   }, []);
 
   // Load incurred services from backend database
   useEffect(() => {
     incurredServicesApi.getAllServices()
-      .then(list => setServices(list || []))
+      .then(list => {
+        if (Array.isArray(list)) setServices(list);
+      })
       .catch(err => console.error("Lỗi khi tải dịch vụ phát sinh:", err));
   }, []);
 
@@ -158,7 +177,8 @@ export default function StaffDashboard() {
   useEffect(() => {
     staffApi.getVillas()
       .then(list => {
-        const mapped = (list || []).map(r => ({
+        if (!Array.isArray(list)) return;
+        const mapped = list.map(r => ({
           id: r.roomNumber,
           roomNumber: r.roomNumber,
           roomId: r.roomId,
@@ -169,23 +189,6 @@ export default function StaffDashboard() {
       })
       .catch(err => console.error("Lỗi khi tải danh sách phòng:", err));
   }, []);
-
-  // Master React States for entities
-  const [bookings, setBookings] = useState(initialBookings);
-  const [rooms, setRooms] = useState(initialRooms);
-  const [services, setServices] = useState(initialServices);
-  const [complaints, setComplaints] = useState(initialComplaints);
-  const [payments, setPayments] = useState(initialPayments);
-  const [shiftSwapRequests, setShiftSwapRequests] = useState([]);
-  const [selectedItineraryBookingId, setSelectedItineraryBookingId] = useState(null);
-
-  // Clock Attendance States
-  const [clockState, setClockState] = useState({
-    isClockedIn: false,
-    clockInTime: null,
-    clockOutTime: null,
-    history: []
-  });
 
   const handleCheckIn = (booking) => {
     if (booking.room === 'Chưa gán') {
@@ -215,26 +218,27 @@ export default function StaffDashboard() {
       return;
     }
     const timeStr = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    const name = currentUser?.fullName || localStorage.getItem("userFullName") || sessionStorage.getItem("userFullName") || "Lễ tân";
+    const role = currentUser?.role || localStorage.getItem("userRole") || sessionStorage.getItem("userRole") || "RECEPTIONIST";
+
     try {
-      if (currentUser) {
-        await shiftApi.clockInByName(
-          currentUser.fullName, 
-          "Checked-in", 
-          currentUser.role === "STAFF" ? "Lễ tân chính" : currentUser.role,
-          "Lễ tân"
-        );
-      }
-      setClockState(prev => ({
-        ...prev,
-        isClockedIn: true,
-        clockInTime: timeStr,
-        clockOutTime: null,
-        history: [`Vào ca lúc ${timeStr} ngày hôm nay`, ...prev.history]
-      }));
-      alert(`Điểm danh vào ca làm việc thành công lúc ${timeStr} (Đã cập nhật Database)!`);
+      await shiftApi.clockInByName(
+        name, 
+        "Checked-in", 
+        role.toUpperCase() === "STAFF" ? "Lễ tân chính" : role,
+        "Lễ tân"
+      );
     } catch (err) {
-      alert("Lỗi lưu điểm danh vào ca trực: " + err.message);
+      console.warn("Không thể ghi nhận ca trực lên server, vẫn mở giao diện lễ tân:", err);
     }
+
+    setClockState(prev => ({
+      ...prev,
+      isClockedIn: true,
+      clockInTime: timeStr,
+      clockOutTime: null,
+      history: [`Vào ca lúc ${timeStr} ngày hôm nay`, ...prev.history]
+    }));
   };
 
   const handleClockOut = async () => {
@@ -345,12 +349,14 @@ export default function StaffDashboard() {
                   Theo quy định vận hành của Ngũ Sơn Resort, bạn cần thực hiện điểm danh vào ca trực trước khi thao tác các tác vụ đặt phòng và check-in khách hàng.
                 </p>
               </div>
-              <button
-                onClick={handleClockIn}
-                className="w-full py-3 bg-primary-800 hover:bg-primary-900 text-white rounded-none text-xs font-semibold uppercase tracking-wider cursor-pointer transition-all duration-300 shadow-[0_4px_12px_rgba(26,44,34,0.1)]"
-              >
-                Điểm danh vào ca trực ngay
-              </button>
+              <div className="flex flex-col gap-2">
+                <button
+                  onClick={handleClockIn}
+                  className="w-full py-3 bg-primary-800 hover:bg-primary-900 text-white rounded-none text-xs font-semibold uppercase tracking-wider cursor-pointer transition-all duration-300 shadow-[0_4px_12px_rgba(26,44,34,0.1)]"
+                >
+                  Điểm danh vào ca trực ngay
+                </button>
+              </div>
             </div>
           </div>
         ) : (
