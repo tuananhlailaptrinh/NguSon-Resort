@@ -398,13 +398,7 @@ public class RoomBookingService {
             }
         }
 
-        // 6. Calculate initial invoice
-        try {
-            invoiceService.createInvoice(savedBooking.getBookingId());
-        } catch (Exception e) {
-            System.err.println("[Invoice Calc] Error creating initial invoice: " + e.getMessage());
-            e.printStackTrace();
-        }
+
 
         return savedBooking;
     }
