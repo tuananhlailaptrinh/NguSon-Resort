@@ -199,6 +199,22 @@ public class DatabaseSeeder implements CommandLineRunner {
         }
 
         try {
+            System.out.println("[DB Seeder] Updating CK_room_status check constraint in dbo.room to support 'VIEWING' status...");
+            jdbcTemplate.execute("""
+                IF EXISTS (SELECT 1 FROM sys.objects WHERE name = 'CK_room_status' AND parent_object_id = OBJECT_ID('dbo.room'))
+                BEGIN
+                    ALTER TABLE dbo.room DROP CONSTRAINT CK_room_status;
+                END
+                """);
+            jdbcTemplate.execute("""
+                ALTER TABLE dbo.room ADD CONSTRAINT CK_room_status CHECK (status IN ('AVAILABLE','OCCUPIED','MAINTENANCE','DIRTY','CLEANING','VACANT_NEEDS_CLEANING','VIEWING'));
+                """);
+            System.out.println("[DB Seeder] Successfully updated CK_room_status check constraint.");
+        } catch (Exception e) {
+            System.err.println("[DB Seeder] Warning: Could not update CK_room_status check constraint: " + e.getMessage());
+        }
+
+        try {
             System.out.println("[DB Seeder] Creating restaurant_table if not exists...");
             jdbcTemplate.execute("""
                 IF OBJECT_ID('dbo.restaurant_table', 'U') IS NULL
