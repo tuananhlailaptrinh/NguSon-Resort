@@ -55,7 +55,8 @@ public class SecurityConfig {
                 // Guest meal preselection/profile endpoints – Restricted (UC16)
                 .requestMatchers("/guest/**").authenticated()
                 // Booking wizard and online payment endpoints – Public (UC07)
-                .requestMatchers("/invoices/vnpay-callback", "/invoices/vnpay-ipn", "/invoices/vnpay-return", "/invoices/*/payment-url").permitAll()
+                .requestMatchers("/invoices/vnpay-callback", "/invoices/vnpay-ipn", "/invoices/vnpay-return", "/invoices/*/payment-url", "/invoices/*/apply-voucher", "/invoices/*/remove-voucher").permitAll()
+                .requestMatchers(HttpMethod.GET, "/invoices/*").permitAll()
                 // Invoice endpoints – Restricted
                 .requestMatchers("/invoices/**").authenticated()
                 // Bookings endpoints – Restricted
