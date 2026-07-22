@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate, Link } from "react-router-dom";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Crown } from "lucide-react";
 import axiosClient from "../api/axiosClient";
 import { medicalApi, userApi, masterDataApi, bookingLookupApi } from "../api";
 
@@ -67,6 +67,32 @@ export default function BookingPage() {
 
   // Wizard Step State: 1 = Guest Info, 2 = Select Villa & Services, 3 = Review, 4 = Payment QR
   const [step, setStep] = useState(1);
+  const [showAuthPromptModal, setShowAuthPromptModal] = useState(false);
+
+  // Restore pending booking progress on mount
+  useEffect(() => {
+    try {
+      const saved = sessionStorage.getItem("pendingBookingData");
+      if (saved) {
+        const data = JSON.parse(saved);
+        if (data.guestInfo) setGuestInfo(data.guestInfo);
+        if (data.selectedRooms) setSelectedRooms(data.selectedRooms);
+        if (data.selectedServiceIds) setSelectedServiceIds(data.selectedServiceIds);
+        if (data.mealSelections) setMealSelections(data.mealSelections);
+        if (data.selectedAllergies) setSelectedAllergies(data.selectedAllergies);
+        if (data.otherAllergy) setOtherAllergy(data.otherAllergy);
+        if (data.dietaryPreferences) setDietaryPreferences(data.dietaryPreferences);
+        if (data.physicalCondition) setPhysicalCondition(data.physicalCondition);
+        if (data.consentDataProcessing) setConsentDataProcessing(data.consentDataProcessing);
+        if (data.consentSharing) setConsentSharing(data.consentSharing);
+        if (data.step) setStep(data.step);
+        sessionStorage.removeItem("pendingBookingData");
+        console.log("Restored pending booking data successfully");
+      }
+    } catch (e) {
+      console.error("Failed to restore pending booking data:", e);
+    }
+  }, []);
 
   // Spa services
   const [spaServices, setSpaServices] = useState([]);
@@ -620,7 +646,34 @@ export default function BookingPage() {
     }
   };
 
+  const handleRedirectToAuth = (authPath) => {
+    const dataToSave = {
+      guestInfo,
+      selectedRooms,
+      selectedServiceIds,
+      mealSelections,
+      selectedAllergies,
+      otherAllergy,
+      dietaryPreferences,
+      physicalCondition,
+      consentDataProcessing,
+      consentSharing,
+      step: 5
+    };
+    sessionStorage.setItem("pendingBookingData", JSON.stringify(dataToSave));
+    navigate(authPath);
+  };
+
   const handleVerifyPayment = async () => {
+    const token = localStorage.getItem("token") || sessionStorage.getItem("token");
+    if (!token && !isStaffBooking) {
+      setShowAuthPromptModal(true);
+      return;
+    }
+    await proceedWithBookingCreation();
+  };
+
+  const proceedWithBookingCreation = async () => {
     setIsVerifyingPayment(true);
     try {
       // Resolve numeric service IDs from spaServices API data
@@ -882,6 +935,56 @@ export default function BookingPage() {
           </div>
         )}
       </div>
+
+      {/* Guest Auth Prompt Modal */}
+      {showAuthPromptModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-sage-950/40 backdrop-blur-md">
+          <div className="bg-white border border-[#cda250]/25 rounded-2xl shadow-[0_30px_70px_rgba(26,44,34,0.12)] max-w-md w-full p-6 text-center space-y-6 animate-scale-in">
+            <div className="inline-flex p-4 bg-[#cda250]/10 border border-[#cda250]/30 rounded-full text-[#cda250]">
+              <Crown className="h-8 w-8 text-[#cda250]" />
+            </div>
+            <div className="space-y-2">
+              <h3 className="font-serif text-xl font-bold text-[#1a2f23] uppercase tracking-wide">
+                Đăng nhập hay Đặt vãng lai?
+              </h3>
+              <p className="text-xs text-sage-650 leading-relaxed font-light">
+                Đăng nhập hoặc Đăng ký thành viên để tích luỹ điểm thưởng, dễ dàng tra cứu lịch trình và nhận nhiều ưu đãi đặc quyền từ Ngũ Sơn Resort.
+              </p>
+            </div>
+            <div className="space-y-3 pt-2">
+              <button
+                type="button"
+                onClick={() => handleRedirectToAuth("/dang-nhap")}
+                className="w-full inline-flex items-center justify-center px-6 py-3.5 text-xs font-bold tracking-widest bg-primary-800 text-white hover:bg-primary-900 transition rounded-lg uppercase cursor-pointer shadow-md"
+              >
+                Đăng nhập tài khoản
+              </button>
+              <button
+                type="button"
+                onClick={() => handleRedirectToAuth("/dang-ky")}
+                className="w-full inline-flex items-center justify-center px-6 py-3.5 text-xs font-bold tracking-widest border border-primary-800 text-primary-800 hover:bg-primary-50 transition rounded-lg uppercase cursor-pointer"
+              >
+                Đăng ký tài khoản mới
+              </button>
+              <div className="relative flex py-2 items-center">
+                <div className="flex-grow border-t border-sage-200"></div>
+                <span className="flex-shrink mx-4 text-[10px] text-sage-400 font-bold uppercase tracking-wider">Hoặc tiếp tục</span>
+                <div className="flex-grow border-t border-sage-200"></div>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowAuthPromptModal(false);
+                  proceedWithBookingCreation();
+                }}
+                className="w-full inline-flex items-center justify-center px-6 py-3 text-xs font-semibold text-sage-600 hover:text-sage-950 transition duration-200 cursor-pointer underline"
+              >
+                Đặt dưới dạng Khách vãng lai (Guest Checkout)
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

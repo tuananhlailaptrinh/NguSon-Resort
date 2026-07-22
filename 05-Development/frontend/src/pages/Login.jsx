@@ -121,7 +121,12 @@ export default function Login() {
           storage.setItem("specialistRole", hint);
           navigate("/specialist");
         } else {
-          navigate("/");
+          const pendingBooking = sessionStorage.getItem("pendingBookingData");
+          if (pendingBooking) {
+            navigate("/dat-lich");
+          } else {
+            navigate("/");
+          }
         }
       } else {
         setError(data.message || t("auth.login.googleBackendFail"));
@@ -213,7 +218,12 @@ export default function Login() {
           storage.setItem("specialistRole", hint);
           navigate("/specialist");
         } else {
-          navigate("/");
+          const pendingBooking = sessionStorage.getItem("pendingBookingData");
+          if (pendingBooking) {
+            navigate("/dat-lich");
+          } else {
+            navigate("/");
+          }
         }
         return;
       } else {
