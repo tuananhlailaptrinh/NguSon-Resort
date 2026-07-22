@@ -8,9 +8,10 @@ echo =====================================================================
 echo.
 
 :: 1. Cấu hình JAVA_HOME và PATH để sử dụng JDK 21 (Tương thích 100% với Lombok)
-set "EMBEDDED_JAVA=C:\Users\Administrator\.vscode\extensions\redhat.java-1.54.0-win32-x64\jre\21.0.10-win32-x86_64"
+set "EMBEDDED_JAVA=C:\Users\Administrator\.vscode\extensions\redhat.java-1.55.0-win32-x64\jre\21.0.11-win32-x86_64"
 set "SYSTEM_JDK21=C:\Program Files\Java\jdk-21.0.11"
 if not exist "%SYSTEM_JDK21%" set "SYSTEM_JDK21=C:\Program Files\Java\jdk-21.0.10"
+if not exist "%SYSTEM_JDK21%" set "SYSTEM_JDK21=C:\Program Files\Java\jdk-21"
 
 if exist "%SYSTEM_JDK21%" (
     set "JAVA_HOME=%SYSTEM_JDK21%"
