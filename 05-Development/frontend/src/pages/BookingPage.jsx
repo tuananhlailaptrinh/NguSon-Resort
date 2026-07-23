@@ -945,10 +945,10 @@ export default function BookingPage() {
             </div>
             <div className="space-y-2">
               <h3 className="font-serif text-xl font-bold text-[#1a2f23] uppercase tracking-wide">
-                Đăng nhập hay Đặt vãng lai?
+                Yêu cầu đăng nhập tài khoản
               </h3>
               <p className="text-xs text-sage-650 leading-relaxed font-light">
-                Đăng nhập hoặc Đăng ký thành viên để tích luỹ điểm thưởng, dễ dàng tra cứu lịch trình và nhận nhiều ưu đãi đặc quyền từ Ngũ Sơn Resort.
+                Quý khách vui lòng Đăng nhập hoặc Đăng ký thành viên để tiếp tục hoàn tất đặt lịch nghỉ dưỡng và tích luỹ điểm thưởng từ Ngũ Sơn Resort.
               </p>
             </div>
             <div className="space-y-3 pt-2">
@@ -965,21 +965,6 @@ export default function BookingPage() {
                 className="w-full inline-flex items-center justify-center px-6 py-3.5 text-xs font-bold tracking-widest border border-primary-800 text-primary-800 hover:bg-primary-50 transition rounded-lg uppercase cursor-pointer"
               >
                 Đăng ký tài khoản mới
-              </button>
-              <div className="relative flex py-2 items-center">
-                <div className="flex-grow border-t border-sage-200"></div>
-                <span className="flex-shrink mx-4 text-[10px] text-sage-400 font-bold uppercase tracking-wider">Hoặc tiếp tục</span>
-                <div className="flex-grow border-t border-sage-200"></div>
-              </div>
-              <button
-                type="button"
-                onClick={() => {
-                  setShowAuthPromptModal(false);
-                  proceedWithBookingCreation();
-                }}
-                className="w-full inline-flex items-center justify-center px-6 py-3 text-xs font-semibold text-sage-600 hover:text-sage-950 transition duration-200 cursor-pointer underline"
-              >
-                Đặt dưới dạng Khách vãng lai (Guest Checkout)
               </button>
             </div>
           </div>
