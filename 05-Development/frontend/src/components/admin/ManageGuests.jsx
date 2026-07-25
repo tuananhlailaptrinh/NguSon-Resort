@@ -33,11 +33,17 @@ export default function ManageGuests() {
   const [previewImageUrl, setPreviewImageUrl] = useState(null);
 
   const formatImageUrl = (url) => {
-    if (!url) return "";
-    if (url.startsWith("http://") || url.startsWith("https://") || url.startsWith("blob:")) {
-      return url;
+    if (!url || typeof url !== "string") return null;
+    const trimmed = url.trim();
+    if (!trimmed || trimmed === "null" || trimmed === "undefined") return null;
+    if (!trimmed.includes("/") && !trimmed.startsWith("blob:") && !trimmed.startsWith("data:")) {
+      return null; // Ignore invalid dummy text labels like "CCCD (2 Mặt)"
     }
-    return `http://localhost:8080/api${url.startsWith("/") ? url : "/" + url}`;
+    if (trimmed.startsWith("http://") || trimmed.startsWith("https://") || trimmed.startsWith("blob:") || trimmed.startsWith("data:")) {
+      return trimmed;
+    }
+    const cleanPath = trimmed.startsWith("/") ? trimmed : "/" + trimmed;
+    return `http://localhost:8080/api${cleanPath}`;
   };
 
   const fetchGuests = async () => {
@@ -289,10 +295,10 @@ export default function ManageGuests() {
                     🖼️ Ảnh Chụp Giấy Tờ Tùy Thân (Bản Phóng To Rõ Nét):
                   </span>
 
-                  {m.identityFrontImageUrl || m.identityBackImageUrl ? (
+                  {formatImageUrl(m.identityFrontImageUrl) || formatImageUrl(m.identityBackImageUrl) ? (
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       {/* Front Photo Card */}
-                      {m.identityFrontImageUrl ? (
+                      {formatImageUrl(m.identityFrontImageUrl) ? (
                         <div className="space-y-1.5">
                           <div className="flex justify-between items-center text-xs text-sage-700 font-semibold px-1">
                             <span>Mặt Trước {m.documentType || "CCCD"}</span>
@@ -318,7 +324,7 @@ export default function ManageGuests() {
                       ) : null}
 
                       {/* Back Photo Card */}
-                      {m.identityBackImageUrl ? (
+                      {formatImageUrl(m.identityBackImageUrl) ? (
                         <div className="space-y-1.5">
                           <div className="flex justify-between items-center text-xs text-sage-700 font-semibold px-1">
                             <span>Mặt Sau {m.documentType || "CCCD"}</span>
@@ -347,7 +353,7 @@ export default function ManageGuests() {
                     <div className="bg-primary-50/50 border border-dashed border-primary-200 p-4 rounded-lg text-center text-sage-500 text-xs italic">
                       {isChild
                         ? "Trẻ em thuộc diện miễn chụp ảnh giấy tờ tùy thân riêng theo quy định lưu trú."
-                        : "Chưa có dữ liệu ảnh chụp trực tiếp (hoặc đăng ký bằng số định danh thủ công)."}
+                        : "Chưa đính kèm tệp ảnh đính kèm trực tiếp (đăng ký số định danh thủ công)."}
                     </div>
                   )}
                 </div>

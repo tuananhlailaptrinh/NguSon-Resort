@@ -15,12 +15,14 @@ public class RevenueDashboardDTO {
     private Integer year;
     private Integer month; // null = full year view
 
-    // === Revenue Breakdown (BR-27) ===
+    // === Revenue & Refund Breakdown (BR-27) ===
     private BigDecimal totalRoomRevenue;
     private BigDecimal totalSpaRevenue;
     private BigDecimal totalFoodRevenue;
     private BigDecimal totalTaxRevenue;
-    private BigDecimal grandTotalRevenue;
+    private BigDecimal grandTotalRevenue; // Gross Revenue (Thu)
+    private BigDecimal totalRefundExpense; // Total Refunds (Chi)
+    private BigDecimal netRevenue; // Net Revenue (Thu - Chi)
 
     // === Occupancy Stats (UC25) ===
     private Integer totalRooms;
@@ -44,7 +46,9 @@ public class RevenueDashboardDTO {
         private BigDecimal roomRevenue;
         private BigDecimal spaRevenue;
         private BigDecimal foodRevenue;
-        private BigDecimal totalRevenue;
+        private BigDecimal totalRevenue; // Gross Income (Thu)
+        private BigDecimal refundExpense; // Refunds (Chi)
+        private BigDecimal netRevenue; // Thu - Chi
 
         public MonthlyRevenueItem() {}
 
@@ -55,6 +59,8 @@ public class RevenueDashboardDTO {
             this.spaRevenue = spaRevenue;
             this.foodRevenue = foodRevenue;
             this.totalRevenue = roomRevenue.add(spaRevenue).add(foodRevenue);
+            this.refundExpense = BigDecimal.ZERO;
+            this.netRevenue = this.totalRevenue;
         }
 
         public String getLabel() { return label; }
@@ -67,6 +73,10 @@ public class RevenueDashboardDTO {
         public void setFoodRevenue(BigDecimal foodRevenue) { this.foodRevenue = foodRevenue; }
         public BigDecimal getTotalRevenue() { return totalRevenue; }
         public void setTotalRevenue(BigDecimal totalRevenue) { this.totalRevenue = totalRevenue; }
+        public BigDecimal getRefundExpense() { return refundExpense; }
+        public void setRefundExpense(BigDecimal refundExpense) { this.refundExpense = refundExpense; }
+        public BigDecimal getNetRevenue() { return netRevenue; }
+        public void setNetRevenue(BigDecimal netRevenue) { this.netRevenue = netRevenue; }
     }
 
     public static class TherapistUtilizationItem {
@@ -109,6 +119,10 @@ public class RevenueDashboardDTO {
     public void setTotalTaxRevenue(BigDecimal totalTaxRevenue) { this.totalTaxRevenue = totalTaxRevenue; }
     public BigDecimal getGrandTotalRevenue() { return grandTotalRevenue; }
     public void setGrandTotalRevenue(BigDecimal grandTotalRevenue) { this.grandTotalRevenue = grandTotalRevenue; }
+    public BigDecimal getTotalRefundExpense() { return totalRefundExpense; }
+    public void setTotalRefundExpense(BigDecimal totalRefundExpense) { this.totalRefundExpense = totalRefundExpense; }
+    public BigDecimal getNetRevenue() { return netRevenue; }
+    public void setNetRevenue(BigDecimal netRevenue) { this.netRevenue = netRevenue; }
     public Integer getTotalRooms() { return totalRooms; }
     public void setTotalRooms(Integer totalRooms) { this.totalRooms = totalRooms; }
     public Integer getOccupiedRooms() { return occupiedRooms; }

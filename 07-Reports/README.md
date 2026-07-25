@@ -7,6 +7,8 @@
 ```
 07-Reports/
 ├── PROJECT_STATUS_REPORT.md         ← Dashboard trạng thái dự án (cập nhật hàng tuần)
+├── PROJECT_SCOPE_REPORT.md          ← Detailed Project Scope Report (English)
+├── BAO_CAO_PHAM_VI_DU_AN.md         ← Báo cáo phạm vi chi tiết của dự án (Vietnamese)
 ├── BAO_CAO_CLEAN_CONFIG.md          ← Báo cáo dọn dẹp cấu hình môi trường
 ├── REPORT_GUIDELINE.md              ← Hướng dẫn viết báo cáo
 │
@@ -58,6 +60,9 @@
 | Báo cáo | Mô tả | Cập nhật |
 |---------|--------|---------|
 | [PROJECT_STATUS_REPORT.md](./PROJECT_STATUS_REPORT.md) | Tổng quan tiến độ, bugs, risks | Hàng tuần |
+| [BAO_CAO_PHAM_VI_DU_AN.md](./BAO_CAO_PHAM_VI_DU_AN.md) | Báo cáo phạm vi chi tiết của dự án (Tiếng Việt) | Khởi tạo / Cập nhật |
+| [PROJECT_SCOPE_REPORT.md](./PROJECT_SCOPE_REPORT.md) | Detailed project scope & Use Case matrix (English) | Initial / Updated |
+| [NON_SCREEN_SYSTEM_FUNCTIONS.md](./NON_SCREEN_SYSTEM_FUNCTIONS.md) | Báo cáo các chức năng phi giao diện (Cron Job, Integrations, REST API) | Khởi tạo |
 | [SPRINT_SUMMARY.md](./SPRINT_REPORTS/SPRINT_SUMMARY.md) | 5 sprint reports + velocity | Sau mỗi sprint |
 | [WEEKLY_PROGRESS.md](./WEEKLY_REPORTS/WEEKLY_PROGRESS.md) | Báo cáo tuần của từng thành viên | Cuối tuần |
 | [LESSONS_LEARNED.md](./LESSONS_LEARNED/LESSONS_LEARNED.md) | Bài học kỹ thuật + quy trình | Continuous |

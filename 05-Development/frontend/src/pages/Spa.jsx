@@ -1373,11 +1373,17 @@ export default function Spa() {
                     className="w-full px-3 py-2 rounded-md border border-sage-mist bg-white text-xs focus:outline-none focus:border-forest-ink"
                   >
                     <option value="">-- Chọn đơn đặt phòng --</option>
-                    {userBookings.map(b => (
-                      <option key={b.bookingId} value={b.bookingId}>
-                        BK-{String(b.bookingId).padStart(4, '0')} ({b.packageName || "Tiêu chuẩn"})
-                      </option>
-                    ))}
+                    {userBookings.map((b) => {
+                      const roomNums = (b.rooms || []).map((r) => r.roomNumber).filter((r) => r && r !== "N/A");
+                      const roomLabel = roomNums.length > 0 ? `Phòng ${roomNums.join(", ")}` : "";
+                      const codeLabel = `BK-${String(b.bookingId).padStart(4, "0")}`;
+                      const pkgLabel = b.packageName || "Tiêu chuẩn";
+                      return (
+                        <option key={b.bookingId} value={b.bookingId}>
+                          {roomLabel ? `${roomLabel} (${codeLabel} - ${pkgLabel})` : `${codeLabel} (${pkgLabel})`}
+                        </option>
+                      );
+                    })}
                   </select>
                 )}
               </div>

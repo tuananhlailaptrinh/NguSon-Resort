@@ -312,7 +312,7 @@ export default function ManageBookings({
       ];
 
       const checkInDTO = {
-        bookingId: checkInBooking.bookingId,
+        bookingId: checkInBooking.bookingId || checkInBooking.id,
         identityDocument: cleanPrimaryId,
         documentType: documentType,
         nationality: nationality.trim(),
@@ -1689,123 +1689,94 @@ export default function ManageBookings({
 
       {/* Check-In Modal — UC08 with CCCD/Passport collection (Residence Law 2020) */}
       {showCheckInModal && checkInBooking && (
-        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-          <div className="bg-white max-w-lg w-full p-6 space-y-5 shadow-2xl rounded-xl overflow-y-auto max-h-[90vh]">
-            <div className="flex justify-between items-center border-b border-primary-50 pb-3">
-              <h3 className="font-serif text-lg font-normal text-sage-950 flex items-center gap-2">
-                <Shield className="h-5 w-5 text-primary-700" />
-                Thủ Tục Check-In
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 sm:p-6">
+          <div className="bg-white max-w-3xl w-full p-6 sm:p-8 space-y-6 shadow-2xl rounded-2xl overflow-y-auto max-h-[92vh] border border-sage-100 animate-fade-in">
+            <div className="flex justify-between items-center border-b border-primary-100 pb-4">
+              <h3 className="font-serif text-xl font-medium text-sage-950 flex items-center gap-2.5">
+                <Shield className="h-6 w-6 text-primary-700" />
+                Thủ Tục Check-In & Khai Báo Tạm Trú
               </h3>
               <button
                 onClick={() => setShowCheckInModal(false)}
-                className="text-sage-400 hover:text-sage-900 cursor-pointer"
+                className="text-sage-400 hover:text-sage-900 cursor-pointer p-1.5 hover:bg-sage-100 rounded-full transition-colors"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
 
-            {/* Booking summary */}
-            <div className="bg-primary-50/50 border border-primary-100 p-4 space-y-2">
-              <div className="flex justify-between text-xs">
-                <span className="text-sage-500">Mã đặt phòng:</span>
-                <span className="font-bold text-primary-900">#{checkInBooking.bookingId}</span>
+            {/* Booking summary - Compact Card */}
+            <div className="bg-sage-50/80 border border-primary-100/70 p-4 text-xs space-y-2 rounded-xl">
+              <div className="flex justify-between items-center pb-2 border-b border-primary-100/60">
+                <div className="flex items-center gap-3">
+                  <span className="font-bold text-primary-950 text-base">Đơn #{checkInBooking.bookingId}</span>
+                  <span className="bg-primary-800 text-white text-xs font-bold px-3 py-1 rounded-md shadow-sm">
+                    Phòng: {checkInBooking.roomNumber || "Chưa gán"}
+                  </span>
+                </div>
+                <div className="text-right">
+                  <span className="text-[11px] text-sage-500 block uppercase tracking-wider font-medium">Tiền cọc đã trả</span>
+                  <span className="font-bold text-green-700 text-sm">{formatCurrency(checkInBooking.depositPaid)}</span>
+                </div>
               </div>
-              <div className="flex justify-between text-xs">
-                <span className="text-sage-500">Khách hàng:</span>
-                <span className="font-semibold">{checkInBooking.guestName}</span>
-              </div>
-              <div className="flex justify-between text-xs">
-                <span className="text-sage-500">Số điện thoại:</span>
-                <span className="font-semibold">{checkInBooking.guestPhone || "—"}</span>
-              </div>
-              <div className="flex justify-between text-xs">
-                <span className="text-sage-500">Email:</span>
-                <span className="font-semibold font-mono">{checkInBooking.guestEmail || "—"}</span>
-              </div>
-              <div className="flex justify-between text-xs">
-                <span className="text-sage-500">Phòng / Villa:</span>
-                <span className="font-semibold">{checkInBooking.roomNumber || "Chưa gán"}</span>
-              </div>
-              <div className="flex justify-between text-xs">
-                <span className="text-sage-500">Tiền cọc đã thanh toán:</span>
-                <span className="font-bold text-green-700">{formatCurrency(checkInBooking.depositPaid)}</span>
+              <div className="grid grid-cols-2 gap-x-6 gap-y-1.5 text-xs text-sage-800 pt-1">
+                <div><span className="text-sage-500">Khách hàng chính:</span> <strong className="text-sage-950">{checkInBooking.guestName}</strong></div>
+                <div><span className="text-sage-500">Số điện thoại:</span> <span className="font-semibold">{checkInBooking.guestPhone || "—"}</span></div>
+                <div className="col-span-2"><span className="text-sage-500">Email đăng ký:</span> <span className="font-mono text-sage-700">{checkInBooking.guestEmail || "—"}</span></div>
               </div>
             </div>
 
-            {/* Legal notice */}
-            <div className="bg-yellow-50 border border-yellow-200 p-3 text-[11px] text-yellow-800 flex items-start gap-2">
-              <AlertCircle className="h-4 w-4 flex-shrink-0 mt-0.5" />
-              <span>
-                <strong>Luật Cư trú Việt Nam 2020:</strong> Bắt buộc thu thập thông tin CCCD/Hộ chiếu
-                để khai báo tạm trú cho cơ quan Công an địa phương. Dữ liệu được mã hóa AES-256 khi lưu trữ.
+            {/* Legal notice - Streamlined */}
+            <div className="bg-amber-50/90 border border-amber-200 p-3 rounded-xl text-xs text-amber-900 flex items-start gap-2.5">
+              <AlertCircle className="h-5 w-5 flex-shrink-0 mt-0.5 text-amber-700" />
+              <span className="leading-relaxed">
+                <strong>Quy định Khai báo Tạm trú (Luật Cư trú 2020):</strong> Bắt buộc thu thập giấy tờ tùy thân (CCCD/Hộ chiếu) đăng ký lưu trú cho Công an địa phương. Dữ liệu được bảo mật mã hóa AES-256.
               </span>
             </div>
 
             {checkInError && (
-              <div className="bg-red-50 border border-red-200 p-3 text-xs text-red-700 flex items-center gap-2">
-                <AlertCircle className="h-4 w-4 flex-shrink-0" />
+              <div className="bg-red-50 border border-red-200 p-3 rounded-xl text-xs text-red-700 flex items-center gap-2">
+                <AlertCircle className="h-5 w-5 flex-shrink-0" />
                 <span>{checkInError}</span>
               </div>
             )}
 
-            <form onSubmit={handleCheckInSubmit} className="space-y-4">
-              <div>
-                <label className="block text-[10px] font-bold uppercase tracking-wider text-sage-500 mb-1">
-                  Quốc tịch <span className="text-red-500">*</span>
-                </label>
-                <select
-                  value={nationality}
-                  onChange={(e) => setNationality(e.target.value)}
-                  className="w-full p-2.5 border border-primary-100 text-xs focus:outline-primary-200 bg-white"
-                  required
-                >
-                  <option value="Vietnam">Việt Nam</option>
-                  <option value="China">Trung Quốc</option>
-                  <option value="Japan">Nhật Bản</option>
-                  <option value="South Korea">Hàn Quốc</option>
-                  <option value="USA">Hoa Kỳ</option>
-                  <option value="France">Pháp</option>
-                  <option value="Australia">Úc</option>
-                  <option value="UK">Anh</option>
-                  <option value="Other">Khác</option>
-                </select>
-              </div>
-
-              <div className="grid grid-cols-3 gap-3 text-xs">
+            <form onSubmit={handleCheckInSubmit} className="space-y-5">
+              {/* Primary Guest Document Info - 3 columns aligned */}
+              <div className="grid grid-cols-3 gap-3 text-xs bg-white">
                 <div>
-                  <label className="block text-[10px] font-bold uppercase tracking-wider text-sage-500 mb-1">
+                  <label className="block text-xs font-bold uppercase tracking-wider text-sage-700 mb-1.5">
                     Loại giấy tờ <span className="text-red-500">*</span>
                   </label>
                   <select
                     value={documentType}
                     onChange={(e) => setDocumentType(e.target.value)}
-                    className="w-full p-2.5 border border-primary-100 text-xs focus:outline-primary-200 bg-white rounded"
+                    className="w-full p-2.5 border border-primary-200 text-xs focus:ring-2 focus:ring-primary-500 bg-white rounded-lg font-medium"
                   >
-                    <option value="CCCD">CCCD</option>
-                    <option value="PASSPORT">Hộ chiếu</option>
+                    <option value="CCCD">CCCD Việt Nam</option>
+                    <option value="PASSPORT">Hộ chiếu (Passport)</option>
                   </select>
                 </div>
                 <div>
-                  <label className="block text-[10px] font-bold uppercase tracking-wider text-sage-500 mb-1">
+                  <label className="block text-xs font-bold uppercase tracking-wider text-sage-700 mb-1.5">
                     Số CCCD / Hộ chiếu <span className="text-red-500">*</span>
                   </label>
                   <input
                     type="text"
-                    placeholder={documentType === "PASSPORT" ? "Số Hộ chiếu" : "Số CCCD"}
+                    placeholder={documentType === "PASSPORT" ? "Nhập số Hộ chiếu" : "Nhập 12 số CCCD"}
                     value={identityDocument}
                     onChange={(e) => setIdentityDocument(e.target.value)}
-                    className="w-full p-2.5 border border-primary-100 rounded text-xs focus:outline-primary-200 bg-white"
+                    className="w-full p-2.5 border border-primary-200 rounded-lg text-xs focus:ring-2 focus:ring-primary-500 bg-white font-mono font-semibold"
                     required
                   />
                 </div>
                 <div>
-                  <label className="block text-[10px] font-bold uppercase tracking-wider text-sage-500 mb-1">
+                  <label className="block text-xs font-bold uppercase tracking-wider text-sage-700 mb-1.5">
                     Quốc tịch <span className="text-red-500">*</span>
                   </label>
                   <select
                     value={nationality}
                     onChange={(e) => setNationality(e.target.value)}
-                    className="w-full p-2.5 border border-primary-100 text-xs focus:outline-primary-200 bg-white rounded"
+                    className="w-full p-2.5 border border-primary-200 text-xs focus:ring-2 focus:ring-primary-500 bg-white rounded-lg font-medium"
                     required
                   >
                     <option value="Vietnam">Việt Nam</option>
@@ -1835,25 +1806,35 @@ export default function ManageBookings({
 
               {/* Accompanying Guests Config */}
               <div className="border-t border-primary-100 pt-3 space-y-3">
-                <h4 className="text-xs font-bold text-sage-800 uppercase tracking-wide">
-                  Khách đi cùng phòng
-                </h4>
+                <div className="flex items-center justify-between">
+                  <h4 className="text-xs font-bold text-sage-800 uppercase tracking-wide">
+                    Khách đi cùng phòng
+                  </h4>
+                  {checkInBooking && (
+                    <span className="text-[11px] font-bold text-primary-900 bg-primary-50 px-2.5 py-1 rounded-full border border-primary-200">
+                      Đơn đăng ký: <strong>{(checkInBooking.guestsCount || 1)} Người lớn</strong>, <strong>{(checkInBooking.childrenCount || 0)} Trẻ em</strong>
+                    </span>
+                  )}
+                </div>
 
                 <div className="grid grid-cols-2 gap-3 text-xs">
                   <div>
-                    <label className="block text-[10px] font-semibold text-sage-500 uppercase mb-1">
-                      Số người lớn đi kèm
+                    <label className="block text-[10px] font-bold text-sage-600 uppercase mb-1">
+                      Số người lớn đi kèm (Không gồm Khách chính)
                     </label>
                     <input
                       type="number"
                       min="0"
                       value={adultCount}
                       onChange={(e) => handleAdultCountChange(e.target.value)}
-                      className="w-full p-2 border border-primary-100 rounded bg-white"
+                      className="w-full p-2 border border-primary-100 rounded bg-white font-semibold"
                     />
+                    <span className="text-[10px] text-sage-500 italic block mt-1">
+                      = 1 Khách chính + {adultCount} đi cùng = <strong>{1 + (parseInt(adultCount) || 0)} Người lớn</strong>
+                    </span>
                   </div>
                   <div>
-                    <label className="block text-[10px] font-semibold text-sage-500 uppercase mb-1">
+                    <label className="block text-[10px] font-bold text-sage-600 uppercase mb-1">
                       Số trẻ em đi kèm
                     </label>
                     <input
@@ -1861,8 +1842,11 @@ export default function ManageBookings({
                       min="0"
                       value={childCount}
                       onChange={(e) => handleChildCountChange(e.target.value)}
-                      className="w-full p-2 border border-primary-100 rounded bg-white"
+                      className="w-full p-2 border border-primary-100 rounded bg-white font-semibold"
                     />
+                    <span className="text-[10px] text-sage-500 italic block mt-1">
+                      = <strong>{childCount} Trẻ em đi cùng</strong>
+                    </span>
                   </div>
                 </div>
 

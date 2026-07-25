@@ -136,24 +136,39 @@ export default function StaffDashboard() {
       return;
     }
 
+    const todayStr = new Date().toISOString().slice(0, 10);
+    const clockKey = `clockIn_${user.email || user.fullName}_${todayStr}`;
+    const localClockedIn = localStorage.getItem(clockKey) === "true";
+    const localTime = localStorage.getItem(clockKey + "_time");
+
     try {
-      const list = await shiftApi.getAllShifts();
-      const userShift = list.find(s => s.name === user.fullName);
-      if (userShift) {
-        const isClockedIn = userShift.status === "Checked-in" || userShift.status === "Checked-In";
-        setClockState({
-          isClockedIn,
-          clockInTime: isClockedIn ? "08:00" : null,
-          clockOutTime: null,
-          history: isClockedIn ? [`Vào ca lúc 08:00 ngày hôm nay (Đã đồng bộ từ Database)`] : []
-        });
+      const list = await shiftApi.getAllShifts(todayStr, todayStr);
+      const userShift = list.find(s => s.name && user.fullName && s.name.trim().toLowerCase() === user.fullName.trim().toLowerCase());
+      const dbClockedIn = userShift ? (userShift.status === "Checked-in" || userShift.status === "Checked-In") : false;
+      
+      const isClockedIn = dbClockedIn || localClockedIn;
+      if (isClockedIn) {
+        localStorage.setItem(clockKey, "true");
       }
+
+      setClockState({
+        isClockedIn,
+        clockInTime: isClockedIn ? (localTime || "08:00") : null,
+        clockOutTime: null,
+        history: isClockedIn ? [`Vào ca ngày hôm nay`] : []
+      });
     } catch (err) {
       console.error("Lỗi khi đồng bộ ca trực từ database:", err);
+      if (localClockedIn) {
+        setClockState({
+          isClockedIn: true,
+          clockInTime: localTime || "Vừa điểm danh",
+          clockOutTime: null,
+          history: ["Đã điểm danh vào ca hôm nay (Lưu từ phiên trước)"]
+        });
+      }
     }
   };
-
-
 
   // Load complaints from backend database
   useEffect(() => {
@@ -218,8 +233,13 @@ export default function StaffDashboard() {
       return;
     }
     const timeStr = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    const todayStr = new Date().toISOString().slice(0, 10);
     const name = currentUser?.fullName || localStorage.getItem("userFullName") || sessionStorage.getItem("userFullName") || "Lễ tân";
     const role = currentUser?.role || localStorage.getItem("userRole") || sessionStorage.getItem("userRole") || "RECEPTIONIST";
+
+    const clockKey = `clockIn_${currentUser?.email || name}_${todayStr}`;
+    localStorage.setItem(clockKey, "true");
+    localStorage.setItem(clockKey + "_time", timeStr);
 
     try {
       await shiftApi.clockInByName(
@@ -229,7 +249,7 @@ export default function StaffDashboard() {
         "Lễ tân"
       );
     } catch (err) {
-      console.warn("Không thể ghi nhận ca trực lên server, vẫn mở giao diện lễ tân:", err);
+      console.warn("Không thể ghi nhận ca trực lên server, vẫn lưu điểm danh local:", err);
     }
 
     setClockState(prev => ({
@@ -243,6 +263,12 @@ export default function StaffDashboard() {
 
   const handleClockOut = async () => {
     const timeStr = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    const todayStr = new Date().toISOString().slice(0, 10);
+    const name = currentUser?.fullName || localStorage.getItem("userFullName") || sessionStorage.getItem("userFullName") || "Lễ tân";
+    const clockKey = `clockIn_${currentUser?.email || name}_${todayStr}`;
+    localStorage.removeItem(clockKey);
+    localStorage.removeItem(clockKey + "_time");
+
     try {
       if (currentUser) {
         await shiftApi.clockInByName(

@@ -110,11 +110,19 @@ export default function ItineraryTab() {
   const getRoomDisplayStatus = (booking) => {
     if (!booking) return "";
     const status = booking.status || booking.bookingStatus;
-    const isPendingOrConfirmed = ["PENDING", "PENDING_DEPOSIT", "CONFIRMED"].includes(status);
-    if (isPendingOrConfirmed && booking.checkInDate) {
-      const checkInTime = new Date(booking.checkInDate);
-      const now = new Date();
-      if (now > checkInTime) {
+    if (status === "PENDING_DEPOSIT" && booking.createdAt) {
+      const createdAt = new Date(booking.createdAt);
+      const limitTime = new Date(createdAt.getTime() + 10 * 60 * 1000);
+      if (new Date() > limitTime) {
+        return "EXPIRED";
+      }
+      return "PENDING_DEPOSIT";
+    }
+    const isPendingOrConfirmed = ["PENDING", "CONFIRMED"].includes(status);
+    if (isPendingOrConfirmed && booking.checkOutDate) {
+      const checkOutTime = new Date(booking.checkOutDate);
+      checkOutTime.setHours(23, 59, 59, 999);
+      if (new Date() > checkOutTime) {
         return "EXPIRED";
       }
     }

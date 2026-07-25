@@ -15,6 +15,9 @@ public interface InvoiceRepository extends JpaRepository<Invoice, Integer> {
 
     List<Invoice> findByUser_UserId(Integer userId);
 
+    @Query("SELECT DISTINCT i FROM Invoice i WHERE i.user.userId = :userId OR i.roomBooking.user.userId = :userId ORDER BY i.invoiceId DESC")
+    List<Invoice> findAllByUserIdOrBookingUserId(@Param("userId") Integer userId);
+
     List<Invoice> findByRoomBooking_BookingId(Integer bookingId);
 
     Optional<Invoice> findFirstByRoomBooking_BookingId(Integer bookingId);
@@ -287,4 +290,67 @@ public interface InvoiceRepository extends JpaRepository<Invoice, Integer> {
             )
             """, nativeQuery = true)
     int deleteOldInvoices(@Param("thresholdDate") java.time.LocalDateTime thresholdDate);
+
+    // ─── Refund & Expense Tracking Queries ─────────────────────────────────
+
+    /**
+     * Monthly breakdown of total refund expenses paid out to guests (Room + Spa + Food).
+     * Returns [month_num, total_refund_amount] for each month in a given year.
+     */
+    @Query(value = """
+            SELECT
+                m.month_num,
+                SUM(m.refund_val) AS total_refund
+            FROM (
+                SELECT MONTH(cancellation_time) AS month_num, refund_amount AS refund_val
+                FROM dbo.room_booking
+                WHERE refund_amount > 0 AND cancellation_time IS NOT NULL AND YEAR(cancellation_time) = :year
+                UNION ALL
+                SELECT MONTH(cancellation_time) AS month_num, refund_amount AS refund_val
+                FROM dbo.spa_booking
+                WHERE refund_amount > 0 AND cancellation_time IS NOT NULL AND YEAR(cancellation_time) = :year
+                UNION ALL
+                SELECT MONTH(cancellation_time) AS month_num, refund_amount AS refund_val
+                FROM dbo.food_order
+                WHERE refund_amount > 0 AND cancellation_time IS NOT NULL AND YEAR(cancellation_time) = :year
+            ) m
+            GROUP BY m.month_num
+            ORDER BY m.month_num
+            """, nativeQuery = true)
+    List<Object[]> findMonthlyRefundBreakdown(@Param("year") Integer year);
+
+    /**
+     * Sum of all refund expenses returned to guests in a period.
+     */
+    @Query(value = """
+            SELECT COALESCE(
+                (SELECT SUM(refund_amount) FROM dbo.room_booking WHERE refund_amount > 0 AND cancellation_time IS NOT NULL AND YEAR(cancellation_time) = :year AND (CAST(:month AS INT) IS NULL OR MONTH(cancellation_time) = CAST(:month AS INT))), 0
+            ) + COALESCE(
+                (SELECT SUM(refund_amount) FROM dbo.spa_booking WHERE refund_amount > 0 AND cancellation_time IS NOT NULL AND YEAR(cancellation_time) = :year AND (CAST(:month AS INT) IS NULL OR MONTH(cancellation_time) = CAST(:month AS INT))), 0
+            ) + COALESCE(
+                (SELECT SUM(refund_amount) FROM dbo.food_order WHERE refund_amount > 0 AND cancellation_time IS NOT NULL AND YEAR(cancellation_time) = :year AND (CAST(:month AS INT) IS NULL OR MONTH(cancellation_time) = CAST(:month AS INT))), 0
+            )
+            """, nativeQuery = true)
+    BigDecimal sumTotalRefundsByPeriod(@Param("year") Integer year, @Param("month") Integer month);
+
+    /**
+     * Sum of non-refunded deposits kept by resort when guests cancel late without full refund.
+     * Retained deposit = (total_deposit - refund_amount).
+     */
+    @Query(value = """
+            SELECT COALESCE(SUM(
+                CASE WHEN total_deposit > refund_amount THEN total_deposit - refund_amount ELSE 0 END
+            ), 0)
+            FROM dbo.room_booking
+            WHERE status = 'CANCELLED'
+              AND cancellation_time IS NOT NULL
+              AND YEAR(cancellation_time) = :year
+              AND (CAST(:month AS INT) IS NULL OR MONTH(cancellation_time) = CAST(:month AS INT))
+            """, nativeQuery = true)
+    BigDecimal sumRetainedDepositsByPeriod(@Param("year") Integer year, @Param("month") Integer month);
+
+    @org.springframework.data.jpa.repository.Modifying
+    @org.springframework.transaction.annotation.Transactional
+    @Query(value = "UPDATE dbo.invoice SET status = :status WHERE invoice_id = :invoiceId", nativeQuery = true)
+    int updateInvoiceStatus(@Param("invoiceId") Integer invoiceId, @Param("status") String status);
 }

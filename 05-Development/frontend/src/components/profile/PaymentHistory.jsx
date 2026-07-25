@@ -96,7 +96,8 @@ export default function PaymentHistory({ profile }) {
   };
 
   const filteredInvoices = invoices.filter(inv => {
-    if (hiddenInvoiceIds.includes(inv.invoiceId)) return false;
+    const isUnpaidOrActive = inv.status !== "CANCELLED";
+    if (!isUnpaidOrActive && hiddenInvoiceIds.includes(inv.invoiceId)) return false;
     if (filterDate) {
       if (!inv.createdAt) return false;
       const invDateStr = inv.createdAt.split("T")[0];
@@ -177,19 +178,28 @@ export default function PaymentHistory({ profile }) {
                       <p className="text-xs text-sage-400 mt-0.5">{t("profile.paymentCreatedAt")}: {fmtDateTime(inv.createdAt)}</p>
                     </div>
                     <div className="flex items-center gap-3">
-                      <span className={`inline-flex items-center px-2.5 py-0.5 rounded-sm text-xs font-semibold ${
-                        inv.bookingStatus === "CANCELLED"
-                          ? "bg-red-50 text-red-800 border border-red-200"
-                          : inv.status === "PAID"
-                            ? "bg-emerald-50 text-emerald-800 border border-emerald-200"
-                            : "bg-amber-50 text-amber-800 border border-amber-200"
-                      }`}>
-                        {inv.bookingStatus === "CANCELLED" 
-                          ? t("profile.statusCancelled") 
-                          : inv.status === "PAID" 
-                            ? t("profile.paymentStatusPaid") 
-                            : t("profile.paymentStatusUnpaid")}
-                      </span>
+                      {(() => {
+                        const isRefunded = inv.status === "REFUNDED" || inv.bookingStatus === "REFUNDED" || inv.cancellationReason?.includes("ĐÃ HOÀN TIỀN");
+                        return (
+                          <span className={`inline-flex items-center px-2.5 py-0.5 rounded-sm text-xs font-semibold ${
+                            isRefunded
+                              ? "bg-emerald-100 text-emerald-800 border border-emerald-300 font-extrabold"
+                              : inv.bookingStatus === "CANCELLED" || inv.status === "CANCELLED"
+                                ? "bg-red-50 text-red-800 border border-red-200"
+                                : inv.status === "PAID"
+                                  ? "bg-emerald-50 text-emerald-800 border border-emerald-200"
+                                  : "bg-amber-50 text-amber-800 border border-amber-200"
+                          }`}>
+                            {isRefunded
+                              ? "Đã hoàn tiền"
+                              : inv.bookingStatus === "CANCELLED" || inv.status === "CANCELLED"
+                                ? t("profile.statusCancelled") 
+                                : inv.status === "PAID" 
+                                  ? t("profile.paymentStatusPaid") 
+                                  : t("profile.paymentStatusUnpaid")}
+                          </span>
+                        );
+                      })()}
                       <button
                         onClick={() => setDeleteTargetId(inv.invoiceId)}
                         title="Ẩn hóa đơn này"
@@ -230,10 +240,21 @@ export default function PaymentHistory({ profile }) {
                       <span>{t("profile.paymentDepositPaid")}:</span>
                       <span>-{fmtCurrency(inv.depositAmount)}</span>
                     </div>
-                    <div className={`flex justify-between text-xs font-semibold ${["PAID", "CANCELLED"].includes(inv.status) ? "text-sage-500" : "text-rose-700"}`}>
+                    <div className={`flex justify-between text-xs font-semibold ${["PAID", "CANCELLED", "REFUNDED"].includes(inv.status) ? "text-sage-500" : "text-rose-700"}`}>
                       <span>{t("profile.paymentAmountDue")}:</span>
-                      <span>{["PAID", "CANCELLED"].includes(inv.status) ? fmtCurrency(0) : fmtCurrency(inv.amountDue)}</span>
+                      <span>{["PAID", "CANCELLED", "REFUNDED"].includes(inv.status) ? fmtCurrency(0) : fmtCurrency(inv.amountDue)}</span>
                     </div>
+
+                    {(inv.status === "REFUNDED" || inv.bookingStatus === "REFUNDED" || inv.cancellationReason?.includes("ĐÃ HOÀN TIỀN")) && (
+                      <div className="mt-4 pt-3 border-t border-emerald-100 space-y-1 bg-emerald-50/80 p-3 rounded-sm text-xs text-emerald-950 font-sans text-left">
+                        <p className="font-bold text-emerald-900 uppercase tracking-wider text-[11px]">
+                          🟢 Resort đã hoàn tất thủ tục chuyển khoản hoàn tiền
+                        </p>
+                        <p className="text-emerald-700 text-[11px] mt-1 leading-relaxed">
+                          Khoản tiền cọc / thanh toán của quý khách đã được bộ phận kế toán chuyển khoản hoàn trả. Quý khách vui lòng kiểm tra tài khoản ngân hàng.
+                        </p>
+                      </div>
+                    )}
 
                     {inv.status === "PAID" && (
                       <div className="mt-4 pt-3 border-t border-primary-50 space-y-1 bg-emerald-50/40 p-2.5 rounded-sm animate-fade-in">

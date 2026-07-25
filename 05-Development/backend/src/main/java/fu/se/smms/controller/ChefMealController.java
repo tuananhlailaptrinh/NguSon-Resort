@@ -678,21 +678,31 @@ public class ChefMealController {
     @GetMapping("/inventory")
     public ResponseEntity<?> getInventory() {
         List<Inventory> inventoryList = inventoryRepository.findAll().stream()
-                .filter(inv -> inv.getCategory() != null && inv.getCategory().contains("Bếp"))
-                .filter(inv -> inv.getUnit() != null && inv.getUnit().equalsIgnoreCase("Kg"))
+                .filter(inv -> {
+                    if (inv.getCategory() == null) return true;
+                    String cat = inv.getCategory().toLowerCase();
+                    return !cat.contains("spa") && !cat.contains("buồng phòng");
+                })
                 .collect(Collectors.toList());
+
+        if (inventoryList.isEmpty()) {
+            inventoryList = inventoryRepository.findAll();
+        }
+
         List<Map<String, Object>> response = inventoryList.stream().map(inv -> {
             Map<String, Object> map = new HashMap<>();
             map.put("id", inv.getId());
             map.put("name", inv.getName());
-            map.put("category", inv.getCategory());
-            map.put("stock", inv.getStock());
-            map.put("minQty", inv.getMinQty());
-            map.put("unit", inv.getUnit());
+            map.put("category", inv.getCategory() != null ? inv.getCategory() : "Bếp ăn");
+            map.put("stock", inv.getStock() != null ? inv.getStock() : 0);
+            map.put("minQty", inv.getMinQty() != null ? inv.getMinQty() : 0);
+            map.put("unit", inv.getUnit() != null ? inv.getUnit() : "Kg");
             
             String status = "Đầy đủ";
-            if (inv.getStock() == null || inv.getStock() == 0) status = "Hết hàng";
-            else if (inv.getStock() < inv.getMinQty()) status = "Sắp hết";
+            double stockVal = inv.getStock() != null ? inv.getStock() : 0;
+            double minVal = inv.getMinQty() != null ? inv.getMinQty() : 0;
+            if (stockVal == 0) status = "Hết hàng";
+            else if (stockVal < minVal) status = "Sắp hết";
             map.put("status", status);
             return map;
         }).collect(Collectors.toList());
@@ -722,20 +732,15 @@ public class ChefMealController {
 
     @GetMapping("/procurements")
     public ResponseEntity<?> getProcurements() {
-        List<ProcurementRequest> requests = procurementRequestRepository.findAllByOrderByRequestDateDesc().stream()
-                .filter(req -> req.getInventory() != null 
-                            && req.getInventory().getCategory() != null 
-                            && req.getInventory().getCategory().contains("Bếp")
-                            && "Kg".equalsIgnoreCase(req.getInventory().getUnit()))
-                .collect(Collectors.toList());
+        List<ProcurementRequest> requests = procurementRequestRepository.findAllByOrderByRequestDateDesc();
         List<Map<String, Object>> response = requests.stream().map(req -> {
             Map<String, Object> map = new HashMap<>();
             map.put("id", "REQ-" + req.getId());
             map.put("dbId", req.getId());
-            map.put("name", req.getInventory() != null ? req.getInventory().getName() : "Unknown");
+            map.put("name", req.getInventory() != null ? req.getInventory().getName() : "Nguyên liệu bếp");
             map.put("qty", req.getQty());
-            map.put("unit", req.getInventory() != null ? req.getInventory().getUnit() : "Kg");
-            map.put("date", req.getRequestDate().toString());
+            map.put("unit", req.getInventory() != null && req.getInventory().getUnit() != null ? req.getInventory().getUnit() : "Kg");
+            map.put("date", req.getRequestDate() != null ? req.getRequestDate().toString() : "");
             map.put("status", req.getStatus());
             return map;
         }).collect(Collectors.toList());

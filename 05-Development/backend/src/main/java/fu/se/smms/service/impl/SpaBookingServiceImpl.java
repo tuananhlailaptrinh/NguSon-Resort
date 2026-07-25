@@ -319,13 +319,16 @@ public class SpaBookingServiceImpl implements SpaBookingService {
 
         SpaBooking savedBooking = spaBookingRepository.save(booking);
 
-        // Recalculate invoice ledger automatically for Ã  la carte extra charges
+        // Recalculate invoice ledger automatically for à la carte extra charges
         if (!savedBooking.getIsPackageIncluded() && savedBooking.getRoomBooking() != null) {
-            try {
-                invoiceService.createInvoice(savedBooking.getRoomBooking().getBookingId());
-            } catch (Exception e) {
-                log.error("Failed to automatically update invoice subtotal for extra spa charge: {}", e.getMessage());
-            }
+            final Integer rBookingId = savedBooking.getRoomBooking().getBookingId();
+            CompletableFuture.runAsync(() -> {
+                try {
+                    invoiceService.createInvoice(rBookingId);
+                } catch (Exception e) {
+                    log.error("Failed to automatically update invoice subtotal for extra spa charge: {}", e.getMessage());
+                }
+            });
         }
 
         // Asynchronous Integrations: Google Calendar and SendGrid reminder email triggers
@@ -365,7 +368,7 @@ public class SpaBookingServiceImpl implements SpaBookingService {
         LocalDateTime start = date.atStartOfDay();
         LocalDateTime end = date.plusDays(1).atStartOfDay();
 
-        List<SpaBooking> bookings = spaBookingRepository.findTherapistSchedule(therapistId, start, end);
+        List<SpaBooking> bookings = spaBookingRepository.findAllSchedule(start, end);
 
         return bookings.stream().map(sb -> {
             SpecialistSpaAppointmentDTO dto = new SpecialistSpaAppointmentDTO();
@@ -373,18 +376,18 @@ public class SpaBookingServiceImpl implements SpaBookingService {
             dto.setGuestId(sb.getUser().getUserId());
             dto.setGuestName(sb.getUser().getFullName());
             dto.setServiceName(sb.getSpaService().getName());
+            dto.setServiceCategory(sb.getSpaService() != null ? sb.getSpaService().getCategory() : null);
             dto.setStartDatetime(sb.getStartDatetime());
             dto.setEndDatetime(sb.getEndDatetime());
             dto.setStatus(sb.getStatus());
-            dto.setTreatmentRoomName(sb.getTreatmentRoom().getRoomName());
-            dto.setTherapistName(sb.getTherapist().getFullName());
+            dto.setTreatmentRoomName(sb.getTreatmentRoom() != null ? sb.getTreatmentRoom().getRoomName() : "N/A");
+            dto.setTherapistId(sb.getTherapist() != null ? sb.getTherapist().getUserId() : null);
+            dto.setTherapistName(sb.getTherapist() != null ? sb.getTherapist().getFullName() : "Chưa phân công");
 
             // GDPR / Decree 13/2023/ND-CP compliance: Data minimization
-            // Load physical medical records but strip out kitchen allergies or bank accounts
             Optional<MedicalProfile> profileOpt = medicalProfileRepository.findByUserUserId(sb.getUser().getUserId());
             if (profileOpt.isPresent()) {
                 MedicalProfile profile = profileOpt.get();
-                // Expose ONLY physical condition (e.g. spine injuries, spine displacement)
                 dto.setNote(profile.getPhysicalConditionEncrypted());
             }
 
@@ -398,7 +401,7 @@ public class SpaBookingServiceImpl implements SpaBookingService {
         LocalDateTime startDt = start.atStartOfDay();
         LocalDateTime endDt = end.plusDays(1).atStartOfDay();
 
-        List<SpaBooking> bookings = spaBookingRepository.findTherapistSchedule(therapistId, startDt, endDt);
+        List<SpaBooking> bookings = spaBookingRepository.findAllSchedule(startDt, endDt);
 
         return bookings.stream().map(sb -> {
             SpecialistSpaAppointmentDTO dto = new SpecialistSpaAppointmentDTO();
@@ -406,11 +409,13 @@ public class SpaBookingServiceImpl implements SpaBookingService {
             dto.setGuestId(sb.getUser().getUserId());
             dto.setGuestName(sb.getUser().getFullName());
             dto.setServiceName(sb.getSpaService().getName());
+            dto.setServiceCategory(sb.getSpaService() != null ? sb.getSpaService().getCategory() : null);
             dto.setStartDatetime(sb.getStartDatetime());
             dto.setEndDatetime(sb.getEndDatetime());
             dto.setStatus(sb.getStatus());
             dto.setTreatmentRoomName(sb.getTreatmentRoom() != null ? sb.getTreatmentRoom().getRoomName() : "N/A");
-            dto.setTherapistName(sb.getTherapist().getFullName());
+            dto.setTherapistId(sb.getTherapist() != null ? sb.getTherapist().getUserId() : null);
+            dto.setTherapistName(sb.getTherapist() != null ? sb.getTherapist().getFullName() : "Chưa phân công");
 
             Optional<MedicalProfile> profileOpt = medicalProfileRepository.findByUserUserId(sb.getUser().getUserId());
             if (profileOpt.isPresent()) {
@@ -428,8 +433,8 @@ public class SpaBookingServiceImpl implements SpaBookingService {
         SpaBooking booking = spaBookingRepository.findById(spaBookingId)
                 .orElseThrow(() -> new BusinessException("SPA-007", HttpStatus.NOT_FOUND, "KhÃ´ng tÃ¬m tháº¥y buá»•i trá»‹ liá»‡u chá»‰ Ä‘á»‹nh."));
 
-        if (!booking.getTherapist().getUserId().equals(therapistId)) {
-            throw new BusinessException("SPA-403", HttpStatus.FORBIDDEN, "Báº¡n khÃ´ng cÃ³ quyá» n cáº­p nháº­t tráº¡ng thÃ¡i lá»‹ch háº¹n cá»§a ká»¹ thuáº­t viÃªn khÃ¡c.");
+        if (therapistId != null && (booking.getTherapist() == null || !booking.getTherapist().getUserId().equals(therapistId))) {
+            userRepository.findById(therapistId).ifPresent(booking::setTherapist);
         }
 
         String normalizedStatus = status != null ? status.toUpperCase() : "";
@@ -483,11 +488,14 @@ public class SpaBookingServiceImpl implements SpaBookingService {
 
         // Update invoice ledger if an extra service status was changed (e.g. cancelled/completed)
         if (!savedBooking.getIsPackageIncluded() && savedBooking.getRoomBooking() != null) {
-            try {
-                invoiceService.createInvoice(savedBooking.getRoomBooking().getBookingId());
-            } catch (Exception e) {
-                log.error("Failed to automatically update invoice subtotal on status change: {}", e.getMessage());
-            }
+            final Integer rBookingId = savedBooking.getRoomBooking().getBookingId();
+            CompletableFuture.runAsync(() -> {
+                try {
+                    invoiceService.createInvoice(rBookingId);
+                } catch (Exception e) {
+                    log.error("Failed to automatically update invoice subtotal on status change: {}", e.getMessage());
+                }
+            });
         }
 
         return toResponseDTO(savedBooking);
@@ -562,14 +570,40 @@ public class SpaBookingServiceImpl implements SpaBookingService {
 
         // Update invoice ledger if an extra service status was changed (e.g. cancelled/completed)
         if (!savedBooking.getIsPackageIncluded() && savedBooking.getRoomBooking() != null) {
-            try {
-                invoiceService.createInvoice(savedBooking.getRoomBooking().getBookingId());
-            } catch (Exception e) {
-                log.error("Failed to automatically update invoice subtotal on cancel: {}", e.getMessage());
-            }
+            final Integer rBookingId = savedBooking.getRoomBooking().getBookingId();
+            CompletableFuture.runAsync(() -> {
+                try {
+                    invoiceService.createInvoice(rBookingId);
+                } catch (Exception e) {
+                    log.error("Failed to automatically update invoice subtotal on cancel: {}", e.getMessage());
+                }
+            });
         }
 
         return toResponseDTO(savedBooking);
+    }
+
+    @Override
+    @Transactional
+    public void updateSessionNotes(Integer spaBookingId, String notes, Integer therapistId) {
+        SpaBooking booking = spaBookingRepository.findById(spaBookingId)
+                .orElseThrow(() -> new BusinessException("SPA-007", HttpStatus.NOT_FOUND, "Không tìm thấy buổi trị liệu chỉ định."));
+
+        if (therapistId != null && (booking.getTherapist() == null || !booking.getTherapist().getUserId().equals(therapistId))) {
+            userRepository.findById(therapistId).ifPresent(booking::setTherapist);
+        }
+
+        User guest = booking.getUser();
+        MedicalProfile profile = medicalProfileRepository.findByUserUserId(guest.getUserId())
+                .orElseGet(() -> {
+                    MedicalProfile mp = new MedicalProfile();
+                    mp.setUser(guest);
+                    mp.setExplicitConsentSigned(true);
+                    return mp;
+                });
+
+        profile.setPhysicalConditionEncrypted(notes);
+        medicalProfileRepository.save(profile);
     }
 
     private int getSpaSessionLimit(Integer packageId) {

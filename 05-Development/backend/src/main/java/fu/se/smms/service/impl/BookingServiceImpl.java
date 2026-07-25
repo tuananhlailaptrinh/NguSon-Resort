@@ -181,8 +181,7 @@ public class BookingServiceImpl {
                     "Sức chứa của phòng/villa (" + roomCapacity + " người) không đủ đáp ứng số lượng khách lưu trú (" + totalGuests + " người).");
         }
 
-        // guestsCount = người lớn + trẻ 5-12 (tính slot capacity)
-        booking.setGuestsCount(actualAdults + actual5to12);
+        booking.setGuestsCount(actualAdults);
         booking.setChildrenUnder5(actualUnder5);
         booking.setChildren5to12(actual5to12);
         booking.setChildrenCount(actualUnder5 + actual5to12);

@@ -25,6 +25,23 @@ public class DatabaseSeeder implements CommandLineRunner {
 
     @Override
     public void run(String... args) throws Exception {
+        // ALWAYS update spa_booking status check constraint on startup to support IN_PROGRESS
+        try {
+            jdbcTemplate.execute("ALTER TABLE dbo.spa_booking DROP CONSTRAINT CK_spa_booking_status");
+        } catch (Exception e) {}
+        try {
+            jdbcTemplate.execute("ALTER TABLE dbo.spa_booking ADD CONSTRAINT CK_spa_booking_status CHECK (status IN ('PENDING','CONFIRMED','IN_PROGRESS','IN PROGRESS','COMPLETED','CANCELLED','NOSHOW','NO_SHOW'))");
+        } catch (Exception e) {}
+
+        // Ensure kitchen inventory items exist in database
+        try {
+            jdbcTemplate.execute("IF NOT EXISTS (SELECT 1 FROM dbo.inventory WHERE id = 'INV-102') INSERT INTO dbo.inventory (id, name, category, stock, min_qty, unit) VALUES ('INV-102', N'Trà thảo mộc hoa cúc', N'Bếp ăn nhà hàng', 120, 20, N'Hộp')");
+            jdbcTemplate.execute("IF NOT EXISTS (SELECT 1 FROM dbo.inventory WHERE id = 'INV-105') INSERT INTO dbo.inventory (id, name, category, stock, min_qty, unit) VALUES ('INV-105', N'Gạo lứt ngũ sắc', N'Bếp ăn nhà hàng', 45, 10, N'Kg')");
+            jdbcTemplate.execute("IF NOT EXISTS (SELECT 1 FROM dbo.inventory WHERE id = 'INV-106') INSERT INTO dbo.inventory (id, name, category, stock, min_qty, unit) VALUES ('INV-106', N'Gà đồi thả vườn', N'Thực phẩm tươi sống', 15, 5, N'Con')");
+            jdbcTemplate.execute("IF NOT EXISTS (SELECT 1 FROM dbo.inventory WHERE id = 'INV-107') INSERT INTO dbo.inventory (id, name, category, stock, min_qty, unit) VALUES ('INV-107', N'Rau củ quả hữu cơ', N'Thực phẩm tươi sống', 3, 10, N'Kg')");
+            jdbcTemplate.execute("IF NOT EXISTS (SELECT 1 FROM dbo.inventory WHERE id = 'INV-108') INSERT INTO dbo.inventory (id, name, category, stock, min_qty, unit) VALUES ('INV-108', N'Thịt bò Mỹ cao cấp', N'Thực phẩm tươi sống', 0, 8, N'Kg')");
+        } catch (Exception e) {}
+
         java.io.File root = findWorkspaceRoot();
         java.io.File markerFile = new java.io.File(root, "05-Development/backend/.db_reset_completed");
 
@@ -71,7 +88,29 @@ public class DatabaseSeeder implements CommandLineRunner {
                         jdbcTemplate.execute("ALTER TABLE food_menu ADD periods VARCHAR(100) DEFAULT 'Lunch'");
                     } catch (Exception e) {
                     }
-                    System.out.println("[DB Seeder] Successfully upgraded database columns to NVARCHAR.");
+
+                    try {
+                        jdbcTemplate.execute("ALTER TABLE dbo.invoice DROP CONSTRAINT CK_invoice_status");
+                    } catch (Exception e) {}
+                    try {
+                        jdbcTemplate.execute("ALTER TABLE dbo.invoice ADD CONSTRAINT CK_invoice_status CHECK (status IN ('UNPAID','PAID','CANCELLED','PENDING','REFUNDED'))");
+                    } catch (Exception e) {}
+
+                    try {
+                        jdbcTemplate.execute("ALTER TABLE dbo.spa_booking DROP CONSTRAINT CK_spa_booking_status");
+                    } catch (Exception e) {}
+                    try {
+                        jdbcTemplate.execute("ALTER TABLE dbo.spa_booking ADD CONSTRAINT CK_spa_booking_status CHECK (status IN ('PENDING','CONFIRMED','IN_PROGRESS','IN PROGRESS','COMPLETED','CANCELLED','NOSHOW','NO_SHOW'))");
+                    } catch (Exception e) {}
+
+                    try {
+                        jdbcTemplate.execute("ALTER TABLE dbo.room_booking DROP CONSTRAINT CK_room_booking_status");
+                    } catch (Exception e) {}
+                    try {
+                        jdbcTemplate.execute("ALTER TABLE dbo.room_booking ADD CONSTRAINT CK_room_booking_status CHECK (status IN ('PENDING','PENDING_DEPOSIT','CONFIRMED','CHECKED_IN','CHECKED_OUT','CANCELLED','REFUNDED'))");
+                    } catch (Exception e) {}
+
+                    System.out.println("[DB Seeder] Successfully upgraded database columns to NVARCHAR & updated CHECK constraints.");
                 } catch (Exception e) {
                     System.err.println("[DB Seeder] Warning during schema upgrade: " + e.getMessage());
                 }
@@ -253,13 +292,36 @@ public class DatabaseSeeder implements CommandLineRunner {
                                     identity_document VARCHAR(255) NULL,
                                     relationship NVARCHAR(50) NULL,
                                     is_child BIT NOT NULL DEFAULT 0,
+                                    document_type VARCHAR(20) NULL,
+                                    identity_front_image_url VARCHAR(500) NULL,
+                                    identity_back_image_url VARCHAR(500) NULL,
                                     created_at DATETIME2 NOT NULL DEFAULT GETDATE(),
                                     CONSTRAINT FK_accompanying_guest_booking FOREIGN KEY (booking_id) REFERENCES dbo.room_booking(booking_id) ON DELETE CASCADE
                                 );
                             END
                             """);
+
+            System.out.println("[DB Seeder] Adding document_type, identity_front_image_url, and identity_back_image_url to accompanying_guest if not exist...");
+            jdbcTemplate.execute("""
+                IF COL_LENGTH('dbo.accompanying_guest','document_type') IS NULL
+                BEGIN
+                    ALTER TABLE dbo.accompanying_guest ADD document_type VARCHAR(20) NULL;
+                END
+                """);
+            jdbcTemplate.execute("""
+                IF COL_LENGTH('dbo.accompanying_guest','identity_front_image_url') IS NULL
+                BEGIN
+                    ALTER TABLE dbo.accompanying_guest ADD identity_front_image_url VARCHAR(500) NULL;
+                END
+                """);
+            jdbcTemplate.execute("""
+                IF COL_LENGTH('dbo.accompanying_guest','identity_back_image_url') IS NULL
+                BEGIN
+                    ALTER TABLE dbo.accompanying_guest ADD identity_back_image_url VARCHAR(500) NULL;
+                END
+                """);
         } catch (Exception e) {
-            System.err.println("[DB Seeder] Warning: Could not create accompanying_guest table: " + e.getMessage());
+            System.err.println("[DB Seeder] Warning: Could not create/migrate accompanying_guest table: " + e.getMessage());
         }
 
         try {
@@ -575,6 +637,25 @@ public class DatabaseSeeder implements CommandLineRunner {
                             status VARCHAR(20) NOT NULL DEFAULT 'Pending',
                             created_at DATETIME2 NOT NULL DEFAULT GETDATE()
                         );
+                    END
+                    ELSE
+                    BEGIN
+                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('dbo.incurred_services') AND name = 'room_booking_id')
+                        BEGIN
+                            ALTER TABLE dbo.incurred_services ADD room_booking_id INT NULL REFERENCES dbo.room_booking(booking_id) ON DELETE SET NULL;
+                        END
+                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('dbo.incurred_services') AND name = 'category')
+                        BEGIN
+                            ALTER TABLE dbo.incurred_services ADD category VARCHAR(100) NULL;
+                        END
+                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('dbo.incurred_services') AND name = 'detail')
+                        BEGIN
+                            ALTER TABLE dbo.incurred_services ADD detail NVARCHAR(MAX) NULL;
+                        END
+                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('dbo.incurred_services') AND name = 'created_at')
+                        BEGIN
+                            ALTER TABLE dbo.incurred_services ADD created_at DATETIME2 NULL DEFAULT GETDATE();
+                        END
                     END
                     """);
 
@@ -935,6 +1016,25 @@ public class DatabaseSeeder implements CommandLineRunner {
                             status VARCHAR(20) NOT NULL DEFAULT 'Pending',
                             created_at DATETIME2 NOT NULL DEFAULT GETDATE()
                         );
+                    END
+                    ELSE
+                    BEGIN
+                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('dbo.incurred_services') AND name = 'room_booking_id')
+                        BEGIN
+                            ALTER TABLE dbo.incurred_services ADD room_booking_id INT NULL REFERENCES dbo.room_booking(booking_id) ON DELETE SET NULL;
+                        END
+                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('dbo.incurred_services') AND name = 'category')
+                        BEGIN
+                            ALTER TABLE dbo.incurred_services ADD category VARCHAR(100) NULL;
+                        END
+                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('dbo.incurred_services') AND name = 'detail')
+                        BEGIN
+                            ALTER TABLE dbo.incurred_services ADD detail NVARCHAR(MAX) NULL;
+                        END
+                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('dbo.incurred_services') AND name = 'created_at')
+                        BEGIN
+                            ALTER TABLE dbo.incurred_services ADD created_at DATETIME2 NULL DEFAULT GETDATE();
+                        END
                     END
                     """);
 

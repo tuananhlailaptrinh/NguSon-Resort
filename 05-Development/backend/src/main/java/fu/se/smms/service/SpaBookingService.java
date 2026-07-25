@@ -19,4 +19,6 @@ public interface SpaBookingService {
 
     List<TimeSlotDTO> getAvailableSlots(Integer spaServiceId, LocalDate date, Integer guestsCount);
     SpaBookingResponseDTO cancelSpaBooking(Integer spaBookingId, String reason);
+    void updateSessionNotes(Integer spaBookingId, String notes, Integer therapistId);
 }
+

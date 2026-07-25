@@ -19,5 +19,8 @@ public interface AccompanyingGuestRepository extends JpaRepository<AccompanyingG
     @org.springframework.data.jpa.repository.Query("SELECT COUNT(ag) > 0 FROM AccompanyingGuest ag WHERE ag.identityDocument = :doc AND ag.bookingId <> :bookingId")
     boolean existsByIdentityDocumentAndBookingIdNot(@org.springframework.data.repository.query.Param("doc") String doc, @org.springframework.data.repository.query.Param("bookingId") Integer bookingId);
 
-    void deleteByBookingId(Integer bookingId);
+    @org.springframework.data.jpa.repository.Modifying
+    @org.springframework.transaction.annotation.Transactional
+    @org.springframework.data.jpa.repository.Query(value = "DELETE FROM dbo.accompanying_guest WHERE booking_id = :bookingId", nativeQuery = true)
+    int deleteByBookingId(@org.springframework.data.repository.query.Param("bookingId") Integer bookingId);
 }

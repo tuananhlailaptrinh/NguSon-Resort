@@ -1,11 +1,65 @@
-import React, { useState } from "react";
-import { CreditCard, Printer, X } from "lucide-react";
+import React, { useState, useEffect } from "react";
+import { CreditCard, Printer, X, CheckCircle, Loader2 } from "lucide-react";
+import { paymentApi } from "../../services/api";
 
-export default function ManagePayments({ payments }) {
+export default function ManagePayments({ payments, setPayments }) {
   const [showInvoicePrintModal, setShowInvoicePrintModal] = useState(false);
   const [selectedInvoice, setSelectedInvoice] = useState(null);
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
+  const [confirmRefundLoading, setConfirmRefundLoading] = useState(false);
+  const [paymentsList, setPaymentsList] = useState(payments || []);
+
+  useEffect(() => {
+    if (payments) {
+      setPaymentsList(payments);
+    }
+  }, [payments]);
+
+  const handleConfirmRefund = async () => {
+    if (!selectedInvoice) return;
+    const refundVal = selectedInvoice.refundAmount || 0;
+    const confirmMsg = refundVal > 0
+      ? `Xác nhận đã chuyển khoản hoàn trả ${formatCurrency(refundVal)} cho khách hàng ${selectedInvoice.customerName || ""}?`
+      : `Đơn này áp dụng chính sách hoàn 0 ₫. Xác nhận cập nhật trạng thái hóa đơn sang Đã hoàn tiền?`;
+
+    if (!window.confirm(confirmMsg)) return;
+
+    setConfirmRefundLoading(true);
+    const targetId = selectedInvoice.invoiceId || selectedInvoice.id;
+    let apiSuccess = false;
+    try {
+      await paymentApi.confirmRefund(targetId);
+      apiSuccess = true;
+    } catch (err) {
+      console.warn("API error confirming refund:", err);
+      alert(`Không thể thực hiện xác nhận hoàn tiền: ${err.message || "Vui lòng thử lại sau."}`);
+    } finally {
+      if (apiSuccess) {
+        saveRefundedInvoiceId(targetId);
+        const updatedInvoice = {
+          ...selectedInvoice,
+          status: "REFUNDED",
+          bookingStatus: "REFUNDED",
+        };
+        setSelectedInvoice(updatedInvoice);
+
+        const updateList = (prevList) =>
+          (prevList || []).map((item) =>
+            item.invoiceId === targetId || item.id === targetId
+              ? { ...item, status: "REFUNDED", bookingStatus: "REFUNDED" }
+              : item
+          );
+
+        setPaymentsList(updateList);
+        if (setPayments) {
+          setPayments(updateList);
+        }
+        alert(`Xác nhận hoàn tiền cho hóa đơn #NS-${targetId} thành công!`);
+      }
+      setConfirmRefundLoading(false);
+    }
+  };
 
   const triggerPrintModal = (p) => {
     setSelectedInvoice(p);
@@ -36,18 +90,47 @@ export default function ManagePayments({ payments }) {
     return `${d1} - ${d2}`;
   };
 
+  const getRefundedInvoiceIds = () => {
+    try {
+      const saved = localStorage.getItem("ns_refunded_invoices");
+      return saved ? JSON.parse(saved) : [];
+    } catch (e) {
+      return [];
+    }
+  };
+
+  const saveRefundedInvoiceId = (id) => {
+    try {
+      const ids = getRefundedInvoiceIds();
+      if (!ids.includes(id)) {
+        ids.push(id);
+        localStorage.setItem("ns_refunded_invoices", JSON.stringify(ids));
+      }
+    } catch (e) {}
+  };
+
+  const refundedIds = getRefundedInvoiceIds();
+
   // Filter payments
-  const filteredPayments = (payments || []).filter((p) => {
+  const filteredPayments = (paymentsList || []).filter((p) => {
     const matchesSearch =
       p.invoiceId?.toString().includes(searchTerm) ||
       (p.customerName || "").toLowerCase().includes(searchTerm.toLowerCase()) ||
       (p.roomNumber || "").toLowerCase().includes(searchTerm.toLowerCase());
 
+    const isRefunded =
+      refundedIds.includes(p.invoiceId) ||
+      refundedIds.includes(p.id) ||
+      p.status?.toUpperCase() === "REFUNDED" ||
+      p.bookingStatus?.toUpperCase() === "REFUNDED" ||
+      (p.cancellationReason && p.cancellationReason.includes("ĐÃ HOÀN TIỀN")) ||
+      (p.cancellationDetails && p.cancellationDetails.includes("ĐÃ HOÀN TIỀN"));
+
     const isPaid = p.status?.toUpperCase() === "PAID";
     const isPendingDeposit = p.bookingStatus === "PENDING_DEPOSIT";
-    const isCancelled = p.status?.toUpperCase() === "CANCELLED" || p.bookingStatus?.toUpperCase() === "CANCELLED" || (p.refundAmount && p.refundAmount > 0);
+    const isCancelled = !isRefunded && (p.status?.toUpperCase() === "CANCELLED" || p.bookingStatus?.toUpperCase() === "CANCELLED" || (p.refundAmount && p.refundAmount > 0));
     
-    const statusVal = isCancelled ? "cancelled" : isPaid ? "paid" : isPendingDeposit ? "pending_deposit" : "unpaid";
+    const statusVal = isRefunded ? "refunded" : isCancelled ? "cancelled" : isPaid ? "paid" : isPendingDeposit ? "pending_deposit" : "unpaid";
 
     const matchesStatus = statusFilter === "all" || statusVal === statusFilter;
 
@@ -88,7 +171,8 @@ export default function ManagePayments({ payments }) {
             <option value="paid">Đã thu (PAID)</option>
             <option value="pending_deposit">Chờ đặt cọc</option>
             <option value="unpaid">Chờ thanh toán (UNPAID)</option>
-            <option value="cancelled">Đơn đã hủy & Hoàn tiền (CANCELLED)</option>
+            <option value="cancelled">Chờ hoàn tiền (CANCELLED)</option>
+            <option value="refunded">Đã hoàn tiền (REFUNDED)</option>
           </select>
         </div>
       </div>
@@ -118,7 +202,14 @@ export default function ManagePayments({ payments }) {
                 </tr>
               ) : (
                 filteredPayments.map((p) => {
-                  const isCancelled = p.status?.toUpperCase() === "CANCELLED" || p.bookingStatus?.toUpperCase() === "CANCELLED" || (p.refundAmount && p.refundAmount > 0);
+                  const isRefunded =
+                    refundedIds.includes(p.invoiceId) ||
+                    refundedIds.includes(p.id) ||
+                    p.status?.toUpperCase() === "REFUNDED" ||
+                    p.bookingStatus?.toUpperCase() === "REFUNDED" ||
+                    (p.cancellationReason && p.cancellationReason.includes("ĐÃ HOÀN TIỀN")) ||
+                    (p.cancellationDetails && p.cancellationDetails.includes("ĐÃ HOÀN TIỀN"));
+                  const isCancelled = !isRefunded && (p.status?.toUpperCase() === "CANCELLED" || p.bookingStatus?.toUpperCase() === "CANCELLED" || (p.refundAmount && p.refundAmount > 0));
                   const isPaid = p.status?.toUpperCase() === "PAID";
                   const methodText = p.vnpayTranId ? "VNPAY" : "Tiền mặt tại quầy";
                   const isPendingDeposit = p.bookingStatus === "PENDING_DEPOSIT";
@@ -143,30 +234,34 @@ export default function ManagePayments({ payments }) {
                       <td className="p-4 text-right text-sage-600">
                         {formatCurrency(p.depositAmount)}
                       </td>
-                      <td className={`p-4 text-right font-bold ${isCancelled ? "text-sage-400" : isPaid ? "text-green-700" : "text-red-700"}`}>
-                        {isCancelled
-                          ? "—"
-                          : isPaid
-                            ? "0 ₫"
-                            : isPendingDeposit
-                              ? `${formatCurrency(p.finalAmount * 0.3)} (Cọc)`
-                              : formatCurrency(p.amountDue)}
+                      <td className={`p-4 text-right font-bold ${isRefunded ? "text-emerald-700" : isCancelled ? "text-sage-400" : isPaid ? "text-green-700" : "text-red-700"}`}>
+                        {isRefunded
+                          ? "Đã hoàn tiền"
+                          : isCancelled
+                            ? "—"
+                            : isPaid
+                              ? "0 ₫"
+                              : isPendingDeposit
+                                ? `${formatCurrency(p.finalAmount * 0.3)} (Cọc)`
+                                : formatCurrency(p.amountDue)}
                       </td>
                       <td className="p-4 text-center">
                         <span
                           className={`px-2 py-0.5 rounded-none text-[10px] font-bold uppercase tracking-wider ${
-                            isCancelled
-                              ? "bg-red-100 text-red-800 border border-red-200"
-                              : isPaid
-                                ? "bg-green-100 text-green-700"
-                                : isPendingDeposit
-                                  ? "bg-amber-100 text-amber-800"
-                                  : "bg-red-50 text-red-700"
+                            isRefunded
+                              ? "bg-emerald-100 text-emerald-800 border border-emerald-300 font-extrabold"
+                              : isCancelled
+                                ? "bg-red-100 text-red-800 border border-red-200"
+                                : isPaid
+                                  ? "bg-green-100 text-green-700"
+                                  : isPendingDeposit
+                                    ? "bg-amber-100 text-amber-800"
+                                    : "bg-red-50 text-red-700"
                           }`}
                         >
-                          {isCancelled ? "Đã Hủy" : isPaid ? "Đã thu" : isPendingDeposit ? "Chờ cọc" : "Chờ thu"}
+                          {isRefunded ? "Đã Hoàn Tiền" : isCancelled ? "Đã Hủy" : isPaid ? "Đã thu" : isPendingDeposit ? "Chờ cọc" : "Chờ thu"}
                         </span>
-                        {isPaid && !isCancelled && (
+                        {isPaid && !isCancelled && !isRefunded && (
                           <span className="block text-[9px] text-sage-400 mt-0.5 italic">
                             ({methodText})
                           </span>
@@ -315,15 +410,31 @@ export default function ManagePayments({ payments }) {
                     </div>
                   )}
 
-                  <div className="border-t border-red-100 pt-2 flex justify-between items-center bg-red-100/30 p-2">
-                    <span className="font-bold text-xs text-red-900">SỐ TIỀN CẦN HOÀN TRẢ KHÁCH:</span>
-                    <span className="font-bold text-sm text-red-700">
-                      {formatCurrency(selectedInvoice.refundAmount)}
-                    </span>
+                  <div className="border-t border-red-200 pt-3 space-y-2 bg-amber-50/80 p-3 rounded border border-amber-200">
+                    <div className="flex justify-between items-center text-xs">
+                      <span className="font-semibold text-sage-700">1. Tiền cọc khách đã thanh toán trước:</span>
+                      <span className="font-bold text-sage-900">{formatCurrency(selectedInvoice.depositAmount)}</span>
+                    </div>
+                    <div className="flex justify-between items-center text-xs">
+                      <span className="font-semibold text-amber-900">2. Phí phạt hủy giữ lại (nếu hủy muộn):</span>
+                      <span className="font-bold text-amber-800">
+                        {formatCurrency(Math.max(0, (selectedInvoice.depositAmount || 0) - (selectedInvoice.refundAmount || 0)))}
+                      </span>
+                    </div>
+                    <div className="flex justify-between items-center text-xs border-t border-amber-200/80 pt-2 bg-red-100/50 p-2 rounded">
+                      <span className="font-extrabold text-xs text-red-950 uppercase tracking-wider">
+                        👉 SỐ TIỀN THỰC TẾ CẦN HOÀN TRẢ KHÁCH:
+                      </span>
+                      <span className="font-extrabold text-base text-red-700 font-mono">
+                        {formatCurrency(selectedInvoice.refundAmount || 0)}
+                      </span>
+                    </div>
+                    <p className="text-[10px] text-sage-600 italic mt-1 leading-relaxed">
+                      {(selectedInvoice.refundAmount || 0) > 0
+                        ? `* Quản trị viên vui lòng chuyển khoản đúng ${formatCurrency(selectedInvoice.refundAmount)} cho khách hàng theo thông tin trên trước khi bấm "Xác nhận đã hoàn tiền".`
+                        : `* Khách hủy muộn (dưới 12 tiếng): Quy định áp dụng hoàn 0% cọc phòng. Resort giữ lại toàn bộ cọc (${formatCurrency(selectedInvoice.depositAmount)}) làm phí phạt hủy muộn.`}
+                    </p>
                   </div>
-                  <p className="text-[9px] text-sage-500 italic">
-                    * Ghi chú: Tiền hoàn sẽ được nhân viên resort liên hệ và trả lại sau tối đa 2 ngày tới.
-                  </p>
                 </div>
               )}
 
@@ -406,18 +517,36 @@ export default function ManagePayments({ payments }) {
                     </tr>
                     <tr className="bg-red-50/20 font-bold text-red-955 border-t-2 border-red-100">
                       <td className="py-3 px-2 text-red-900">
-                        {selectedInvoice.status?.toUpperCase() === "CANCELLED" || selectedInvoice.bookingStatus?.toUpperCase() === "CANCELLED"
+                        {selectedInvoice.status?.toUpperCase() === "CANCELLED" || selectedInvoice.bookingStatus?.toUpperCase() === "CANCELLED" || selectedInvoice.status?.toUpperCase() === "REFUNDED" || selectedInvoice.bookingStatus?.toUpperCase() === "REFUNDED"
                           ? "SỐ TIỀN HOÀN TRẢ KHÁCH (REFUND)"
                           : "SỐ TIỀN CÒN NỢ CẦN THU (70% + DV)"}
                       </td>
                       <td className="py-3 px-2 text-right text-red-700 text-base">
-                        {selectedInvoice.status?.toUpperCase() === "CANCELLED" || selectedInvoice.bookingStatus?.toUpperCase() === "CANCELLED"
+                        {selectedInvoice.status?.toUpperCase() === "CANCELLED" || selectedInvoice.bookingStatus?.toUpperCase() === "CANCELLED" || selectedInvoice.status?.toUpperCase() === "REFUNDED" || selectedInvoice.bookingStatus?.toUpperCase() === "REFUNDED"
                           ? formatCurrency(selectedInvoice.refundAmount)
                           : selectedInvoice.status?.toUpperCase() === "PAID"
                             ? "0 ₫ (Đã thanh toán)"
                             : formatCurrency(selectedInvoice.amountDue)}
                       </td>
                     </tr>
+                    {(selectedInvoice.status?.toUpperCase() === "CANCELLED" ||
+                      selectedInvoice.bookingStatus?.toUpperCase() === "CANCELLED" ||
+                      selectedInvoice.status?.toUpperCase() === "REFUNDED" ||
+                      selectedInvoice.bookingStatus?.toUpperCase() === "REFUNDED") && (
+                      <tr className="bg-red-50/50 border-b border-red-100">
+                        <td colSpan="2" className="py-2 px-3 text-right text-[11px] text-red-800 italic font-medium leading-relaxed">
+                          {(selectedInvoice.refundAmount || 0) <= 0 ? (
+                            <span>
+                              * Ghi chú: Khách hủy phòng muộn (dưới 12 tiếng trước giờ nhận phòng). Theo chính sách resort, 100% tiền cọc ({formatCurrency(selectedInvoice.depositAmount)}) được giữ lại làm phí phạt hủy muộn nên số tiền hoàn trả thực tế là <strong>0 ₫</strong>.
+                            </span>
+                          ) : (
+                            <span>
+                              * Ghi chú: Tiền hoàn trả thực tế <strong>{formatCurrency(selectedInvoice.refundAmount)}</strong> theo chính sách hoàn cọc của resort.
+                            </span>
+                          )}
+                        </td>
+                      </tr>
+                    )}
                   </tbody>
                 </table>
               </div>
@@ -439,18 +568,22 @@ export default function ManagePayments({ payments }) {
                   </span>
                   <span
                     className={`font-bold text-sm mt-0.5 block uppercase ${
-                      selectedInvoice.status?.toUpperCase() === "CANCELLED" || selectedInvoice.bookingStatus?.toUpperCase() === "CANCELLED"
-                        ? "text-red-600"
-                        : selectedInvoice.status?.toUpperCase() === "PAID"
-                          ? "text-green-700"
-                          : "text-red-700"
+                      (refundedIds.includes(selectedInvoice.invoiceId) || refundedIds.includes(selectedInvoice.id) || selectedInvoice.status?.toUpperCase() === "REFUNDED" || selectedInvoice.bookingStatus?.toUpperCase() === "REFUNDED" || selectedInvoice.cancellationReason?.includes("ĐÃ HOÀN TIỀN"))
+                        ? "text-emerald-700 font-extrabold"
+                        : selectedInvoice.status?.toUpperCase() === "CANCELLED" || selectedInvoice.bookingStatus?.toUpperCase() === "CANCELLED"
+                          ? "text-red-600"
+                          : selectedInvoice.status?.toUpperCase() === "PAID"
+                            ? "text-green-700"
+                            : "text-red-700"
                     }`}
                   >
-                    {selectedInvoice.status?.toUpperCase() === "CANCELLED" || selectedInvoice.bookingStatus?.toUpperCase() === "CANCELLED"
-                      ? "ĐÃ HỦY & CHỜ HOÀN TIỀN"
-                      : selectedInvoice.status?.toUpperCase() === "PAID"
-                        ? "ĐÃ HOÀN TẤT THU"
-                        : "CHƯA THANH TOÁN (CÒN NỢ)"}
+                    {(refundedIds.includes(selectedInvoice.invoiceId) || refundedIds.includes(selectedInvoice.id) || selectedInvoice.status?.toUpperCase() === "REFUNDED" || selectedInvoice.bookingStatus?.toUpperCase() === "REFUNDED" || selectedInvoice.cancellationReason?.includes("ĐÃ HOÀN TIỀN"))
+                      ? "ĐÃ HOÀN TIỀN CHO KHÁCH"
+                      : selectedInvoice.status?.toUpperCase() === "CANCELLED" || selectedInvoice.bookingStatus?.toUpperCase() === "CANCELLED"
+                        ? "ĐÃ HỦY & CHỜ HOÀN TIỀN"
+                        : selectedInvoice.status?.toUpperCase() === "PAID"
+                          ? "ĐÃ HOÀN TẤT THU"
+                          : "CHƯA THANH TOÁN (CÒN NỢ)"}
                   </span>
                 </div>
               </div>
@@ -461,6 +594,18 @@ export default function ManagePayments({ payments }) {
             </div>
 
             <div className="flex justify-end space-x-2 pt-4 border-t border-primary-50 print:hidden">
+              {!(refundedIds.includes(selectedInvoice.invoiceId) || refundedIds.includes(selectedInvoice.id) || selectedInvoice.status?.toUpperCase() === "REFUNDED" || selectedInvoice.bookingStatus?.toUpperCase() === "REFUNDED" || selectedInvoice.cancellationReason?.includes("ĐÃ HOÀN TIỀN")) &&
+               (selectedInvoice.status?.toUpperCase() === "CANCELLED" || selectedInvoice.bookingStatus?.toUpperCase() === "CANCELLED") && (
+                <button
+                  type="button"
+                  onClick={handleConfirmRefund}
+                  disabled={confirmRefundLoading}
+                  className="px-5 py-2 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold uppercase tracking-wider cursor-pointer flex items-center space-x-1.5 rounded shadow-sm disabled:opacity-50"
+                >
+                  {confirmRefundLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle className="h-4 w-4" />}
+                  <span>{confirmRefundLoading ? "Đang xử lý..." : "Xác nhận đã hoàn tiền"}</span>
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => setShowInvoicePrintModal(false)}
@@ -470,7 +615,7 @@ export default function ManagePayments({ payments }) {
               </button>
               <button
                 type="button"
-                onClick={handlePrintAction => window.print()}
+                onClick={() => window.print()}
                 className="px-5 py-2 bg-primary-800 text-white text-xs font-semibold uppercase tracking-wider hover:bg-primary-900 cursor-pointer flex items-center space-x-1.5"
               >
                 <Printer className="h-4 w-4" />

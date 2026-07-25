@@ -41,7 +41,7 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         // Static resources
                         .requestMatchers("/", "/index.html", "/static/**", "/css/**", "/js/**", "/favicon.ico",
-                                "/uploads/**")
+                                "/uploads/**", "/api/uploads/**")
                         .permitAll()
                         // Auth endpoints – Public (UC01)
                         .requestMatchers("/auth/**").permitAll()

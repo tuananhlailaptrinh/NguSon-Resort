@@ -9,39 +9,42 @@ import fu.se.smms.entity.User;
 import fu.se.smms.service.RoomBookingService;
 import fu.se.smms.service.InvoiceService;
 import fu.se.smms.service.impl.ItineraryServiceImpl;
+import fu.se.smms.repository.InvoiceRepository;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.transaction.annotation.Transactional;
 import java.util.*;
 import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/bookings")
-@Transactional
 public class RoomBookingController {
 
     private final RoomBookingService roomBookingService;
     private final ItineraryServiceImpl itineraryService;
     private final InvoiceService invoiceService;
+    private final InvoiceRepository invoiceRepository;
 
     public RoomBookingController(RoomBookingService roomBookingService,
                                   ItineraryServiceImpl itineraryService,
-                                  InvoiceService invoiceService) {
+                                  InvoiceService invoiceService,
+                                  InvoiceRepository invoiceRepository) {
         this.roomBookingService = roomBookingService;
         this.itineraryService = itineraryService;
         this.invoiceService = invoiceService;
+        this.invoiceRepository = invoiceRepository;
     }
 
     @PostMapping("/create")
     public ResponseEntity<?> createBooking(@RequestBody BookingRequestDTO request) {
         try {
             System.out.println("[RoomBookingController Debug] Received booking request for email: " + request.getEmail());
+            // roomBookingService.createBooking already calls invoiceService.createInvoice() internally
             RoomBooking booking = roomBookingService.createBooking(request);
             System.out.println("[RoomBookingController Debug] Booking created: ID=" + booking.getBookingId() + ", Status=" + booking.getStatus());
-            InvoiceDTO invoice = invoiceService.createInvoice(booking.getBookingId());
-            System.out.println("[RoomBookingController Debug] Invoice generated: ID=" + invoice.getInvoiceId() + ", Status=" + invoice.getStatus());
             Map<String, Object> response = toBookingMap(booking);
-            response.put("invoiceId", invoice.getInvoiceId());
+            // Fetch the invoice that was already created by the service layer
+            invoiceRepository.findFirstByRoomBooking_BookingId(booking.getBookingId())
+                    .ifPresent(inv -> response.put("invoiceId", inv.getInvoiceId()));
             return ResponseEntity.ok(response);
         } catch (Exception e) {
             System.out.println("[RoomBookingController Debug] Error creating booking: " + e.getMessage());
@@ -158,80 +161,95 @@ public class RoomBookingController {
         map.put("createdAt", b.getCreatedAt());
         map.put("specialRequests", b.getSpecialRequests());
 
+        // Only READ the existing invoice - do NOT call createInvoice() here as it
+        // triggers recalculation which can throw exceptions and mark the transaction
+        // as rollback-only ("Transaction silently rolled back" bug).
         try {
-            InvoiceDTO inv = invoiceService.createInvoice(b.getBookingId());
-            if (inv != null) {
-                map.put("invoiceId", inv.getInvoiceId());
-            }
+            invoiceRepository.findFirstByRoomBooking_BookingId(b.getBookingId())
+                    .ifPresent(inv -> map.put("invoiceId", inv.getInvoiceId()));
         } catch (Exception ignored) {}
 
         // User info
-        User user = b.getUser();
-        if (user != null) {
-            Map<String, Object> userMap = new LinkedHashMap<>();
-            userMap.put("userId", user.getUserId());
-            userMap.put("fullName", user.getFullName());
-            userMap.put("email", user.getEmail());
-            userMap.put("phone", user.getPhone());
-            userMap.put("status", user.getStatus());
-            map.put("user", userMap);
-        }
+        try {
+            User user = b.getUser();
+            if (user != null) {
+                Map<String, Object> userMap = new LinkedHashMap<>();
+                userMap.put("userId", user.getUserId());
+                userMap.put("fullName", user.getFullName());
+                userMap.put("email", user.getEmail());
+                userMap.put("phone", user.getPhone());
+                userMap.put("status", user.getStatus());
+                map.put("user", userMap);
+            }
+        } catch (Exception ignored) {}
 
         // Room details
-        List<RoomBookingDetail> details = b.getDetails();
-        if (details != null && !details.isEmpty()) {
-            List<Map<String, Object>> detailsList = new ArrayList<>();
-            for (RoomBookingDetail d : details) {
-                Map<String, Object> detMap = new LinkedHashMap<>();
-                detMap.put("detailId", d.getDetailId());
-                detMap.put("priceAtBooking", d.getPriceAtBooking());
-                if (d.getRoom() != null) {
-                    Map<String, Object> roomMap = new LinkedHashMap<>();
-                    roomMap.put("roomId", d.getRoom().getRoomId());
-                    roomMap.put("roomNumber", d.getRoom().getRoomNumber());
-                    if (d.getRoom().getRoomType() != null) {
-                        Map<String, Object> typeMap = new LinkedHashMap<>();
-                        typeMap.put("roomTypeId", d.getRoom().getRoomType().getRoomTypeId());
-                        typeMap.put("typeName", d.getRoom().getRoomType().getTypeName());
-                        typeMap.put("basePricePerNight", d.getRoom().getRoomType().getBasePricePerNight());
-                        roomMap.put("roomType", typeMap);
-                    }
-                    detMap.put("room", roomMap);
+        try {
+            List<RoomBookingDetail> details = b.getDetails();
+            if (details != null && !details.isEmpty()) {
+                List<Map<String, Object>> detailsList = new ArrayList<>();
+                for (RoomBookingDetail d : details) {
+                    Map<String, Object> detMap = new LinkedHashMap<>();
+                    detMap.put("detailId", d.getDetailId());
+                    detMap.put("priceAtBooking", d.getPriceAtBooking());
+                    try {
+                        if (d.getRoom() != null) {
+                            Map<String, Object> roomMap = new LinkedHashMap<>();
+                            roomMap.put("roomId", d.getRoom().getRoomId());
+                            roomMap.put("roomNumber", d.getRoom().getRoomNumber());
+                            try {
+                                if (d.getRoom().getRoomType() != null) {
+                                    Map<String, Object> typeMap = new LinkedHashMap<>();
+                                    typeMap.put("roomTypeId", d.getRoom().getRoomType().getRoomTypeId());
+                                    typeMap.put("typeName", d.getRoom().getRoomType().getTypeName());
+                                    typeMap.put("basePricePerNight", d.getRoom().getRoomType().getBasePricePerNight());
+                                    roomMap.put("roomType", typeMap);
+                                }
+                            } catch (Exception ignored) {}
+                            detMap.put("room", roomMap);
+                        }
+                    } catch (Exception ignored) {}
+                    detailsList.add(detMap);
                 }
-                detailsList.add(detMap);
+                map.put("details", detailsList);
             }
-            map.put("details", detailsList);
-        }
+        } catch (Exception ignored) {}
 
         // Retreat packages
-        List<RetreatPackage> pkgs = b.getRetreatPackages();
-        if (pkgs != null && !pkgs.isEmpty()) {
-            List<Map<String, Object>> pkgList = new ArrayList<>();
-            for (RetreatPackage p : pkgs) {
-                Map<String, Object> pkgMap = new LinkedHashMap<>();
-                pkgMap.put("packageId", p.getPackageId());
-                pkgMap.put("name", p.getName());
-                pkgMap.put("description", p.getDescription());
-                pkgMap.put("price", p.getPrice());
-                pkgMap.put("durationDays", p.getDurationDays());
-                pkgList.add(pkgMap);
+        try {
+            List<RetreatPackage> pkgs = b.getRetreatPackages();
+            if (pkgs != null && !pkgs.isEmpty()) {
+                List<Map<String, Object>> pkgList = new ArrayList<>();
+                for (RetreatPackage p : pkgs) {
+                    Map<String, Object> pkgMap = new LinkedHashMap<>();
+                    pkgMap.put("packageId", p.getPackageId());
+                    pkgMap.put("name", p.getName());
+                    pkgMap.put("description", p.getDescription());
+                    pkgMap.put("price", p.getPrice());
+                    pkgMap.put("durationDays", p.getDurationDays());
+                    pkgList.add(pkgMap);
+                }
+                map.put("retreatPackages", pkgList);
+            } else {
+                map.put("retreatPackages", Collections.emptyList());
             }
-            map.put("retreatPackages", pkgList);
-        } else {
+        } catch (Exception ignored) {
             map.put("retreatPackages", Collections.emptyList());
         }
 
         // Legacy single package
-        RetreatPackage singlePkg = b.getRetreatPackage();
-        if (singlePkg != null) {
-            Map<String, Object> pkgMap = new LinkedHashMap<>();
-            pkgMap.put("packageId", singlePkg.getPackageId());
-            pkgMap.put("name", singlePkg.getName());
-            pkgMap.put("description", singlePkg.getDescription());
-            pkgMap.put("price", singlePkg.getPrice());
-            pkgMap.put("durationDays", singlePkg.getDurationDays());
-            map.put("retreatPackage", pkgMap);
-        }
+        try {
+            RetreatPackage singlePkg = b.getRetreatPackage();
+            if (singlePkg != null) {
+                Map<String, Object> pkgMap = new LinkedHashMap<>();
+                pkgMap.put("packageId", singlePkg.getPackageId());
+                pkgMap.put("name", singlePkg.getName());
+                pkgMap.put("description", singlePkg.getDescription());
+                pkgMap.put("price", singlePkg.getPrice());
+                pkgMap.put("durationDays", singlePkg.getDurationDays());
+                map.put("retreatPackage", pkgMap);
+            }
+        } catch (Exception ignored) {}
 
         return map;
     }

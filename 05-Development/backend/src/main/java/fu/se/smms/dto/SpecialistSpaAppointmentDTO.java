@@ -20,6 +20,8 @@ public class SpecialistSpaAppointmentDTO {
     private String treatmentRoomName;
     private String note; // Physical notes / condition for therapist (e.g. back pain, joint issues)
     private String therapistName;
+    private Integer therapistId;
+    private String serviceCategory;
 
     public SpecialistSpaAppointmentDTO() {}
 
@@ -52,4 +54,10 @@ public class SpecialistSpaAppointmentDTO {
 
     public String getTherapistName() { return therapistName; }
     public void setTherapistName(String therapistName) { this.therapistName = therapistName; }
+
+    public Integer getTherapistId() { return therapistId; }
+    public void setTherapistId(Integer therapistId) { this.therapistId = therapistId; }
+
+    public String getServiceCategory() { return serviceCategory; }
+    public void setServiceCategory(String serviceCategory) { this.serviceCategory = serviceCategory; }
 }

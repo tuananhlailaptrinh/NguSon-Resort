@@ -172,5 +172,15 @@ public interface RoomBookingRepository extends JpaRepository<RoomBooking, Intege
                                           @Param("checkOut") LocalDateTime checkOut);
 
     List<RoomBooking> findByStatusAndCreatedAtBefore(String status, LocalDateTime threshold);
+
+    @org.springframework.data.jpa.repository.Modifying
+    @org.springframework.transaction.annotation.Transactional
+    @Query(value = "UPDATE dbo.room_booking SET status = :status WHERE booking_id = :bookingId", nativeQuery = true)
+    int updateBookingStatus(@Param("bookingId") Integer bookingId, @Param("status") String status);
+
+    @org.springframework.data.jpa.repository.Modifying
+    @org.springframework.transaction.annotation.Transactional
+    @Query(value = "UPDATE dbo.room_booking SET cancellation_reason = ISNULL(cancellation_reason, '') + ' [ĐÃ HOÀN TIỀN CHO KHÁCH]' WHERE booking_id = :bookingId", nativeQuery = true)
+    int markBookingAsRefundedInReason(@Param("bookingId") Integer bookingId);
 }
 

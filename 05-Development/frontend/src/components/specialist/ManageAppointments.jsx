@@ -212,7 +212,7 @@ export default function ManageAppointments() {
                             </button>
                             <button
                               onClick={() => handleUpdateSpaStatus(app.spaBookingId, "NO_SHOW")}
-                              className="px-2 py-1.5 bg-red-650 hover:bg-red-700 text-white text-[10px] font-bold uppercase tracking-wider cursor-pointer rounded-sm border-none"
+                              className="px-2 py-1.5 bg-red-700 hover:bg-red-800 text-white text-[10px] font-bold uppercase tracking-wider cursor-pointer rounded-sm border-none"
                               title="Khách không đến"
                             >
                               No Show

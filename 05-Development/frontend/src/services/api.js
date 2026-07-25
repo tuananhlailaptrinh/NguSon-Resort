@@ -322,12 +322,8 @@ export const staffApi = {
   /** GET /v1/check-in/guests — Danh sách khách lưu trú */
   getGuests: () => apiRequest("/v1/check-in/guests"),
 
-  /** UC08: POST /v1/check-in — Thực hiện check-in */
-  performCheckIn: (dto) =>
-    apiRequest("/v1/check-in", {
-      method: "POST",
-      body: JSON.stringify(dto),
-    }),
+  /** UC08: POST /v1/check-in — Thực hiện check-in (JSON hoặc FormData) */
+  performCheckIn: (dtoOrFormData) => userApi.performCheckIn(dtoOrFormData),
 
 
   getFoodMenu: () => apiRequest("/chef/menu"),
@@ -421,6 +417,9 @@ export const paymentApi = {
 
   removeVoucher: (invoiceId) =>
     apiRequest(`/invoices/${invoiceId}/remove-voucher`, { method: "POST" }),
+
+  confirmRefund: (invoiceId) =>
+    apiRequest(`/invoices/${invoiceId}/confirm-refund`, { method: "POST" }),
 
   getVouchers: () =>
     apiRequest("/vouchers"),
@@ -526,7 +525,14 @@ export const specialistApi = {
 
   getMyProfile: () =>
     apiRequest("/v1/specialist/me"),
+
+  updateNotes: (bookingId, notes) =>
+    apiRequest(`/v1/spa-bookings/${bookingId}/notes`, {
+      method: "PATCH",
+      body: JSON.stringify({ notes }),
+    }),
 };
+
 
 
 

@@ -685,7 +685,7 @@ export default function CancelServicesTab() {
               <button
                 onClick={handleConfirmCancel}
                 disabled={submitting}
-                className="px-5 py-2 bg-red-650 text-white hover:bg-red-700 rounded-sm text-xs font-bold transition flex items-center gap-1.5 shadow-sm"
+                className="px-6 py-2.5 bg-red-700 text-white hover:bg-red-800 rounded text-xs font-bold transition flex items-center gap-1.5 shadow-md cursor-pointer disabled:opacity-50"
               >
                 {submitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                 {language === "VIE" ? "Xác nhận hủy" : "Confirm Cancel"}

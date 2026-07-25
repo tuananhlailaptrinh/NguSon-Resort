@@ -26,5 +26,20 @@ public class WebConfig implements WebMvcConfigurer {
         String path = "file:///" + dishesDir.getAbsolutePath().replace("\\", "/") + "/";
         registry.addResourceHandler("/images/dishes/**")
                 .addResourceLocations(path);
+
+        java.io.File backendUploadsDir = new java.io.File(root, "05-Development/backend/uploads");
+        java.io.File rootUploadsDir = new java.io.File(root, "uploads");
+        java.io.File currUploadsDir = new java.io.File(System.getProperty("user.dir"), "uploads");
+
+        if (!backendUploadsDir.exists()) backendUploadsDir.mkdirs();
+        if (!rootUploadsDir.exists()) rootUploadsDir.mkdirs();
+        if (!currUploadsDir.exists()) currUploadsDir.mkdirs();
+
+        String path1 = "file:///" + backendUploadsDir.getAbsolutePath().replace("\\", "/") + "/";
+        String path2 = "file:///" + rootUploadsDir.getAbsolutePath().replace("\\", "/") + "/";
+        String path3 = "file:///" + currUploadsDir.getAbsolutePath().replace("\\", "/") + "/";
+
+        registry.addResourceHandler("/uploads/**", "/api/uploads/**")
+                .addResourceLocations(path1, path2, path3);
     }
 }

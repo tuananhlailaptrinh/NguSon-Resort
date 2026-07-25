@@ -136,11 +136,26 @@ public class RevenueServiceImpl implements RevenueService {
             grandTotalRevenue = grandTotalRevenue.add(getReceivedAmount(invoice));
         }
 
+        BigDecimal retainedDeposits = invoiceRepository.sumRetainedDepositsByPeriod(year, month);
+        if (retainedDeposits != null && retainedDeposits.compareTo(BigDecimal.ZERO) > 0) {
+            totalRoomRevenue = totalRoomRevenue.add(retainedDeposits);
+            grandTotalRevenue = grandTotalRevenue.add(retainedDeposits);
+        }
+
+        BigDecimal totalRefundExpense = invoiceRepository.sumTotalRefundsByPeriod(year, month);
+        if (totalRefundExpense == null) {
+            totalRefundExpense = BigDecimal.ZERO;
+        }
+
+        BigDecimal netRevenue = grandTotalRevenue.subtract(totalRefundExpense);
+
         dto.setTotalRoomRevenue(totalRoomRevenue);
         dto.setTotalSpaRevenue(totalSpaRevenue);
         dto.setTotalFoodRevenue(totalFoodRevenue);
         dto.setTotalTaxRevenue(BigDecimal.ZERO);
         dto.setGrandTotalRevenue(grandTotalRevenue);
+        dto.setTotalRefundExpense(totalRefundExpense);
+        dto.setNetRevenue(netRevenue);
 
         // Transaction counts
         dto.setTotalInvoicesPaid(invoiceRepository.countPaidInvoicesByPeriod(year, month));
@@ -294,6 +309,26 @@ public class RevenueServiceImpl implements RevenueService {
             item.setFoodRevenue(item.getFoodRevenue().add(netFood));
             // Cash-basis: accumulate actual received amount
             item.setTotalRevenue(item.getTotalRevenue().add(getReceivedAmount(invoice)));
+        }
+
+        // Fetch monthly refund breakdown (Chi)
+        List<Object[]> refundData = invoiceRepository.findMonthlyRefundBreakdown(year);
+        for (Object[] row : refundData) {
+            if (row[0] != null && row[1] != null) {
+                int mNum = ((Number) row[0]).intValue();
+                BigDecimal refundVal = nullToZero(row[1]);
+                if (mNum >= 1 && mNum <= 12) {
+                    MonthlyRevenueItem item = breakdown.get(mNum - 1);
+                    item.setRefundExpense(refundVal);
+                }
+            }
+        }
+
+        // Calculate net revenue (Thu - Chi) for each month
+        for (MonthlyRevenueItem item : breakdown) {
+            BigDecimal gross = item.getTotalRevenue() != null ? item.getTotalRevenue() : BigDecimal.ZERO;
+            BigDecimal refund = item.getRefundExpense() != null ? item.getRefundExpense() : BigDecimal.ZERO;
+            item.setNetRevenue(gross.subtract(refund));
         }
 
         return breakdown;

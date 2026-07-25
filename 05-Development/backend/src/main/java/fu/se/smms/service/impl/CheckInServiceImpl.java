@@ -69,6 +69,11 @@ public class CheckInServiceImpl {
             org.springframework.web.multipart.MultipartHttpServletRequest httpServletRequest) {
 
         Integer bookingId = request.getBookingId();
+        if (bookingId == null) {
+            throw new BusinessException(
+                    "CHECKIN-MISSING-ID", HttpStatus.BAD_REQUEST,
+                    "Vui lòng chọn đặt phòng cần thực hiện check-in.");
+        }
 
         // 1. Lookup booking
         RoomBooking booking = roomBookingRepository.findById(bookingId)
@@ -156,9 +161,8 @@ public class CheckInServiceImpl {
         }
 
         // Clear existing accompanying guests for this booking
-        List<fu.se.smms.entity.AccompanyingGuest> existing = accompanyingGuestRepository.findByBookingId(bookingId);
-        if (existing != null && !existing.isEmpty()) {
-            accompanyingGuestRepository.deleteAll(existing);
+        if (bookingId != null) {
+            accompanyingGuestRepository.deleteByBookingId(bookingId);
         }
 
         // Save main guest as an AccompanyingGuest entry
@@ -345,24 +349,26 @@ public class CheckInServiceImpl {
             dto.setCreatedAt(g.getCreatedAt());
 
             // Fetch booking info
-            roomBookingRepository.findById(g.getBookingId()).ifPresent(booking -> {
-                User rep = booking.getUser();
-                if (rep != null) {
-                    dto.setRepresentativeName(rep.getFullName());
-                    dto.setRepresentativePhone(rep.getPhone());
-                    dto.setRepresentativeEmail(rep.getEmail());
-                }
-
-                // Fetch rooms linked to this booking
-                List<Room> rooms = roomRepository.findRoomsByBookingId(booking.getBookingId());
-                if (rooms != null && !rooms.isEmpty()) {
-                    List<String> roomNumbers = new ArrayList<>();
-                    for (Room r : rooms) {
-                        roomNumbers.add(r.getRoomNumber());
+            if (g.getBookingId() != null) {
+                roomBookingRepository.findById(g.getBookingId()).ifPresent(booking -> {
+                    User rep = booking.getUser();
+                    if (rep != null) {
+                        dto.setRepresentativeName(rep.getFullName());
+                        dto.setRepresentativePhone(rep.getPhone());
+                        dto.setRepresentativeEmail(rep.getEmail());
                     }
-                    dto.setRoomNumber(String.join(", ", roomNumbers));
-                }
-            });
+
+                    // Fetch rooms linked to this booking
+                    List<Room> rooms = roomRepository.findRoomsByBookingId(booking.getBookingId());
+                    if (rooms != null && !rooms.isEmpty()) {
+                        List<String> roomNumbers = new ArrayList<>();
+                        for (Room r : rooms) {
+                            roomNumbers.add(r.getRoomNumber());
+                        }
+                        dto.setRoomNumber(String.join(", ", roomNumbers));
+                    }
+                });
+            }
 
             arrivals.add(dto);
         }

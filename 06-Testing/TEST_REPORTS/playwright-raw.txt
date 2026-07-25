@@ -1,0 +1,1128 @@
+[WebServer] (node:31928) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+[WebServer] (Use `node --trace-deprecation ...` to show where the warning was created)
+
+Running 59 tests using 1 worker
+
+  ✘   1 [chromium] › e2e\auth_flow.spec.ts:50:7 › 🔐 SYS-AUTH: Authentication Flow › TC-AUTH-01: Trang đăng nhập render đầy đủ các phần tử (5.4s)
+  ✘   2 [chromium] › e2e\auth_flow.spec.ts:50:7 › 🔐 SYS-AUTH: Authentication Flow › TC-AUTH-01: Trang đăng nhập render đầy đủ các phần tử (retry #1) (2.3s)
+  ✓   3 [chromium] › e2e\auth_flow.spec.ts:79:7 › 🔐 SYS-AUTH: Authentication Flow › TC-AUTH-02: Submit form rỗng hiển thị lỗi validation (3.6s)
+  ✘   4 [chromium] › e2e\auth_flow.spec.ts:92:7 › 🔐 SYS-AUTH: Authentication Flow › TC-AUTH-03: Toggle hiển thị/ẩn mật khẩu hoạt động (12.2s)
+  ✘   5 [chromium] › e2e\auth_flow.spec.ts:92:7 › 🔐 SYS-AUTH: Authentication Flow › TC-AUTH-03: Toggle hiển thị/ẩn mật khẩu hoạt động (retry #1) (12.4s)
+  ✓   6 [chromium] › e2e\auth_flow.spec.ts:109:7 › 🔐 SYS-AUTH: Authentication Flow › TC-AUTH-04: Đăng nhập sai credentials hiển thị lỗi (6.2s)
+  ✘   7 [chromium] › e2e\auth_flow.spec.ts:137:7 › 🔐 SYS-AUTH: Authentication Flow › TC-AUTH-05: Trang đăng ký render đầy đủ các phần tử (2.0s)
+  ✘   8 [chromium] › e2e\auth_flow.spec.ts:137:7 › 🔐 SYS-AUTH: Authentication Flow › TC-AUTH-05: Trang đăng ký render đầy đủ các phần tử (retry #1) (2.3s)
+  ✓   9 [chromium] › e2e\auth_flow.spec.ts:159:7 › 🔐 SYS-AUTH: Authentication Flow › TC-AUTH-06: Trang quên mật khẩu render đúng (2.2s)
+  ✘  10 [chromium] › e2e\auth_flow.spec.ts:172:7 › 🔐 SYS-AUTH: Authentication Flow › TC-AUTH-07: Điều hướng từ đăng nhập sang đăng ký (2.1s)
+  ✘  11 [chromium] › e2e\auth_flow.spec.ts:172:7 › 🔐 SYS-AUTH: Authentication Flow › TC-AUTH-07: Điều hướng từ đăng nhập sang đăng ký (retry #1) (2.3s)
+  ✓  12 [chromium] › e2e\auth_flow.spec.ts:183:7 › 🔐 SYS-AUTH: Authentication Flow › TC-AUTH-08: Link "Về trang chủ" hoạt động từ trang đăng nhập (2.2s)
+  ✓  13 [chromium] › e2e\auth_flow.spec.ts:199:7 › 🛡️ SYS-AUTH: Access Control & Protected Routes › TC-ACCESS-01: Truy cập /admin khi chưa đăng nhập - bị chặn (2.0s)
+  ✓  14 [chromium] › e2e\auth_flow.spec.ts:219:7 › 🛡️ SYS-AUTH: Access Control & Protected Routes › TC-ACCESS-02: Truy cập /staff khi chưa đăng nhập - bị chặn (2.1s)
+  ✓  15 [chromium] › e2e\auth_flow.spec.ts:238:7 › 🛡️ SYS-AUTH: Access Control & Protected Routes › TC-ACCESS-03: Truy cập /chef khi chưa đăng nhập - bị chặn (2.0s)
+  ✓  16 [chromium] › e2e\auth_flow.spec.ts:257:7 › 🛡️ SYS-AUTH: Access Control & Protected Routes › TC-ACCESS-04: Truy cập /guest-dashboard khi chưa đăng nhập - bị chặn (1.9s)
+  ✓  17 [chromium] › e2e\auth_flow.spec.ts:276:7 › 🛡️ SYS-AUTH: Access Control & Protected Routes › TC-ACCESS-05: Truy cập /ho-so-suc-khoe khi chưa đăng nhập - bị chặn (2.3s)
+  ✘  18 [chromium] › e2e\public_pages.spec.ts:10:7 › 🏠 SYS-PUBLIC: Trang chủ (Home Page) › TC-HOME-01: Trang chủ load thành công, title đúng (2.3s)
+  ✘  19 [chromium] › e2e\public_pages.spec.ts:10:7 › 🏠 SYS-PUBLIC: Trang chủ (Home Page) › TC-HOME-01: Trang chủ load thành công, title đúng (retry #1) (2.7s)
+  ✓  20 [chromium] › e2e\public_pages.spec.ts:21:7 › 🏠 SYS-PUBLIC: Trang chủ (Home Page) › TC-HOME-02: Header navigation chứa các link chính (2.1s)
+  ✓  21 [chromium] › e2e\public_pages.spec.ts:31:7 › 🏠 SYS-PUBLIC: Trang chủ (Home Page) › TC-HOME-03: Link đến trang đăng nhập tồn tại (2.0s)
+  ✓  22 [chromium] › e2e\public_pages.spec.ts:40:7 › 🏠 SYS-PUBLIC: Trang chủ (Home Page) › TC-HOME-04: Footer tồn tại và có nội dung (2.3s)
+  ✓  23 [chromium] › e2e\public_pages.spec.ts:47:7 › 🏠 SYS-PUBLIC: Trang chủ (Home Page) › TC-HOME-05: Trang có hero section / banner chính (2.0s)
+  ✓  24 [chromium] › e2e\public_pages.spec.ts:57:7 › 🏠 SYS-PUBLIC: Trang chủ (Home Page) › TC-HOME-06: Điều hướng sang trang Phòng ở (2.2s)
+  ✘  25 [chromium] › e2e\public_pages.spec.ts:73:7 › 🏡 SYS-PUBLIC: Trang Phòng ở (RoomsPage) › TC-ROOMS-01: Trang /phong-o load thành công (2.4s)
+  ✘  26 [chromium] › e2e\public_pages.spec.ts:73:7 › 🏡 SYS-PUBLIC: Trang Phòng ở (RoomsPage) › TC-ROOMS-01: Trang /phong-o load thành công (retry #1) (2.4s)
+  ✘  27 [chromium] › e2e\public_pages.spec.ts:81:7 › 🏡 SYS-PUBLIC: Trang Phòng ở (RoomsPage) › TC-ROOMS-02: Danh sách phòng hiển thị (ít nhất 1 phòng) (2.5s)
+  ✘  28 [chromium] › e2e\public_pages.spec.ts:81:7 › 🏡 SYS-PUBLIC: Trang Phòng ở (RoomsPage) › TC-ROOMS-02: Danh sách phòng hiển thị (ít nhất 1 phòng) (retry #1) (2.0s)
+  ✓  29 [chromium] › e2e\public_pages.spec.ts:91:7 › 🏡 SYS-PUBLIC: Trang Phòng ở (RoomsPage) › TC-ROOMS-03: Filter category buttons tồn tại (2.3s)
+  ✓  30 [chromium] › e2e\public_pages.spec.ts:101:7 › 🏡 SYS-PUBLIC: Trang Phòng ở (RoomsPage) › TC-ROOMS-04: Nội dung trang chứa từ khóa phòng nghỉ (1.8s)
+  ✓  31 [chromium] › e2e\public_pages.spec.ts:109:7 › 🏡 SYS-PUBLIC: Trang Phòng ở (RoomsPage) › TC-ROOMS-05: Bộ lọc "Tất cả" hoạt động (2.3s)
+  ✓  32 [chromium] › e2e\public_pages.spec.ts:132:7 › 💆 SYS-PUBLIC: Trang Spa › TC-SPA-01: Trang /spa load thành công (2.8s)
+  ✘  33 [chromium] › e2e\public_pages.spec.ts:140:7 › 💆 SYS-PUBLIC: Trang Spa › TC-SPA-02: Header và footer tồn tại trên trang Spa (2.8s)
+  ✘  34 [chromium] › e2e\public_pages.spec.ts:140:7 › 💆 SYS-PUBLIC: Trang Spa › TC-SPA-02: Header và footer tồn tại trên trang Spa (retry #1) (6.3s)
+  ✓  35 [chromium] › e2e\public_pages.spec.ts:148:7 › 💆 SYS-PUBLIC: Trang Spa › TC-SPA-03: Có heading mô tả dịch vụ spa (3.9s)
+  ✓  36 [chromium] › e2e\public_pages.spec.ts:163:7 › 🍽️ SYS-PUBLIC: Trang Nhà hàng › TC-REST-01: Trang /nha-hang load thành công (2.2s)
+  ✘  37 [chromium] › e2e\public_pages.spec.ts:171:7 › 🍽️ SYS-PUBLIC: Trang Nhà hàng › TC-REST-02: Header và footer tồn tại (1.8s)
+  ✘  38 [chromium] › e2e\public_pages.spec.ts:171:7 › 🍽️ SYS-PUBLIC: Trang Nhà hàng › TC-REST-02: Header và footer tồn tại (retry #1) (2.0s)
+  ✓  39 [chromium] › e2e\public_pages.spec.ts:185:7 › 🧘 SYS-PUBLIC: Trang Yoga › TC-YOGA-01: Trang /yoga load thành công (2.0s)
+  ✘  40 [chromium] › e2e\public_pages.spec.ts:193:7 › 🧘 SYS-PUBLIC: Trang Yoga › TC-YOGA-02: Header và footer tồn tại (2.1s)
+  ✘  41 [chromium] › e2e\public_pages.spec.ts:193:7 › 🧘 SYS-PUBLIC: Trang Yoga › TC-YOGA-02: Header và footer tồn tại (retry #1) (1.8s)
+  ✓  42 [chromium] › e2e\public_pages.spec.ts:207:7 › 🩺 SYS-PUBLIC: Trang Vật lý trị liệu › TC-THERAPY-01: Trang /vat-ly-tri-lieu load thành công (2.3s)
+  ✓  43 [chromium] › e2e\public_pages.spec.ts:221:7 › 🎁 SYS-PUBLIC: Trang Khuyến mãi › TC-PROMO-01: Trang /khuyen-mai load thành công (2.0s)
+  ✘  44 [chromium] › e2e\public_pages.spec.ts:235:7 › 🔗 SYS-PUBLIC: Cross-page Navigation › TC-NAV-01: Điều hướng từ Home sang Spa qua header (12.5s)
+  ✘  45 [chromium] › e2e\public_pages.spec.ts:235:7 › 🔗 SYS-PUBLIC: Cross-page Navigation › TC-NAV-01: Điều hướng từ Home sang Spa qua header (retry #1) (12.5s)
+  ✓  46 [chromium] › e2e\public_pages.spec.ts:247:7 › 🔗 SYS-PUBLIC: Cross-page Navigation › TC-NAV-02: Điều hướng từ Spa về trang chủ (3.2s)
+  ✓  47 [chromium] › e2e\public_pages.spec.ts:257:7 › 🔗 SYS-PUBLIC: Cross-page Navigation › TC-NAV-03: Điều hướng từ Phòng ở sang trang Đăng nhập (2.3s)
+  ✓  48 [chromium] › e2e\public_pages.spec.ts:267:7 › 🔗 SYS-PUBLIC: Cross-page Navigation › TC-NAV-04: Trang 404/không tồn tại không crash app (1.3s)
+  ✓  49 [chromium] › e2e\staff_admin_flow.spec.ts:35:7 › 👑 SYS-ADMIN: Admin Dashboard Flow › TC-ADMIN-01: Admin có thể truy cập /admin dashboard (2.3s)
+  ✓  50 [chromium] › e2e\staff_admin_flow.spec.ts:47:7 › 👑 SYS-ADMIN: Admin Dashboard Flow › TC-ADMIN-02: Admin dashboard chứa nội dung quản trị (2.1s)
+  ✓  51 [chromium] › e2e\staff_admin_flow.spec.ts:57:7 › 👑 SYS-ADMIN: Admin Dashboard Flow › TC-ADMIN-03: Admin có thể truy cập /admin/roster (2.0s)
+  ✓  52 [chromium] › e2e\staff_admin_flow.spec.ts:67:7 › 👑 SYS-ADMIN: Admin Dashboard Flow › TC-ADMIN-04: Roster page chứa nội dung lịch phân công (2.3s)
+  ✓  53 [chromium] › e2e\staff_admin_flow.spec.ts:77:7 › 👑 SYS-ADMIN: Admin Dashboard Flow › TC-ADMIN-05: Admin dashboard có sidebar navigation (2.0s)
+  ✓  54 [chromium] › e2e\staff_admin_flow.spec.ts:105:7 › 📊 SYS-MANAGER: Manager Dashboard Flow › TC-MGR-01: Manager có thể truy cập /admin dashboard (1.9s)
+  ✓  55 [chromium] › e2e\staff_admin_flow.spec.ts:124:7 › 🏨 SYS-STAFF: Staff/Receptionist Dashboard › TC-STAFF-01: Staff có thể truy cập /staff dashboard (1.9s)
+  ✓  56 [chromium] › e2e\staff_admin_flow.spec.ts:133:7 › 🏨 SYS-STAFF: Staff/Receptionist Dashboard › TC-STAFF-02: Staff dashboard chứa nội dung quản lý (1.9s)
+  ✓  57 [chromium] › e2e\staff_admin_flow.spec.ts:143:7 › 🏨 SYS-STAFF: Staff/Receptionist Dashboard › TC-STAFF-03: Receptionist có thể truy cập /staff (2.3s)
+  ✘  58 [chromium] › e2e\staff_admin_flow.spec.ts:154:7 › 🏨 SYS-STAFF: Staff/Receptionist Dashboard › TC-STAFF-04: Staff KHÔNG được vào /admin (bị chặn) (2.2s)
+  ✘  59 [chromium] › e2e\staff_admin_flow.spec.ts:154:7 › 🏨 SYS-STAFF: Staff/Receptionist Dashboard › TC-STAFF-04: Staff KHÔNG được vào /admin (bị chặn) (retry #1) (2.2s)
+  ✓  60 [chromium] › e2e\staff_admin_flow.spec.ts:179:7 › 👨‍🍳 SYS-CHEF: Chef Kitchen Dashboard › TC-CHEF-01: Chef có thể truy cập /chef dashboard (2.1s)
+  ✓  61 [chromium] › e2e\staff_admin_flow.spec.ts:188:7 › 👨‍🍳 SYS-CHEF: Chef Kitchen Dashboard › TC-CHEF-02: Chef dashboard chứa nội dung quản lý bếp (2.2s)
+  ✘  62 [chromium] › e2e\staff_admin_flow.spec.ts:197:7 › 👨‍🍳 SYS-CHEF: Chef Kitchen Dashboard › TC-CHEF-03: Chef KHÔNG được vào /admin (bị chặn) (2.2s)
+  ✘  63 [chromium] › e2e\staff_admin_flow.spec.ts:197:7 › 👨‍🍳 SYS-CHEF: Chef Kitchen Dashboard › TC-CHEF-03: Chef KHÔNG được vào /admin (bị chặn) (retry #1) (2.2s)
+  ✓  64 [chromium] › e2e\staff_admin_flow.spec.ts:221:7 › 💆 SYS-SPECIALIST: Specialist (Spa/Yoga/Physio) Dashboard › TC-SPEC-01: Specialist có thể truy cập /specialist dashboard (2.0s)
+  ✓  65 [chromium] › e2e\staff_admin_flow.spec.ts:230:7 › 💆 SYS-SPECIALIST: Specialist (Spa/Yoga/Physio) Dashboard › TC-SPEC-02: Specialist dashboard chứa nội dung lịch làm việc (2.1s)
+  ✓  66 [chromium] › e2e\staff_admin_flow.spec.ts:239:7 › 💆 SYS-SPECIALIST: Specialist (Spa/Yoga/Physio) Dashboard › TC-SPEC-03: Yoga specialist có thể truy cập /specialist (2.3s)
+  ✓  67 [chromium] › e2e\staff_admin_flow.spec.ts:249:7 › 💆 SYS-SPECIALIST: Specialist (Spa/Yoga/Physio) Dashboard › TC-SPEC-04: Physio specialist có thể truy cập /specialist (2.2s)
+  ✓  68 [chromium] › e2e\staff_admin_flow.spec.ts:269:7 › 🧑‍💼 SYS-GUEST: Guest/Customer Dashboard › TC-GUEST-01: Customer có thể truy cập /guest-dashboard (3.3s)
+  ✓  69 [chromium] › e2e\staff_admin_flow.spec.ts:278:7 › 🧑‍💼 SYS-GUEST: Guest/Customer Dashboard › TC-GUEST-02: Guest dashboard chứa thông tin đặt phòng (2.4s)
+  ✓  70 [chromium] › e2e\staff_admin_flow.spec.ts:287:7 › 🧑‍💼 SYS-GUEST: Guest/Customer Dashboard › TC-GUEST-03: Customer KHÔNG được vào /admin (bị chặn) (2.4s)
+  ✓  71 [chromium] › e2e\staff_admin_flow.spec.ts:301:7 › 🧑‍💼 SYS-GUEST: Guest/Customer Dashboard › TC-GUEST-04: Customer có thể truy cập trang hồ sơ sức khỏe (2.2s)
+  ✓  72 [chromium] › e2e\staff_admin_flow.spec.ts:310:7 › 🧑‍💼 SYS-GUEST: Guest/Customer Dashboard › TC-GUEST-05: Customer có thể truy cập trang đặt lịch (2.2s)
+
+
+  1) [chromium] › e2e\auth_flow.spec.ts:50:7 › 🔐 SYS-AUTH: Authentication Flow › TC-AUTH-01: Trang đăng nhập render đầy đủ các phần tử 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: locator('a[href="/dang-ky"]')
+    Expected: visible
+    Error: strict mode violation: locator('a[href="/dang-ky"]') resolved to 3 elements:
+        1) <a href="/dang-ky" data-discover="true" class="whitespace-nowrap px-2.5 py-1.5 text-xs font-semibold tracking-wider transition-colors duration-300 hover:text-[#cda250] text-sage-700">Đăng ký</a> aka getByRole('link', { name: 'Đăng ký', exact: true })
+        2) <a href="/dang-ky" data-discover="true" class="text-center py-2.5 text-sm font-medium text-sage-700 hover:text-primary-900 transition-colors duration-200 border border-primary-100/50">Đăng ký</a> aka locator('#mobile-menu').getByText('Đăng ký')
+        3) <a href="/dang-ky" data-discover="true" class="font-bold text-[#b28a50] hover:text-[#1a2f23] transition-colors">Đăng ký ngay</a> aka getByRole('link', { name: 'Đăng ký ngay' })
+
+    Call log:
+      - Expect "toBeVisible" with timeout 8000ms
+      - waiting for locator('a[href="/dang-ky"]')
+
+
+      69 |     // Link đến trang đăng ký
+      70 |     const registerLink = page.locator('a[href="/dang-ky"]');
+    > 71 |     await expect(registerLink).toBeVisible();
+         |                                ^
+      72 |
+      73 |     // Link quên mật khẩu
+      74 |     const forgotLink = page.locator('a[href="/quen-mat-khau"]');
+        at c:\Users\Administrator\Videos\FontendFor_SWP391\06-Testing\SYSTEM_TESTS\e2e\auth_flow.spec.ts:71:32
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\auth_flow-🔐-SYS-AUTH-Auth-c1731-p-render-đầy-đủ-các-phần-tử-chromium\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results\auth_flow-🔐-SYS-AUTH-Auth-c1731-p-render-đầy-đủ-các-phần-tử-chromium\video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\auth_flow-🔐-SYS-AUTH-Auth-c1731-p-render-đầy-đủ-các-phần-tử-chromium\error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\auth_flow-🔐-SYS-AUTH-Auth-c1731-p-render-đầy-đủ-các-phần-tử-chromium\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\auth_flow-🔐-SYS-AUTH-Auth-c1731-p-render-đầy-đủ-các-phần-tử-chromium\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Retry #1 ───────────────────────────────────────────────────────────────────────────────────────
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: locator('a[href="/dang-ky"]')
+    Expected: visible
+    Error: strict mode violation: locator('a[href="/dang-ky"]') resolved to 3 elements:
+        1) <a href="/dang-ky" data-discover="true" class="whitespace-nowrap px-2.5 py-1.5 text-xs font-semibold tracking-wider transition-colors duration-300 hover:text-[#cda250] text-sage-700">Đăng ký</a> aka getByRole('link', { name: 'Đăng ký', exact: true })
+        2) <a href="/dang-ky" data-discover="true" class="text-center py-2.5 text-sm font-medium text-sage-700 hover:text-primary-900 transition-colors duration-200 border border-primary-100/50">Đăng ký</a> aka locator('#mobile-menu').getByText('Đăng ký')
+        3) <a href="/dang-ky" data-discover="true" class="font-bold text-[#b28a50] hover:text-[#1a2f23] transition-colors">Đăng ký ngay</a> aka getByRole('link', { name: 'Đăng ký ngay' })
+
+    Call log:
+      - Expect "toBeVisible" with timeout 8000ms
+      - waiting for locator('a[href="/dang-ky"]')
+
+
+      69 |     // Link đến trang đăng ký
+      70 |     const registerLink = page.locator('a[href="/dang-ky"]');
+    > 71 |     await expect(registerLink).toBeVisible();
+         |                                ^
+      72 |
+      73 |     // Link quên mật khẩu
+      74 |     const forgotLink = page.locator('a[href="/quen-mat-khau"]');
+        at c:\Users\Administrator\Videos\FontendFor_SWP391\06-Testing\SYSTEM_TESTS\e2e\auth_flow.spec.ts:71:32
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\auth_flow-🔐-SYS-AUTH-Auth-c1731-p-render-đầy-đủ-các-phần-tử-chromium-retry1\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results\auth_flow-🔐-SYS-AUTH-Auth-c1731-p-render-đầy-đủ-các-phần-tử-chromium-retry1\video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\auth_flow-🔐-SYS-AUTH-Auth-c1731-p-render-đầy-đủ-các-phần-tử-chromium-retry1\error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\auth_flow-🔐-SYS-AUTH-Auth-c1731-p-render-đầy-đủ-các-phần-tử-chromium-retry1\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\auth_flow-🔐-SYS-AUTH-Auth-c1731-p-render-đầy-đủ-các-phần-tử-chromium-retry1\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e\auth_flow.spec.ts:92:7 › 🔐 SYS-AUTH: Authentication Flow › TC-AUTH-03: Toggle hiển thị/ẩn mật khẩu hoạt động 
+
+    TimeoutError: locator.click: Timeout 10000ms exceeded.
+    Call log:
+      - waiting for locator('button[type="button"]').first()
+        - locator resolved to <button type="button" aria-expanded="false" aria-controls="mobile-menu" class="inline-flex items-center justify-center p-2 rounded-md transition-colors text-sage-800 hover:bg-primary-50">…</button>
+      - attempting click action
+        2 × waiting for element to be visible, enabled and stable
+          - element is not visible
+        - retrying click action
+        - waiting 20ms
+        2 × waiting for element to be visible, enabled and stable
+          - element is not visible
+        - retrying click action
+          - waiting 100ms
+        16 × waiting for element to be visible, enabled and stable
+           - element is not visible
+         - retrying click action
+           - waiting 500ms
+
+
+       99 |     // Click icon toggle (button trong vùng password)
+      100 |     const toggleBtn = page.locator('button[type="button"]').first();
+    > 101 |     await toggleBtn.click();
+          |                     ^
+      102 |
+      103 |     // Password field thành text
+      104 |     const pwInputAfter = page.locator('input[type="text"]').nth(1);
+        at c:\Users\Administrator\Videos\FontendFor_SWP391\06-Testing\SYSTEM_TESTS\e2e\auth_flow.spec.ts:101:21
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\auth_flow-🔐-SYS-AUTH-Auth-c01df-n-thị-ẩn-mật-khẩu-hoạt-động-chromium\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results\auth_flow-🔐-SYS-AUTH-Auth-c01df-n-thị-ẩn-mật-khẩu-hoạt-động-chromium\video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\auth_flow-🔐-SYS-AUTH-Auth-c01df-n-thị-ẩn-mật-khẩu-hoạt-động-chromium\error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\auth_flow-🔐-SYS-AUTH-Auth-c01df-n-thị-ẩn-mật-khẩu-hoạt-động-chromium\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\auth_flow-🔐-SYS-AUTH-Auth-c01df-n-thị-ẩn-mật-khẩu-hoạt-động-chromium\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Retry #1 ───────────────────────────────────────────────────────────────────────────────────────
+
+    TimeoutError: locator.click: Timeout 10000ms exceeded.
+    Call log:
+      - waiting for locator('button[type="button"]').first()
+        - locator resolved to <button type="button" aria-expanded="false" aria-controls="mobile-menu" class="inline-flex items-center justify-center p-2 rounded-md transition-colors text-sage-800 hover:bg-primary-50">…</button>
+      - attempting click action
+        2 × waiting for element to be visible, enabled and stable
+          - element is not visible
+        - retrying click action
+        - waiting 20ms
+        2 × waiting for element to be visible, enabled and stable
+          - element is not visible
+        - retrying click action
+          - waiting 100ms
+        16 × waiting for element to be visible, enabled and stable
+           - element is not visible
+         - retrying click action
+           - waiting 500ms
+        - waiting for element to be visible, enabled and stable
+
+
+       99 |     // Click icon toggle (button trong vùng password)
+      100 |     const toggleBtn = page.locator('button[type="button"]').first();
+    > 101 |     await toggleBtn.click();
+          |                     ^
+      102 |
+      103 |     // Password field thành text
+      104 |     const pwInputAfter = page.locator('input[type="text"]').nth(1);
+        at c:\Users\Administrator\Videos\FontendFor_SWP391\06-Testing\SYSTEM_TESTS\e2e\auth_flow.spec.ts:101:21
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\auth_flow-🔐-SYS-AUTH-Auth-c01df-n-thị-ẩn-mật-khẩu-hoạt-động-chromium-retry1\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results\auth_flow-🔐-SYS-AUTH-Auth-c01df-n-thị-ẩn-mật-khẩu-hoạt-động-chromium-retry1\video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\auth_flow-🔐-SYS-AUTH-Auth-c01df-n-thị-ẩn-mật-khẩu-hoạt-động-chromium-retry1\error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\auth_flow-🔐-SYS-AUTH-Auth-c01df-n-thị-ẩn-mật-khẩu-hoạt-động-chromium-retry1\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\auth_flow-🔐-SYS-AUTH-Auth-c01df-n-thị-ẩn-mật-khẩu-hoạt-động-chromium-retry1\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3) [chromium] › e2e\auth_flow.spec.ts:137:7 › 🔐 SYS-AUTH: Authentication Flow › TC-AUTH-05: Trang đăng ký render đầy đủ các phần tử 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: locator('a[href="/dang-nhap"]')
+    Expected: visible
+    Error: strict mode violation: locator('a[href="/dang-nhap"]') resolved to 3 elements:
+        1) <a href="/dang-nhap" data-discover="true" class="whitespace-nowrap px-2.5 py-1.5 text-xs font-semibold tracking-wider transition-colors duration-300 hover:text-[#cda250] text-sage-700">Đăng nhập</a> aka getByRole('link', { name: 'Đăng nhập', exact: true })
+        2) <a href="/dang-nhap" data-discover="true" class="text-center py-2.5 text-sm font-medium text-sage-700 hover:text-primary-900 transition-colors duration-200 border border-primary-100/50">Đăng nhập</a> aka locator('#mobile-menu').getByText('Đăng nhập')
+        3) <a href="/dang-nhap" data-discover="true" class="font-bold text-[#b28a50] hover:text-[#1a2f23] transition-colors">Đăng nhập ngay</a> aka getByRole('link', { name: 'Đăng nhập ngay' })
+
+    Call log:
+      - Expect "toBeVisible" with timeout 8000ms
+      - waiting for locator('a[href="/dang-nhap"]')
+
+
+      153 |     // Link về đăng nhập
+      154 |     const loginLink = page.locator('a[href="/dang-nhap"]');
+    > 155 |     await expect(loginLink).toBeVisible();
+          |                             ^
+      156 |   });
+      157 |
+      158 |   // ── TC-AUTH-06 ──────────────────────────────────────────────────────────
+        at c:\Users\Administrator\Videos\FontendFor_SWP391\06-Testing\SYSTEM_TESTS\e2e\auth_flow.spec.ts:155:29
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\auth_flow-🔐-SYS-AUTH-Auth-dcc1a-ý-render-đầy-đủ-các-phần-tử-chromium\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results\auth_flow-🔐-SYS-AUTH-Auth-dcc1a-ý-render-đầy-đủ-các-phần-tử-chromium\video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\auth_flow-🔐-SYS-AUTH-Auth-dcc1a-ý-render-đầy-đủ-các-phần-tử-chromium\error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\auth_flow-🔐-SYS-AUTH-Auth-dcc1a-ý-render-đầy-đủ-các-phần-tử-chromium\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\auth_flow-🔐-SYS-AUTH-Auth-dcc1a-ý-render-đầy-đủ-các-phần-tử-chromium\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Retry #1 ───────────────────────────────────────────────────────────────────────────────────────
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: locator('a[href="/dang-nhap"]')
+    Expected: visible
+    Error: strict mode violation: locator('a[href="/dang-nhap"]') resolved to 3 elements:
+        1) <a href="/dang-nhap" data-discover="true" class="whitespace-nowrap px-2.5 py-1.5 text-xs font-semibold tracking-wider transition-colors duration-300 hover:text-[#cda250] text-sage-700">Đăng nhập</a> aka getByRole('link', { name: 'Đăng nhập', exact: true })
+        2) <a href="/dang-nhap" data-discover="true" class="text-center py-2.5 text-sm font-medium text-sage-700 hover:text-primary-900 transition-colors duration-200 border border-primary-100/50">Đăng nhập</a> aka locator('#mobile-menu').getByText('Đăng nhập')
+        3) <a href="/dang-nhap" data-discover="true" class="font-bold text-[#b28a50] hover:text-[#1a2f23] transition-colors">Đăng nhập ngay</a> aka getByRole('link', { name: 'Đăng nhập ngay' })
+
+    Call log:
+      - Expect "toBeVisible" with timeout 8000ms
+      - waiting for locator('a[href="/dang-nhap"]')
+
+
+      153 |     // Link về đăng nhập
+      154 |     const loginLink = page.locator('a[href="/dang-nhap"]');
+    > 155 |     await expect(loginLink).toBeVisible();
+          |                             ^
+      156 |   });
+      157 |
+      158 |   // ── TC-AUTH-06 ──────────────────────────────────────────────────────────
+        at c:\Users\Administrator\Videos\FontendFor_SWP391\06-Testing\SYSTEM_TESTS\e2e\auth_flow.spec.ts:155:29
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\auth_flow-🔐-SYS-AUTH-Auth-dcc1a-ý-render-đầy-đủ-các-phần-tử-chromium-retry1\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results\auth_flow-🔐-SYS-AUTH-Auth-dcc1a-ý-render-đầy-đủ-các-phần-tử-chromium-retry1\video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\auth_flow-🔐-SYS-AUTH-Auth-dcc1a-ý-render-đầy-đủ-các-phần-tử-chromium-retry1\error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\auth_flow-🔐-SYS-AUTH-Auth-dcc1a-ý-render-đầy-đủ-các-phần-tử-chromium-retry1\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\auth_flow-🔐-SYS-AUTH-Auth-dcc1a-ý-render-đầy-đủ-các-phần-tử-chromium-retry1\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4) [chromium] › e2e\auth_flow.spec.ts:172:7 › 🔐 SYS-AUTH: Authentication Flow › TC-AUTH-07: Điều hướng từ đăng nhập sang đăng ký 
+
+    Error: locator.click: Error: strict mode violation: locator('a[href="/dang-ky"]') resolved to 3 elements:
+        1) <a href="/dang-ky" data-discover="true" class="whitespace-nowrap px-2.5 py-1.5 text-xs font-semibold tracking-wider transition-colors duration-300 hover:text-[#cda250] text-sage-700">Đăng ký</a> aka getByRole('link', { name: 'Đăng ký', exact: true })
+        2) <a href="/dang-ky" data-discover="true" class="text-center py-2.5 text-sm font-medium text-sage-700 hover:text-primary-900 transition-colors duration-200 border border-primary-100/50">Đăng ký</a> aka locator('#mobile-menu').getByText('Đăng ký')
+        3) <a href="/dang-ky" data-discover="true" class="font-bold text-[#b28a50] hover:text-[#1a2f23] transition-colors">Đăng ký ngay</a> aka getByRole('link', { name: 'Đăng ký ngay' })
+
+    Call log:
+      - waiting for locator('a[href="/dang-ky"]')
+
+
+      175 |
+      176 |     const registerLink = page.locator('a[href="/dang-ky"]');
+    > 177 |     await registerLink.click();
+          |                        ^
+      178 |
+      179 |     await expect(page).toHaveURL(/dang-ky/);
+      180 |   });
+        at c:\Users\Administrator\Videos\FontendFor_SWP391\06-Testing\SYSTEM_TESTS\e2e\auth_flow.spec.ts:177:24
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\auth_flow-🔐-SYS-AUTH-Auth-71127-g-từ-đăng-nhập-sang-đăng-ký-chromium\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results\auth_flow-🔐-SYS-AUTH-Auth-71127-g-từ-đăng-nhập-sang-đăng-ký-chromium\video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\auth_flow-🔐-SYS-AUTH-Auth-71127-g-từ-đăng-nhập-sang-đăng-ký-chromium\error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\auth_flow-🔐-SYS-AUTH-Auth-71127-g-từ-đăng-nhập-sang-đăng-ký-chromium\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\auth_flow-🔐-SYS-AUTH-Auth-71127-g-từ-đăng-nhập-sang-đăng-ký-chromium\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Retry #1 ───────────────────────────────────────────────────────────────────────────────────────
+
+    Error: locator.click: Error: strict mode violation: locator('a[href="/dang-ky"]') resolved to 3 elements:
+        1) <a href="/dang-ky" data-discover="true" class="whitespace-nowrap px-2.5 py-1.5 text-xs font-semibold tracking-wider transition-colors duration-300 hover:text-[#cda250] text-sage-700">Đăng ký</a> aka getByRole('link', { name: 'Đăng ký', exact: true })
+        2) <a href="/dang-ky" data-discover="true" class="text-center py-2.5 text-sm font-medium text-sage-700 hover:text-primary-900 transition-colors duration-200 border border-primary-100/50">Đăng ký</a> aka locator('#mobile-menu').getByText('Đăng ký')
+        3) <a href="/dang-ky" data-discover="true" class="font-bold text-[#b28a50] hover:text-[#1a2f23] transition-colors">Đăng ký ngay</a> aka getByRole('link', { name: 'Đăng ký ngay' })
+
+    Call log:
+      - waiting for locator('a[href="/dang-ky"]')
+
+
+      175 |
+      176 |     const registerLink = page.locator('a[href="/dang-ky"]');
+    > 177 |     await registerLink.click();
+          |                        ^
+      178 |
+      179 |     await expect(page).toHaveURL(/dang-ky/);
+      180 |   });
+        at c:\Users\Administrator\Videos\FontendFor_SWP391\06-Testing\SYSTEM_TESTS\e2e\auth_flow.spec.ts:177:24
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\auth_flow-🔐-SYS-AUTH-Auth-71127-g-từ-đăng-nhập-sang-đăng-ký-chromium-retry1\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results\auth_flow-🔐-SYS-AUTH-Auth-71127-g-từ-đăng-nhập-sang-đăng-ký-chromium-retry1\video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\auth_flow-🔐-SYS-AUTH-Auth-71127-g-từ-đăng-nhập-sang-đăng-ký-chromium-retry1\error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\auth_flow-🔐-SYS-AUTH-Auth-71127-g-từ-đăng-nhập-sang-đăng-ký-chromium-retry1\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\auth_flow-🔐-SYS-AUTH-Auth-71127-g-từ-đăng-nhập-sang-đăng-ký-chromium-retry1\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  5) [chromium] › e2e\public_pages.spec.ts:10:7 › 🏠 SYS-PUBLIC: Trang chủ (Home Page) › TC-HOME-01: Trang chủ load thành công, title đúng 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: locator('header, nav')
+    Expected: visible
+    Error: strict mode violation: locator('header, nav') resolved to 2 elements:
+        1) <header class="fixed left-0 right-0 z-50 transition-all duration-300 top-0 bg-gradient-to-b from-black/60 to-transparent py-6">…</header> aka getByRole('banner')
+        2) <nav class="hidden xl:flex space-x-6 font-medium text-sm tracking-wide flex-shrink-0">…</nav> aka getByText('Trang chủPhòng nghỉSpa & Wellness Gói trị liệu đặc trưngĐặt lịch Spa & Trị liệu')
+
+    Call log:
+      - Expect "toBeVisible" with timeout 8000ms
+      - waiting for locator('header, nav')
+
+
+      16 |
+      17 |     // Phải có header navigation
+    > 18 |     await expect(page.locator('header, nav')).toBeVisible();
+         |                                               ^
+      19 |   });
+      20 |
+      21 |   test('TC-HOME-02: Header navigation chứa các link chính', async ({ page }) => {
+        at c:\Users\Administrator\Videos\FontendFor_SWP391\06-Testing\SYSTEM_TESTS\e2e\public_pages.spec.ts:18:47
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\public_pages-🏠-SYS-PUBLIC-279bf--load-thành-công-title-đúng-chromium\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results\public_pages-🏠-SYS-PUBLIC-279bf--load-thành-công-title-đúng-chromium\video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\public_pages-🏠-SYS-PUBLIC-279bf--load-thành-công-title-đúng-chromium\error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\public_pages-🏠-SYS-PUBLIC-279bf--load-thành-công-title-đúng-chromium\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\public_pages-🏠-SYS-PUBLIC-279bf--load-thành-công-title-đúng-chromium\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Retry #1 ───────────────────────────────────────────────────────────────────────────────────────
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: locator('header, nav')
+    Expected: visible
+    Error: strict mode violation: locator('header, nav') resolved to 2 elements:
+        1) <header class="fixed left-0 right-0 z-50 transition-all duration-300 top-0 bg-gradient-to-b from-black/60 to-transparent py-6">…</header> aka getByRole('banner')
+        2) <nav class="hidden xl:flex space-x-6 font-medium text-sm tracking-wide flex-shrink-0">…</nav> aka getByText('Trang chủPhòng nghỉSpa & Wellness Gói trị liệu đặc trưngĐặt lịch Spa & Trị liệu')
+
+    Call log:
+      - Expect "toBeVisible" with timeout 8000ms
+      - waiting for locator('header, nav')
+
+
+      16 |
+      17 |     // Phải có header navigation
+    > 18 |     await expect(page.locator('header, nav')).toBeVisible();
+         |                                               ^
+      19 |   });
+      20 |
+      21 |   test('TC-HOME-02: Header navigation chứa các link chính', async ({ page }) => {
+        at c:\Users\Administrator\Videos\FontendFor_SWP391\06-Testing\SYSTEM_TESTS\e2e\public_pages.spec.ts:18:47
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\public_pages-🏠-SYS-PUBLIC-279bf--load-thành-công-title-đúng-chromium-retry1\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results\public_pages-🏠-SYS-PUBLIC-279bf--load-thành-công-title-đúng-chromium-retry1\video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\public_pages-🏠-SYS-PUBLIC-279bf--load-thành-công-title-đúng-chromium-retry1\error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\public_pages-🏠-SYS-PUBLIC-279bf--load-thành-công-title-đúng-chromium-retry1\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\public_pages-🏠-SYS-PUBLIC-279bf--load-thành-công-title-đúng-chromium-retry1\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  6) [chromium] › e2e\public_pages.spec.ts:73:7 › 🏡 SYS-PUBLIC: Trang Phòng ở (RoomsPage) › TC-ROOMS-01: Trang /phong-o load thành công 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: locator('header, nav')
+    Expected: visible
+    Error: strict mode violation: locator('header, nav') resolved to 2 elements:
+        1) <header class="fixed left-0 right-0 z-50 transition-all duration-300 top-0 glass-header shadow-[0_2px_15px_rgba(0,0,0,0.03)] py-3.5">…</header> aka getByRole('banner')
+        2) <nav class="hidden xl:flex space-x-6 font-medium text-sm tracking-wide flex-shrink-0">…</nav> aka getByText('Trang chủPhòng nghỉSpa & Wellness Gói trị liệu đặc trưngĐặt lịch Spa & Trị liệu')
+
+    Call log:
+      - Expect "toBeVisible" with timeout 8000ms
+      - waiting for locator('header, nav')
+
+
+      76 |
+      77 |     await expect(page.locator('body')).not.toBeEmpty();
+    > 78 |     await expect(page.locator('header, nav')).toBeVisible();
+         |                                               ^
+      79 |   });
+      80 |
+      81 |   test('TC-ROOMS-02: Danh sách phòng hiển thị (ít nhất 1 phòng)', async ({ page }) => {
+        at c:\Users\Administrator\Videos\FontendFor_SWP391\06-Testing\SYSTEM_TESTS\e2e\public_pages.spec.ts:78:47
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\public_pages-🏡-SYS-PUBLIC-a0caa-ang-phong-o-load-thành-công-chromium\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results\public_pages-🏡-SYS-PUBLIC-a0caa-ang-phong-o-load-thành-công-chromium\video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\public_pages-🏡-SYS-PUBLIC-a0caa-ang-phong-o-load-thành-công-chromium\error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\public_pages-🏡-SYS-PUBLIC-a0caa-ang-phong-o-load-thành-công-chromium\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\public_pages-🏡-SYS-PUBLIC-a0caa-ang-phong-o-load-thành-công-chromium\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Retry #1 ───────────────────────────────────────────────────────────────────────────────────────
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: locator('header, nav')
+    Expected: visible
+    Error: strict mode violation: locator('header, nav') resolved to 2 elements:
+        1) <header class="fixed left-0 right-0 z-50 transition-all duration-300 top-0 glass-header shadow-[0_2px_15px_rgba(0,0,0,0.03)] py-3.5">…</header> aka getByRole('banner')
+        2) <nav class="hidden xl:flex space-x-6 font-medium text-sm tracking-wide flex-shrink-0">…</nav> aka getByText('Trang chủPhòng nghỉSpa & Wellness Gói trị liệu đặc trưngĐặt lịch Spa & Trị liệu')
+
+    Call log:
+      - Expect "toBeVisible" with timeout 8000ms
+      - waiting for locator('header, nav')
+
+
+      76 |
+      77 |     await expect(page.locator('body')).not.toBeEmpty();
+    > 78 |     await expect(page.locator('header, nav')).toBeVisible();
+         |                                               ^
+      79 |   });
+      80 |
+      81 |   test('TC-ROOMS-02: Danh sách phòng hiển thị (ít nhất 1 phòng)', async ({ page }) => {
+        at c:\Users\Administrator\Videos\FontendFor_SWP391\06-Testing\SYSTEM_TESTS\e2e\public_pages.spec.ts:78:47
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\public_pages-🏡-SYS-PUBLIC-a0caa-ang-phong-o-load-thành-công-chromium-retry1\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results\public_pages-🏡-SYS-PUBLIC-a0caa-ang-phong-o-load-thành-công-chromium-retry1\video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\public_pages-🏡-SYS-PUBLIC-a0caa-ang-phong-o-load-thành-công-chromium-retry1\error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\public_pages-🏡-SYS-PUBLIC-a0caa-ang-phong-o-load-thành-công-chromium-retry1\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\public_pages-🏡-SYS-PUBLIC-a0caa-ang-phong-o-load-thành-công-chromium-retry1\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  7) [chromium] › e2e\public_pages.spec.ts:81:7 › 🏡 SYS-PUBLIC: Trang Phòng ở (RoomsPage) › TC-ROOMS-02: Danh sách phòng hiển thị (ít nhất 1 phòng) 
+
+    Error: expect(received).toBeGreaterThanOrEqual(expected)
+
+    Expected: >= 1
+    Received:    0
+
+      86 |     const roomCards = page.locator('[class*="card"], [class*="room"], article, section > div > div');
+      87 |     const count = await roomCards.count();
+    > 88 |     expect(count).toBeGreaterThanOrEqual(1);
+         |                   ^
+      89 |   });
+      90 |
+      91 |   test('TC-ROOMS-03: Filter category buttons tồn tại', async ({ page }) => {
+        at c:\Users\Administrator\Videos\FontendFor_SWP391\06-Testing\SYSTEM_TESTS\e2e\public_pages.spec.ts:88:19
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\public_pages-🏡-SYS-PUBLIC-7a33a-g-hiển-thị-ít-nhất-1-phòng--chromium\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results\public_pages-🏡-SYS-PUBLIC-7a33a-g-hiển-thị-ít-nhất-1-phòng--chromium\video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\public_pages-🏡-SYS-PUBLIC-7a33a-g-hiển-thị-ít-nhất-1-phòng--chromium\error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\public_pages-🏡-SYS-PUBLIC-7a33a-g-hiển-thị-ít-nhất-1-phòng--chromium\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\public_pages-🏡-SYS-PUBLIC-7a33a-g-hiển-thị-ít-nhất-1-phòng--chromium\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Retry #1 ───────────────────────────────────────────────────────────────────────────────────────
+
+    Error: expect(received).toBeGreaterThanOrEqual(expected)
+
+    Expected: >= 1
+    Received:    0
+
+      86 |     const roomCards = page.locator('[class*="card"], [class*="room"], article, section > div > div');
+      87 |     const count = await roomCards.count();
+    > 88 |     expect(count).toBeGreaterThanOrEqual(1);
+         |                   ^
+      89 |   });
+      90 |
+      91 |   test('TC-ROOMS-03: Filter category buttons tồn tại', async ({ page }) => {
+        at c:\Users\Administrator\Videos\FontendFor_SWP391\06-Testing\SYSTEM_TESTS\e2e\public_pages.spec.ts:88:19
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\public_pages-🏡-SYS-PUBLIC-7a33a-g-hiển-thị-ít-nhất-1-phòng--chromium-retry1\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results\public_pages-🏡-SYS-PUBLIC-7a33a-g-hiển-thị-ít-nhất-1-phòng--chromium-retry1\video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\public_pages-🏡-SYS-PUBLIC-7a33a-g-hiển-thị-ít-nhất-1-phòng--chromium-retry1\error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\public_pages-🏡-SYS-PUBLIC-7a33a-g-hiển-thị-ít-nhất-1-phòng--chromium-retry1\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\public_pages-🏡-SYS-PUBLIC-7a33a-g-hiển-thị-ít-nhất-1-phòng--chromium-retry1\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  8) [chromium] › e2e\public_pages.spec.ts:140:7 › 💆 SYS-PUBLIC: Trang Spa › TC-SPA-02: Header và footer tồn tại trên trang Spa 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: locator('header, nav')
+    Expected: visible
+    Error: strict mode violation: locator('header, nav') resolved to 2 elements:
+        1) <header class="fixed left-0 right-0 z-50 transition-all duration-300 top-0 glass-header shadow-[0_2px_15px_rgba(0,0,0,0.03)] py-3.5">…</header> aka getByRole('banner')
+        2) <nav class="hidden xl:flex space-x-6 font-medium text-sm tracking-wide flex-shrink-0">…</nav> aka getByText('Trang chủPhòng nghỉSpa & Wellness Gói trị liệu đặc trưngĐặt lịch Spa & Trị liệu')
+
+    Call log:
+      - Expect "toBeVisible" with timeout 8000ms
+      - waiting for locator('header, nav')
+
+
+      142 |     await page.waitForLoadState('networkidle');
+      143 |
+    > 144 |     await expect(page.locator('header, nav')).toBeVisible();
+          |                                               ^
+      145 |     await expect(page.locator('footer')).toBeVisible();
+      146 |   });
+      147 |
+        at c:\Users\Administrator\Videos\FontendFor_SWP391\06-Testing\SYSTEM_TESTS\e2e\public_pages.spec.ts:144:47
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\public_pages-💆-SYS-PUBLIC-18b32-oter-tồn-tại-trên-trang-Spa-chromium\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results\public_pages-💆-SYS-PUBLIC-18b32-oter-tồn-tại-trên-trang-Spa-chromium\video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\public_pages-💆-SYS-PUBLIC-18b32-oter-tồn-tại-trên-trang-Spa-chromium\error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\public_pages-💆-SYS-PUBLIC-18b32-oter-tồn-tại-trên-trang-Spa-chromium\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\public_pages-💆-SYS-PUBLIC-18b32-oter-tồn-tại-trên-trang-Spa-chromium\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Retry #1 ───────────────────────────────────────────────────────────────────────────────────────
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: locator('header, nav')
+    Expected: visible
+    Error: strict mode violation: locator('header, nav') resolved to 2 elements:
+        1) <header class="fixed left-0 right-0 z-50 transition-all duration-300 top-0 glass-header shadow-[0_2px_15px_rgba(0,0,0,0.03)] py-3.5">…</header> aka getByRole('banner')
+        2) <nav class="hidden xl:flex space-x-6 font-medium text-sm tracking-wide flex-shrink-0">…</nav> aka getByText('Trang chủPhòng nghỉSpa & Wellness Gói trị liệu đặc trưngĐặt lịch Spa & Trị liệu')
+
+    Call log:
+      - Expect "toBeVisible" with timeout 8000ms
+      - waiting for locator('header, nav')
+
+
+      142 |     await page.waitForLoadState('networkidle');
+      143 |
+    > 144 |     await expect(page.locator('header, nav')).toBeVisible();
+          |                                               ^
+      145 |     await expect(page.locator('footer')).toBeVisible();
+      146 |   });
+      147 |
+        at c:\Users\Administrator\Videos\FontendFor_SWP391\06-Testing\SYSTEM_TESTS\e2e\public_pages.spec.ts:144:47
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\public_pages-💆-SYS-PUBLIC-18b32-oter-tồn-tại-trên-trang-Spa-chromium-retry1\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results\public_pages-💆-SYS-PUBLIC-18b32-oter-tồn-tại-trên-trang-Spa-chromium-retry1\video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\public_pages-💆-SYS-PUBLIC-18b32-oter-tồn-tại-trên-trang-Spa-chromium-retry1\error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\public_pages-💆-SYS-PUBLIC-18b32-oter-tồn-tại-trên-trang-Spa-chromium-retry1\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\public_pages-💆-SYS-PUBLIC-18b32-oter-tồn-tại-trên-trang-Spa-chromium-retry1\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  9) [chromium] › e2e\public_pages.spec.ts:171:7 › 🍽️ SYS-PUBLIC: Trang Nhà hàng › TC-REST-02: Header và footer tồn tại 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: locator('header, nav')
+    Expected: visible
+    Error: strict mode violation: locator('header, nav') resolved to 2 elements:
+        1) <header class="fixed left-0 right-0 z-50 transition-all duration-300 top-0 glass-header shadow-[0_2px_15px_rgba(0,0,0,0.03)] py-3.5">…</header> aka getByRole('banner')
+        2) <nav class="hidden xl:flex space-x-6 font-medium text-sm tracking-wide flex-shrink-0">…</nav> aka getByText('Trang chủPhòng nghỉSpa & Wellness Gói trị liệu đặc trưngĐặt lịch Spa & Trị liệu')
+
+    Call log:
+      - Expect "toBeVisible" with timeout 8000ms
+      - waiting for locator('header, nav')
+
+
+      173 |     await page.waitForLoadState('networkidle');
+      174 |
+    > 175 |     await expect(page.locator('header, nav')).toBeVisible();
+          |                                               ^
+      176 |     await expect(page.locator('footer')).toBeVisible();
+      177 |   });
+      178 |
+        at c:\Users\Administrator\Videos\FontendFor_SWP391\06-Testing\SYSTEM_TESTS\e2e\public_pages.spec.ts:175:47
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\public_pages-🍽️-SYS-PUBLI-5cd9e-02-Header-và-footer-tồn-tại-chromium\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results\public_pages-🍽️-SYS-PUBLI-5cd9e-02-Header-và-footer-tồn-tại-chromium\video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\public_pages-🍽️-SYS-PUBLI-5cd9e-02-Header-và-footer-tồn-tại-chromium\error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\public_pages-🍽️-SYS-PUBLI-5cd9e-02-Header-và-footer-tồn-tại-chromium\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\public_pages-🍽️-SYS-PUBLI-5cd9e-02-Header-và-footer-tồn-tại-chromium\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Retry #1 ───────────────────────────────────────────────────────────────────────────────────────
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: locator('header, nav')
+    Expected: visible
+    Error: strict mode violation: locator('header, nav') resolved to 2 elements:
+        1) <header class="fixed left-0 right-0 z-50 transition-all duration-300 top-0 glass-header shadow-[0_2px_15px_rgba(0,0,0,0.03)] py-3.5">…</header> aka getByRole('banner')
+        2) <nav class="hidden xl:flex space-x-6 font-medium text-sm tracking-wide flex-shrink-0">…</nav> aka getByText('Trang chủPhòng nghỉSpa & Wellness Gói trị liệu đặc trưngĐặt lịch Spa & Trị liệu')
+
+    Call log:
+      - Expect "toBeVisible" with timeout 8000ms
+      - waiting for locator('header, nav')
+
+
+      173 |     await page.waitForLoadState('networkidle');
+      174 |
+    > 175 |     await expect(page.locator('header, nav')).toBeVisible();
+          |                                               ^
+      176 |     await expect(page.locator('footer')).toBeVisible();
+      177 |   });
+      178 |
+        at c:\Users\Administrator\Videos\FontendFor_SWP391\06-Testing\SYSTEM_TESTS\e2e\public_pages.spec.ts:175:47
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\public_pages-🍽️-SYS-PUBLI-5cd9e-02-Header-và-footer-tồn-tại-chromium-retry1\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results\public_pages-🍽️-SYS-PUBLI-5cd9e-02-Header-và-footer-tồn-tại-chromium-retry1\video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\public_pages-🍽️-SYS-PUBLI-5cd9e-02-Header-và-footer-tồn-tại-chromium-retry1\error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\public_pages-🍽️-SYS-PUBLI-5cd9e-02-Header-và-footer-tồn-tại-chromium-retry1\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\public_pages-🍽️-SYS-PUBLI-5cd9e-02-Header-và-footer-tồn-tại-chromium-retry1\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  10) [chromium] › e2e\public_pages.spec.ts:193:7 › 🧘 SYS-PUBLIC: Trang Yoga › TC-YOGA-02: Header và footer tồn tại 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: locator('header, nav')
+    Expected: visible
+    Error: strict mode violation: locator('header, nav') resolved to 2 elements:
+        1) <header class="fixed left-0 right-0 z-50 transition-all duration-300 top-0 glass-header shadow-[0_2px_15px_rgba(0,0,0,0.03)] py-3.5">…</header> aka getByRole('banner')
+        2) <nav class="hidden xl:flex space-x-6 font-medium text-sm tracking-wide flex-shrink-0">…</nav> aka getByText('Trang chủPhòng nghỉSpa & Wellness Gói trị liệu đặc trưngĐặt lịch Spa & Trị liệu')
+
+    Call log:
+      - Expect "toBeVisible" with timeout 8000ms
+      - waiting for locator('header, nav')
+
+
+      195 |     await page.waitForLoadState('networkidle');
+      196 |
+    > 197 |     await expect(page.locator('header, nav')).toBeVisible();
+          |                                               ^
+      198 |     await expect(page.locator('footer')).toBeVisible();
+      199 |   });
+      200 |
+        at c:\Users\Administrator\Videos\FontendFor_SWP391\06-Testing\SYSTEM_TESTS\e2e\public_pages.spec.ts:197:47
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\public_pages-🧘-SYS-PUBLIC-559fb-02-Header-và-footer-tồn-tại-chromium\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results\public_pages-🧘-SYS-PUBLIC-559fb-02-Header-và-footer-tồn-tại-chromium\video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\public_pages-🧘-SYS-PUBLIC-559fb-02-Header-và-footer-tồn-tại-chromium\error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\public_pages-🧘-SYS-PUBLIC-559fb-02-Header-và-footer-tồn-tại-chromium\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\public_pages-🧘-SYS-PUBLIC-559fb-02-Header-và-footer-tồn-tại-chromium\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Retry #1 ───────────────────────────────────────────────────────────────────────────────────────
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: locator('header, nav')
+    Expected: visible
+    Error: strict mode violation: locator('header, nav') resolved to 2 elements:
+        1) <header class="fixed left-0 right-0 z-50 transition-all duration-300 top-0 glass-header shadow-[0_2px_15px_rgba(0,0,0,0.03)] py-3.5">…</header> aka getByRole('banner')
+        2) <nav class="hidden xl:flex space-x-6 font-medium text-sm tracking-wide flex-shrink-0">…</nav> aka getByText('Trang chủPhòng nghỉSpa & Wellness Gói trị liệu đặc trưngĐặt lịch Spa & Trị liệu')
+
+    Call log:
+      - Expect "toBeVisible" with timeout 8000ms
+      - waiting for locator('header, nav')
+
+
+      195 |     await page.waitForLoadState('networkidle');
+      196 |
+    > 197 |     await expect(page.locator('header, nav')).toBeVisible();
+          |                                               ^
+      198 |     await expect(page.locator('footer')).toBeVisible();
+      199 |   });
+      200 |
+        at c:\Users\Administrator\Videos\FontendFor_SWP391\06-Testing\SYSTEM_TESTS\e2e\public_pages.spec.ts:197:47
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\public_pages-🧘-SYS-PUBLIC-559fb-02-Header-và-footer-tồn-tại-chromium-retry1\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results\public_pages-🧘-SYS-PUBLIC-559fb-02-Header-và-footer-tồn-tại-chromium-retry1\video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\public_pages-🧘-SYS-PUBLIC-559fb-02-Header-và-footer-tồn-tại-chromium-retry1\error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\public_pages-🧘-SYS-PUBLIC-559fb-02-Header-và-footer-tồn-tại-chromium-retry1\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\public_pages-🧘-SYS-PUBLIC-559fb-02-Header-và-footer-tồn-tại-chromium-retry1\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  11) [chromium] › e2e\public_pages.spec.ts:235:7 › 🔗 SYS-PUBLIC: Cross-page Navigation › TC-NAV-01: Điều hướng từ Home sang Spa qua header 
+
+    TimeoutError: locator.click: Timeout 10000ms exceeded.
+    Call log:
+      - waiting for locator('a[href="/spa"]').first()
+
+
+      238 |
+      239 |     const spaLink = page.locator('a[href="/spa"]').first();
+    > 240 |     await spaLink.click();
+          |                   ^
+      241 |
+      242 |     await expect(page).toHaveURL(/spa/);
+      243 |     await page.waitForLoadState('networkidle');
+        at c:\Users\Administrator\Videos\FontendFor_SWP391\06-Testing\SYSTEM_TESTS\e2e\public_pages.spec.ts:240:19
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\public_pages-🔗-SYS-PUBLIC-0148f-từ-Home-sang-Spa-qua-header-chromium\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results\public_pages-🔗-SYS-PUBLIC-0148f-từ-Home-sang-Spa-qua-header-chromium\video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\public_pages-🔗-SYS-PUBLIC-0148f-từ-Home-sang-Spa-qua-header-chromium\error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\public_pages-🔗-SYS-PUBLIC-0148f-từ-Home-sang-Spa-qua-header-chromium\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\public_pages-🔗-SYS-PUBLIC-0148f-từ-Home-sang-Spa-qua-header-chromium\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Retry #1 ───────────────────────────────────────────────────────────────────────────────────────
+
+    TimeoutError: locator.click: Timeout 10000ms exceeded.
+    Call log:
+      - waiting for locator('a[href="/spa"]').first()
+
+
+      238 |
+      239 |     const spaLink = page.locator('a[href="/spa"]').first();
+    > 240 |     await spaLink.click();
+          |                   ^
+      241 |
+      242 |     await expect(page).toHaveURL(/spa/);
+      243 |     await page.waitForLoadState('networkidle');
+        at c:\Users\Administrator\Videos\FontendFor_SWP391\06-Testing\SYSTEM_TESTS\e2e\public_pages.spec.ts:240:19
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\public_pages-🔗-SYS-PUBLIC-0148f-từ-Home-sang-Spa-qua-header-chromium-retry1\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results\public_pages-🔗-SYS-PUBLIC-0148f-từ-Home-sang-Spa-qua-header-chromium-retry1\video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\public_pages-🔗-SYS-PUBLIC-0148f-từ-Home-sang-Spa-qua-header-chromium-retry1\error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\public_pages-🔗-SYS-PUBLIC-0148f-từ-Home-sang-Spa-qua-header-chromium-retry1\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\public_pages-🔗-SYS-PUBLIC-0148f-từ-Home-sang-Spa-qua-header-chromium-retry1\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  12) [chromium] › e2e\staff_admin_flow.spec.ts:154:7 › 🏨 SYS-STAFF: Staff/Receptionist Dashboard › TC-STAFF-04: Staff KHÔNG được vào /admin (bị chặn) 
+
+    Error: expect(received).toBeTruthy()
+
+    Received: false
+
+      164 |       bodyText?.toLowerCase().includes('forbidden');
+      165 |
+    > 166 |     expect(isBlocked || hasBlockedMessage).toBeTruthy();
+          |                                            ^
+      167 |   });
+      168 |
+      169 | });
+        at c:\Users\Administrator\Videos\FontendFor_SWP391\06-Testing\SYSTEM_TESTS\e2e\staff_admin_flow.spec.ts:166:44
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\staff_admin_flow-🏨-SYS-ST-18557-ÔNG-được-vào-admin-bị-chặn--chromium\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results\staff_admin_flow-🏨-SYS-ST-18557-ÔNG-được-vào-admin-bị-chặn--chromium\video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\staff_admin_flow-🏨-SYS-ST-18557-ÔNG-được-vào-admin-bị-chặn--chromium\error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\staff_admin_flow-🏨-SYS-ST-18557-ÔNG-được-vào-admin-bị-chặn--chromium\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\staff_admin_flow-🏨-SYS-ST-18557-ÔNG-được-vào-admin-bị-chặn--chromium\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Retry #1 ───────────────────────────────────────────────────────────────────────────────────────
+
+    Error: expect(received).toBeTruthy()
+
+    Received: false
+
+      164 |       bodyText?.toLowerCase().includes('forbidden');
+      165 |
+    > 166 |     expect(isBlocked || hasBlockedMessage).toBeTruthy();
+          |                                            ^
+      167 |   });
+      168 |
+      169 | });
+        at c:\Users\Administrator\Videos\FontendFor_SWP391\06-Testing\SYSTEM_TESTS\e2e\staff_admin_flow.spec.ts:166:44
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\staff_admin_flow-🏨-SYS-ST-18557-ÔNG-được-vào-admin-bị-chặn--chromium-retry1\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results\staff_admin_flow-🏨-SYS-ST-18557-ÔNG-được-vào-admin-bị-chặn--chromium-retry1\video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\staff_admin_flow-🏨-SYS-ST-18557-ÔNG-được-vào-admin-bị-chặn--chromium-retry1\error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\staff_admin_flow-🏨-SYS-ST-18557-ÔNG-được-vào-admin-bị-chặn--chromium-retry1\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\staff_admin_flow-🏨-SYS-ST-18557-ÔNG-được-vào-admin-bị-chặn--chromium-retry1\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  13) [chromium] › e2e\staff_admin_flow.spec.ts:197:7 › 👨‍🍳 SYS-CHEF: Chef Kitchen Dashboard › TC-CHEF-03: Chef KHÔNG được vào /admin (bị chặn) 
+
+    Error: expect(received).toBeTruthy()
+
+    Received: false
+
+      206 |       bodyText?.toLowerCase().includes('forbidden');
+      207 |
+    > 208 |     expect(isBlocked || hasBlockedMessage).toBeTruthy();
+          |                                            ^
+      209 |   });
+      210 |
+      211 | });
+        at c:\Users\Administrator\Videos\FontendFor_SWP391\06-Testing\SYSTEM_TESTS\e2e\staff_admin_flow.spec.ts:208:44
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\staff_admin_flow-👨‍🍳-SYS-9952a-ÔNG-được-vào-admin-bị-chặn--chromium\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results\staff_admin_flow-👨‍🍳-SYS-9952a-ÔNG-được-vào-admin-bị-chặn--chromium\video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\staff_admin_flow-👨‍🍳-SYS-9952a-ÔNG-được-vào-admin-bị-chặn--chromium\error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\staff_admin_flow-👨‍🍳-SYS-9952a-ÔNG-được-vào-admin-bị-chặn--chromium\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\staff_admin_flow-👨‍🍳-SYS-9952a-ÔNG-được-vào-admin-bị-chặn--chromium\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Retry #1 ───────────────────────────────────────────────────────────────────────────────────────
+
+    Error: expect(received).toBeTruthy()
+
+    Received: false
+
+      206 |       bodyText?.toLowerCase().includes('forbidden');
+      207 |
+    > 208 |     expect(isBlocked || hasBlockedMessage).toBeTruthy();
+          |                                            ^
+      209 |   });
+      210 |
+      211 | });
+        at c:\Users\Administrator\Videos\FontendFor_SWP391\06-Testing\SYSTEM_TESTS\e2e\staff_admin_flow.spec.ts:208:44
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\staff_admin_flow-👨‍🍳-SYS-9952a-ÔNG-được-vào-admin-bị-chặn--chromium-retry1\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results\staff_admin_flow-👨‍🍳-SYS-9952a-ÔNG-được-vào-admin-bị-chặn--chromium-retry1\video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\staff_admin_flow-👨‍🍳-SYS-9952a-ÔNG-được-vào-admin-bị-chặn--chromium-retry1\error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\staff_admin_flow-👨‍🍳-SYS-9952a-ÔNG-được-vào-admin-bị-chặn--chromium-retry1\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\staff_admin_flow-👨‍🍳-SYS-9952a-ÔNG-được-vào-admin-bị-chặn--chromium-retry1\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  13 failed
+    [chromium] › e2e\auth_flow.spec.ts:50:7 › 🔐 SYS-AUTH: Authentication Flow › TC-AUTH-01: Trang đăng nhập render đầy đủ các phần tử 
+    [chromium] › e2e\auth_flow.spec.ts:92:7 › 🔐 SYS-AUTH: Authentication Flow › TC-AUTH-03: Toggle hiển thị/ẩn mật khẩu hoạt động 
+    [chromium] › e2e\auth_flow.spec.ts:137:7 › 🔐 SYS-AUTH: Authentication Flow › TC-AUTH-05: Trang đăng ký render đầy đủ các phần tử 
+    [chromium] › e2e\auth_flow.spec.ts:172:7 › 🔐 SYS-AUTH: Authentication Flow › TC-AUTH-07: Điều hướng từ đăng nhập sang đăng ký 
+    [chromium] › e2e\public_pages.spec.ts:10:7 › 🏠 SYS-PUBLIC: Trang chủ (Home Page) › TC-HOME-01: Trang chủ load thành công, title đúng 
+    [chromium] › e2e\public_pages.spec.ts:73:7 › 🏡 SYS-PUBLIC: Trang Phòng ở (RoomsPage) › TC-ROOMS-01: Trang /phong-o load thành công 
+    [chromium] › e2e\public_pages.spec.ts:81:7 › 🏡 SYS-PUBLIC: Trang Phòng ở (RoomsPage) › TC-ROOMS-02: Danh sách phòng hiển thị (ít nhất 1 phòng) 
+    [chromium] › e2e\public_pages.spec.ts:140:7 › 💆 SYS-PUBLIC: Trang Spa › TC-SPA-02: Header và footer tồn tại trên trang Spa 
+    [chromium] › e2e\public_pages.spec.ts:171:7 › 🍽️ SYS-PUBLIC: Trang Nhà hàng › TC-REST-02: Header và footer tồn tại 
+    [chromium] › e2e\public_pages.spec.ts:193:7 › 🧘 SYS-PUBLIC: Trang Yoga › TC-YOGA-02: Header và footer tồn tại 
+    [chromium] › e2e\public_pages.spec.ts:235:7 › 🔗 SYS-PUBLIC: Cross-page Navigation › TC-NAV-01: Điều hướng từ Home sang Spa qua header 
+    [chromium] › e2e\staff_admin_flow.spec.ts:154:7 › 🏨 SYS-STAFF: Staff/Receptionist Dashboard › TC-STAFF-04: Staff KHÔNG được vào /admin (bị chặn) 
+    [chromium] › e2e\staff_admin_flow.spec.ts:197:7 › 👨‍🍳 SYS-CHEF: Chef Kitchen Dashboard › TC-CHEF-03: Chef KHÔNG được vào /admin (bị chặn) 
+  46 passed (4.2m)
+[OK] Report generated: c:\Users\Administrator\Videos\FontendFor_SWP391\06-Testing\TEST_REPORTS\PLAYWRIGHT_TEST_REPORT.md

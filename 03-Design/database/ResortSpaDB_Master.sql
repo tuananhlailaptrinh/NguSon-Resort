@@ -189,13 +189,16 @@ GO
 
 -- 2.6.1 Accompanying Guest
 CREATE TABLE dbo.accompanying_guest (
-    guest_id          INT           IDENTITY(1,1) PRIMARY KEY,
-    booking_id        INT           NOT NULL REFERENCES dbo.room_booking(booking_id) ON DELETE CASCADE,
-    full_name         NVARCHAR(100) NOT NULL,
-    identity_document VARCHAR(255)  NULL,
-    relationship      NVARCHAR(50)  NULL,
-    is_child          BIT           NOT NULL DEFAULT 0,
-    created_at        DATETIME2     NOT NULL DEFAULT GETDATE()
+    guest_id                 INT           IDENTITY(1,1) PRIMARY KEY,
+    booking_id               INT           NOT NULL REFERENCES dbo.room_booking(booking_id) ON DELETE CASCADE,
+    full_name                NVARCHAR(100) NOT NULL,
+    identity_document        VARCHAR(255)  NULL,
+    relationship             NVARCHAR(50)  NULL,
+    is_child                 BIT           NOT NULL DEFAULT 0,
+    document_type            VARCHAR(20)   NULL,
+    identity_front_image_url VARCHAR(500)  NULL,
+    identity_back_image_url  VARCHAR(500)  NULL,
+    created_at               DATETIME2     NOT NULL DEFAULT GETDATE()
 );
 GO
 
@@ -242,7 +245,7 @@ CREATE TABLE dbo.spa_booking (
     google_calendar_event_id VARCHAR(255) NULL,
 
     CONSTRAINT CK_spa_booking_dates   CHECK (end_datetime > start_datetime),
-    CONSTRAINT CK_spa_booking_status  CHECK (status IN ('PENDING','CONFIRMED','COMPLETED','CANCELLED','NOSHOW','NO_SHOW')),
+    CONSTRAINT CK_spa_booking_status  CHECK (status IN ('PENDING','CONFIRMED','IN_PROGRESS','IN PROGRESS','COMPLETED','CANCELLED','NOSHOW','NO_SHOW')),
     CONSTRAINT CK_spa_booking_price   CHECK (price_at_booking >= 0),
     CONSTRAINT CK_spa_booking_package CHECK (
         (is_package_included = 0) OR (is_package_included = 1 AND room_booking_id IS NOT NULL)
@@ -339,7 +342,7 @@ CREATE TABLE dbo.invoice (
     CONSTRAINT CK_invoice_due        CHECK (amount_due     >= 0),
     CONSTRAINT CK_invoice_dep_limit  CHECK (deposit_amount <= final_amount),
     CONSTRAINT CK_invoice_due_calc   CHECK (amount_due = final_amount - deposit_amount),
-    CONSTRAINT CK_invoice_status     CHECK (status IN ('UNPAID','PAID','CANCELLED','PENDING')),
+    CONSTRAINT CK_invoice_status     CHECK (status IN ('UNPAID','PAID','CANCELLED','PENDING','REFUNDED')),
     CONSTRAINT UQ_invoice_room_booking UNIQUE (room_booking_id)
 );
 GO
@@ -1674,6 +1677,9 @@ BEGIN
         identity_document VARCHAR(255) NULL,
         relationship      NVARCHAR(50) NULL,
         is_child BIT NOT NULL DEFAULT 0,
+        document_type VARCHAR(20) NULL,
+        identity_front_image_url VARCHAR(500) NULL,
+        identity_back_image_url VARCHAR(500) NULL,
         created_at DATETIME2 NOT NULL DEFAULT GETDATE(),
         CONSTRAINT FK_accompanying_guest_booking FOREIGN KEY (booking_id) REFERENCES dbo.room_booking(booking_id) ON DELETE CASCADE
     );
@@ -1776,13 +1782,16 @@ IF OBJECT_ID('dbo.incurred_services', 'U') IS NULL
 BEGIN
     CREATE TABLE dbo.incurred_services (
         id INT IDENTITY(1,1) PRIMARY KEY,
+        room_booking_id INT NULL REFERENCES dbo.room_booking(booking_id) ON DELETE SET NULL,
         room_number VARCHAR(50) NOT NULL,
-        service_name NVARCHAR(255) NOT NULL,
+        category VARCHAR(100) NULL,
+        detail NVARCHAR(MAX) NULL,
+        service_name NVARCHAR(255) NULL,
         quantity INT NOT NULL DEFAULT 1,
         price DECIMAL(15,2) NOT NULL DEFAULT 0.00,
         total DECIMAL(15,2) NOT NULL DEFAULT 0.00,
-        order_date DATETIME2 NOT NULL DEFAULT GETDATE(),
-        status NVARCHAR(50) NOT NULL DEFAULT 'PENDING'
+        status NVARCHAR(50) NOT NULL DEFAULT 'Pending',
+        created_at DATETIME2 NOT NULL DEFAULT GETDATE()
     );
 END
 GO

@@ -130,7 +130,7 @@ public class RoomBookingService {
         int actualAdults = dto.getGuestsCount() != null ? dto.getGuestsCount() : 1;
         int actualUnder5 = dto.getChildrenUnder5() != null ? dto.getChildrenUnder5() : 0;
         int actual5to12 = dto.getChildren5to12() != null ? dto.getChildren5to12() : 0;
-        booking.setGuestsCount(actualAdults + actual5to12);
+        booking.setGuestsCount(actualAdults);
         booking.setChildrenUnder5(actualUnder5);
         booking.setChildren5to12(actual5to12);
         booking.setChildrenCount(actualUnder5 + actual5to12);
@@ -695,7 +695,7 @@ public class RoomBookingService {
             // Non-fatal
         }
 
-        return saved;
+        return roomBookingRepository.findByIdWithFullDetails(saved.getBookingId()).orElse(saved);
     }
 
     @Transactional
@@ -797,7 +797,7 @@ public class RoomBookingService {
         } catch (Exception ignored) {
         }
 
-        return saved;
+        return roomBookingRepository.findByIdWithFullDetails(saved.getBookingId()).orElse(saved);
     }
 
     @Transactional

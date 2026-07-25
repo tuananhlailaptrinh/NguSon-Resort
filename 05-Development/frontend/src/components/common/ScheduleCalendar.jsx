@@ -123,17 +123,32 @@ export default function ScheduleCalendar({ events = [], userRole = "CUSTOMER", o
     return dates;
   }, [currentDate]);
 
+  const toLocalDateStr = (d) => {
+    const pad = (n) => String(n).padStart(2, "0");
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  };
+
+  const toLocalTimeStr = (isoStr) => {
+    if (!isoStr) return "";
+    const parts = isoStr.split("T");
+    if (parts.length < 2) return "";
+    const timeParts = parts[1].split(":");
+    return `${timeParts[0]}:${timeParts[1]}`;
+  };
+
+
   // Group events by day string (YYYY-MM-DD)
   const eventsByDay = useMemo(() => {
     const map = {};
     filteredEvents.forEach(e => {
       if (!e.startDatetime) return;
-      const dateStr = new Date(e.startDatetime).toISOString().split("T")[0];
+      const dateStr = e.startDatetime.split("T")[0];
       if (!map[dateStr]) map[dateStr] = [];
       map[dateStr].push(e);
     });
     return map;
   }, [filteredEvents]);
+
 
   // Format month text
   const viewHeader = useMemo(() => {
@@ -340,14 +355,15 @@ export default function ScheduleCalendar({ events = [], userRole = "CUSTOMER", o
                 <div key={i} className="grid grid-cols-8 divide-x divide-sage-100/50 min-h-[50px] hover:bg-sage-50/10">
                   <div className="text-[10px] font-mono text-sage-400 text-right pr-3 font-bold py-1.5">{formatHour}</div>
                   {weekDates.map((dayDate, dayIdx) => {
-                    const dayDateStr = dayDate.toISOString().split("T")[0];
+                    const dayDateStr = toLocalDateStr(dayDate);
                     const dayEvents = eventsByDay[dayDateStr] || [];
                     
                     // Filter events starting in this specific hour slot
                     const hourEvents = dayEvents.filter(e => {
                       if (!e.startDatetime) return false;
-                      const d = new Date(e.startDatetime);
-                      return d.getHours() === hour;
+                      const timePart = e.startDatetime.split("T")[1] || "";
+                      const h = parseInt(timePart.split(":")[0], 10);
+                      return h === hour;
                     });
 
                     return (
@@ -361,13 +377,14 @@ export default function ScheduleCalendar({ events = [], userRole = "CUSTOMER", o
                             <div className="truncate">{e.serviceName || "Hẹn lịch"}</div>
                             <div className="text-[8px] opacity-80 font-mono mt-0.5 flex items-center gap-0.5">
                               <Clock className="h-2.5 w-2.5" />
-                              {new Date(e.startDatetime).toLocaleTimeString("vi-VN", {hour: "2-digit", minute: "2-digit"})}
+                              {toLocalTimeStr ? toLocalTimeStr(e.startDatetime) : (e.startDatetime.split("T")[1] || "").slice(0, 5)}
                             </div>
                           </div>
                         ))}
                       </div>
                     );
                   })}
+
                 </div>
               );
             })}
@@ -410,9 +427,10 @@ export default function ScheduleCalendar({ events = [], userRole = "CUSTOMER", o
                           <div className="flex flex-wrap gap-x-4 gap-y-1.5 pt-1.5 text-sage-600 text-[11px] font-light">
                             <span className="flex items-center gap-1">
                               <Clock className="h-3.5 w-3.5 text-sage-400" />
-                              {new Date(e.startDatetime).toLocaleTimeString("vi-VN", {hour: "2-digit", minute: "2-digit"})}
-                              {e.endDatetime && ` - ${new Date(e.endDatetime).toLocaleTimeString("vi-VN", {hour: "2-digit", minute: "2-digit"})}`}
+                              {toLocalTimeStr(e.startDatetime)}
+                              {e.endDatetime && ` - ${toLocalTimeStr(e.endDatetime)}`}
                             </span>
+
                             {e.treatmentRoomName && (
                               <span className="flex items-center gap-1">
                                 <MapPin className="h-3.5 w-3.5 text-sage-400" />
@@ -466,9 +484,10 @@ export default function ScheduleCalendar({ events = [], userRole = "CUSTOMER", o
                   <div className="flex items-center gap-1.5 text-sage-900 font-semibold">
                     <Clock className="h-4 w-4 text-primary-700" />
                     <span>
-                      {new Date(selectedEvent.startDatetime).toLocaleTimeString("vi-VN", {hour: "2-digit", minute: "2-digit"})}
-                      {selectedEvent.endDatetime && ` - ${new Date(selectedEvent.endDatetime).toLocaleTimeString("vi-VN", {hour: "2-digit", minute: "2-digit"})}`}
+                      {toLocalTimeStr(selectedEvent.startDatetime)}
+                      {selectedEvent.endDatetime && ` - ${toLocalTimeStr(selectedEvent.endDatetime)}`}
                     </span>
+
                   </div>
                 </div>
                 <div className="space-y-1">

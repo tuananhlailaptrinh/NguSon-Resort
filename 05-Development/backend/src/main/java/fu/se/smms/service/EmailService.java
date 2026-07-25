@@ -106,4 +106,9 @@ public interface EmailService {
      * @param status swap status (Approved, Rejected)
      */
     void sendSwapNotificationEmail(String toEmail, String senderName, String receiverName, String date, String shiftTime, String status);
+
+    /**
+     * Sends an HTML refund confirmation email to guest after receptionist/admin approves refund.
+     */
+    void sendRefundConfirmationEmail(String toEmail, String guestName, Integer invoiceId, Integer bookingId, java.math.BigDecimal refundAmount);
 }

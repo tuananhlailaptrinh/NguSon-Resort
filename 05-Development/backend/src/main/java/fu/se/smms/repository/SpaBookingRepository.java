@@ -127,7 +127,8 @@ public interface SpaBookingRepository extends JpaRepository<SpaBooking, Integer>
     @Query("SELECT sb FROM SpaBooking sb " +
            "JOIN FETCH sb.user u " +
            "JOIN FETCH sb.spaService ss " +
-           "JOIN FETCH sb.treatmentRoom tr " +
+           "LEFT JOIN FETCH sb.treatmentRoom tr " +
+           "LEFT JOIN FETCH sb.therapist t " +
            "WHERE sb.therapist.userId = :therapistId " +
            "AND sb.startDatetime >= :start " +
            "AND sb.startDatetime < :end " +
@@ -135,6 +136,17 @@ public interface SpaBookingRepository extends JpaRepository<SpaBooking, Integer>
     List<SpaBooking> findTherapistSchedule(@Param("therapistId") Integer therapistId,
                                            @Param("start") LocalDateTime start,
                                            @Param("end") LocalDateTime end);
+
+    @Query("SELECT sb FROM SpaBooking sb " +
+           "JOIN FETCH sb.user u " +
+           "JOIN FETCH sb.spaService ss " +
+           "LEFT JOIN FETCH sb.treatmentRoom tr " +
+           "LEFT JOIN FETCH sb.therapist t " +
+           "WHERE sb.startDatetime >= :start " +
+           "AND sb.startDatetime < :end " +
+           "ORDER BY sb.startDatetime ASC")
+    List<SpaBooking> findAllSchedule(@Param("start") LocalDateTime start,
+                                     @Param("end") LocalDateTime end);
 
     @Query("SELECT COUNT(sb) FROM SpaBooking sb " +
            "WHERE sb.roomBooking.bookingId = :bookingId " +

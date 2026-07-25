@@ -194,4 +194,31 @@ public class SpaBookingController {
         SpaBookingResponseDTO response = spaBookingService.cancelSpaBooking(spaBookingId, reason);
         return ResponseEntity.ok(response);
     }
+
+    /**
+     * Update session notes (physical notes).
+     * Accessible by THERAPIST role.
+     */
+    @PatchMapping("/{id}/notes")
+    public ResponseEntity<Void> updateSessionNotes(
+            Principal principal,
+            @PathVariable("id") Integer spaBookingId,
+            @RequestBody Map<String, String> request) {
+
+        if (principal == null) {
+            throw new BusinessException("AUTH-001", HttpStatus.UNAUTHORIZED, "Bạn cần đăng nhập để thực hiện tác vụ này.");
+        }
+
+        User therapist = userRepository.findByEmail(principal.getName())
+                .orElseThrow(() -> new BusinessException("AUTH-002", HttpStatus.NOT_FOUND, "Không tìm thấy thông tin tài khoản kỹ thuật viên."));
+
+        if (!isSpecialist(therapist.getRole())) {
+            throw new BusinessException("AUTH-403", HttpStatus.FORBIDDEN, "Chỉ kỹ thuật viên trị liệu mới có quyền cập nhật ghi chú.");
+        }
+
+        String notes = request.get("notes");
+        spaBookingService.updateSessionNotes(spaBookingId, notes, therapist.getUserId());
+        return ResponseEntity.ok().build();
+    }
 }
+

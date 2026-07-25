@@ -118,7 +118,7 @@ public class InvoiceServiceImpl implements InvoiceService {
     @Override
     @Transactional(readOnly = true)
     public List<InvoiceDTO> getInvoicesByUserId(Integer userId) {
-        return invoiceRepository.findByUser_UserId(userId).stream()
+        return invoiceRepository.findAllByUserIdOrBookingUserId(userId).stream()
                 .map(this::toDto)
                 .toList();
     }
@@ -236,20 +236,33 @@ public class InvoiceServiceImpl implements InvoiceService {
             invoice.setPaymentTime(LocalDateTime.now());
             invoice.setVnpayTranId(null);
 
-            if (invoice.getDepositAmount() == null || invoice.getDepositAmount().compareTo(BigDecimal.ZERO) == 0) {
-                incrementVoucherUsage(invoice);
-            }
+            incrementVoucherUsage(invoice);
 
             Invoice savedInvoice = invoiceRepository.save(invoice);
-
-            // BR-26: Write immutable audit trail log for cash payment
-            writeTransactionLog(savedInvoice, "CASH", payableAmount, null, "00", "PAID");
-
-            // Auto-send invoice (receipt) email after successful full payment
-            triggerInvoiceEmail(savedInvoice);
+            writeTransactionLog(savedInvoice, "CASH", invoice.getFinalAmount(), null, "00", "PAID");
 
             return toDto(savedInvoice);
         }
+    }
+
+    @Override
+    @Transactional
+    public InvoiceDTO confirmRefund(Integer invoiceId) {
+        Invoice invoice = invoiceRepository.findById(invoiceId)
+                .orElseThrow(() -> notFound("Invoice not found: " + invoiceId));
+
+        invoiceRepository.updateInvoiceStatus(invoiceId, "CANCELLED");
+        invoice.setStatus("CANCELLED");
+
+        RoomBooking booking = invoice.getRoomBooking();
+        if (booking != null) {
+            roomBookingRepository.updateBookingStatus(booking.getBookingId(), "CANCELLED");
+            roomBookingRepository.markBookingAsRefundedInReason(booking.getBookingId());
+        }
+
+        triggerRefundConfirmationEmail(invoice);
+
+        return toDto(invoice);
     }
 
     @Override
@@ -293,8 +306,7 @@ public class InvoiceServiceImpl implements InvoiceService {
         validateCheckoutLock(booking.getBookingId());
 
         // Update booking status to CHECKED_OUT
-        booking.setStatus("CHECKED_OUT");
-        roomBookingRepository.save(booking);
+        roomBookingRepository.updateBookingStatus(booking.getBookingId(), "CHECKED_OUT");
 
         // BR-14: Mark associated rooms as DIRTY (Vacant/Needs Cleaning)
         int updatedRooms = roomRepository.markRoomsAsDirtyAfterCheckout(booking.getBookingId());
@@ -342,8 +354,7 @@ public class InvoiceServiceImpl implements InvoiceService {
         }
 
         // Update booking status to CHECKED_OUT
-        booking.setStatus("CHECKED_OUT");
-        roomBookingRepository.save(booking);
+        roomBookingRepository.updateBookingStatus(booking.getBookingId(), "CHECKED_OUT");
 
         // BR-14: Mark associated rooms as DIRTY (Vacant/Needs Cleaning)
         roomRepository.markRoomsAsDirtyAfterCheckout(booking.getBookingId());
@@ -800,7 +811,14 @@ public class InvoiceServiceImpl implements InvoiceService {
         }
         if (invoice.getRoomBooking() != null) {
             RoomBooking rb = invoice.getRoomBooking();
-            dto.setBookingStatus(rb.getStatus());
+            boolean isRefunded = rb.getCancellationReason() != null
+                    && rb.getCancellationReason().contains("ĐÃ HOÀN TIỀN CHO KHÁCH");
+            if (isRefunded) {
+                dto.setStatus("REFUNDED");
+                dto.setBookingStatus("REFUNDED");
+            } else {
+                dto.setBookingStatus(rb.getStatus());
+            }
             dto.setCheckInDate(rb.getCheckInDate());
             dto.setCheckOutDate(rb.getCheckOutDate());
             dto.setCreatedAt(rb.getCreatedAt());
@@ -1055,6 +1073,25 @@ public class InvoiceServiceImpl implements InvoiceService {
                 emailService.sendInvoiceEmail(toEmail, dto);
             } catch (Exception ex) {
                 log.error("[Email Invoice Error] {}", ex.getMessage());
+            }
+        });
+    }
+
+    private void triggerRefundConfirmationEmail(Invoice invoice) {
+        if (invoice == null || invoice.getUser() == null || invoice.getUser().getEmail() == null) {
+            return;
+        }
+        String toEmail = invoice.getUser().getEmail();
+        String guestName = invoice.getUser().getFullName();
+        Integer bookingId = invoice.getRoomBooking() != null ? invoice.getRoomBooking().getBookingId() : null;
+        BigDecimal refundAmount = invoice.getRoomBooking() != null ? invoice.getRoomBooking().getRefundAmount() : BigDecimal.ZERO;
+
+        CompletableFuture.runAsync(() -> {
+            try {
+                log.info("[EMAIL] Triggering refund confirmation email to: {}", toEmail);
+                emailService.sendRefundConfirmationEmail(toEmail, guestName, invoice.getInvoiceId(), bookingId, refundAmount);
+            } catch (Exception ex) {
+                log.error("[Email Refund Confirmation Error] {}", ex.getMessage());
             }
         });
     }

@@ -266,11 +266,37 @@ export default function AdminOverview({
               Đang tải dữ liệu doanh thu...
             </div>
           ) : (
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <>
+              {/* Summary KPI Cards for Income vs Refund Expense */}
+            <div className="col-span-1 lg:col-span-3 grid grid-cols-1 sm:grid-cols-3 gap-4 mb-2">
+              <div className="p-4 border border-emerald-200 bg-emerald-50/50 rounded-sm">
+                <p className="text-[10px] font-bold text-emerald-800 uppercase tracking-wider">🟢 Tổng Thu (Gross Income)</p>
+                <p className="text-xl font-bold font-serif text-emerald-950 mt-1">
+                  {(revenueData?.grandTotalRevenue || 0).toLocaleString("vi-VN")} đ
+                </p>
+                <p className="text-[10px] text-emerald-600 mt-1 italic">* Tiền thực thu (Bao gồm cọc giữ lại khi hủy)</p>
+              </div>
+              <div className="p-4 border border-rose-200 bg-rose-50/50 rounded-sm">
+                <p className="text-[10px] font-bold text-rose-800 uppercase tracking-wider">🔴 Tổng Chi Hoàn Tiền (Refunds)</p>
+                <p className="text-xl font-bold font-serif text-rose-950 mt-1">
+                  {(revenueData?.totalRefundExpense || 0).toLocaleString("vi-VN")} đ
+                </p>
+                <p className="text-[10px] text-rose-600 mt-1 italic">* Các khoản trả lại cho khách do hủy dịch vụ</p>
+              </div>
+              <div className="p-4 border border-primary-200 bg-primary-50/50 rounded-sm">
+                <p className="text-[10px] font-bold text-primary-900 uppercase tracking-wider">💎 Thực Thu / Doanh Thu Thuần</p>
+                <p className="text-xl font-bold font-serif text-primary-950 mt-1">
+                  {(revenueData?.netRevenue || 0).toLocaleString("vi-VN")} đ
+                </p>
+                <p className="text-[10px] text-primary-700 mt-1 italic">* Lợi nhuận thực tế (Tổng Thu - Tổng Chi)</p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 col-span-1 lg:col-span-3">
             {/* Donut Chart - Breakdown */}
             <div className="flex flex-col items-center justify-center p-6 border border-primary-100 bg-[#f5f5f0]/30">
               <h4 className="text-xs font-bold text-sage-900 uppercase tracking-wider mb-6 text-center">
-                Cơ Cấu Doanh Thu Dịch Vụ
+                Cơ Cấu Doanh Thu Dịch Vụ (Thu)
               </h4>
               
               <div className="flex flex-col sm:flex-row lg:flex-col xl:flex-row items-center justify-center gap-6 w-full">
@@ -339,7 +365,7 @@ export default function AdminOverview({
                     )}
                   </svg>
                   <div className="absolute inset-0 flex flex-col items-center justify-center">
-                    <span className="text-[9px] text-sage-400 font-bold uppercase tracking-wider">Tổng</span>
+                    <span className="text-[9px] text-sage-400 font-bold uppercase tracking-wider">Tổng Thu</span>
                     <span className="text-xs font-serif font-bold text-sage-950">
                       {Math.round(totalRev / 1000).toLocaleString("vi-VN")}k
                     </span>
@@ -379,11 +405,12 @@ export default function AdminOverview({
               </div>
             </div>
 
-            {/* Stacked Bar Chart - Monthly Trends */}
+            {/* Stacked Bar Chart 1 - Biểu đồ Doanh Thu (Thu) */}
             <div className="lg:col-span-2 flex flex-col p-6 border border-primary-100 bg-[#f5f5f0]/30 relative">
               <div className="flex justify-between items-center mb-6">
-                <h4 className="text-xs font-bold text-sage-900 uppercase tracking-wider">
-                  Doanh Thu Theo Các Tháng
+                <h4 className="text-xs font-bold text-sage-900 uppercase tracking-wider flex items-center gap-2">
+                  <span className="w-2.5 h-2.5 bg-emerald-600 rounded-full inline-block"></span>
+                  1. Biểu Đồ Doanh Thu Thực Thu (Thu)
                 </h4>
                 <div className="flex items-center space-x-4 text-[9px] text-sage-400 font-bold uppercase tracking-wider">
                   <div className="flex items-center space-x-1">
@@ -455,11 +482,11 @@ export default function AdminOverview({
                         {isHovered && tot > 0 && (
                           <div className="absolute bottom-full mb-2 bg-sage-950 text-white p-3 shadow-xl z-50 text-[10px] w-48 pointer-events-none border border-primary-800 text-left">
                             <p className="font-bold border-b border-white/20 pb-1 mb-1.5 uppercase font-serif tracking-wider">
-                              {item.label}
+                              {item.label} (THU)
                             </p>
                             <div className="space-y-1 font-light">
                               <div className="flex justify-between">
-                                <span className="opacity-80">Gói Villa:</span>
+                                <span className="opacity-80">Phòng / Gói:</span>
                                 <span className="font-bold text-[#b4cfa9]">{r.toLocaleString("vi-VN")} đ</span>
                               </div>
                               <div className="flex justify-between">
@@ -470,8 +497,8 @@ export default function AdminOverview({
                                 <span className="opacity-80">Ẩm thực:</span>
                                 <span className="font-bold text-[#ffd79d]">{f.toLocaleString("vi-VN")} đ</span>
                               </div>
-                              <div className="flex justify-between border-t border-white/20 pt-1 mt-1 font-bold">
-                                <span>Tổng cộng:</span>
+                              <div className="flex justify-between border-t border-white/20 pt-1 mt-1 font-bold text-emerald-400">
+                                <span>Tổng Thu:</span>
                                 <span>{tot.toLocaleString("vi-VN")} đ</span>
                               </div>
                             </div>
@@ -483,7 +510,73 @@ export default function AdminOverview({
                 )}
               </div>
             </div>
-          </div>
+
+            {/* Dedicated Bar Chart 2 - Biểu Đồ Chi Phí Hoàn Tiền (Chi) */}
+            <div className="lg:col-span-3 flex flex-col p-6 border border-rose-200 bg-rose-50/20 relative mt-4">
+              <div className="flex justify-between items-center mb-6">
+                <div>
+                  <h4 className="text-xs font-bold text-rose-950 uppercase tracking-wider flex items-center gap-2">
+                    <span className="w-2.5 h-2.5 bg-rose-600 rounded-full inline-block"></span>
+                    2. Biểu Đồ Chi Phí Hoàn Tiền Cho Khách Hàng (Chi)
+                  </h4>
+                  <p className="text-[10px] text-rose-600 mt-0.5">
+                    * Thống kê các khoản tiền resort thực tế hoàn lại khi khách hủy đơn
+                  </p>
+                </div>
+                <div className="text-[10px] font-bold text-rose-800 uppercase font-mono">
+                  Tổng Chi Hủy: {(revenueData?.totalRefundExpense || 0).toLocaleString("vi-VN")} đ
+                </div>
+              </div>
+
+              <div className="h-36 w-full flex items-end justify-between px-2 border-b border-rose-200 pb-2 relative">
+                {(() => {
+                  const maxRefund = monthlyData.reduce((max, item) => {
+                    const val = item.refundExpense || 0;
+                    return val > max ? val : max;
+                  }, 0) || 1;
+
+                  return monthlyData.map((item, idx) => {
+                    const refundVal = item.refundExpense || 0;
+                    const heightPercent = maxRefund > 0 ? (refundVal / maxRefund) * 100 : 0;
+
+                    return (
+                      <div
+                        key={idx}
+                        className="flex flex-col items-center justify-end h-full z-10 w-[7%] group relative cursor-pointer"
+                      >
+                        <div
+                          className="w-full flex flex-col justify-end bg-transparent transition-all duration-300 relative"
+                          style={{ height: `${Math.max(heightPercent, 2)}%`, minHeight: "4px" }}
+                        >
+                          {refundVal > 0 ? (
+                            <div className="w-full h-full bg-rose-500 hover:bg-rose-600 transition-all rounded-t-xs" />
+                          ) : (
+                            <div className="w-full h-1 bg-rose-200/50" />
+                          )}
+                        </div>
+                        <span className="text-[9px] text-sage-500 mt-1 uppercase font-mono tracking-tight whitespace-nowrap">
+                          {item.label?.split("/")[0]?.replace("Tháng ", "T") || `T${idx + 1}`}
+                        </span>
+
+                        {refundVal > 0 && (
+                          <div className="opacity-0 group-hover:opacity-100 absolute bottom-full mb-2 bg-rose-950 text-white p-2.5 shadow-xl z-50 text-[10px] w-44 pointer-events-none border border-rose-800 text-left transition-opacity">
+                            <p className="font-bold border-b border-white/20 pb-1 mb-1 uppercase font-serif tracking-wider text-rose-300">
+                              {item.label} (CHI HOÀN TIỀN)
+                            </p>
+                            <div className="flex justify-between pt-1 font-bold">
+                              <span>Số tiền hoàn:</span>
+                              <span className="text-rose-300">{refundVal.toLocaleString("vi-VN")} đ</span>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  });
+                })()}
+            </div>
+            </div>
+            </div>
+            </>
         )
       ) : (
         forecastLoading ? (

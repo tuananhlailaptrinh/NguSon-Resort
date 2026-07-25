@@ -50,5 +50,6 @@ public interface InvoiceService {
 
     InvoiceDTO applyVoucher(Integer invoiceId, String code);
     InvoiceDTO removeVoucher(Integer invoiceId);
+    InvoiceDTO confirmRefund(Integer invoiceId);
 }
 

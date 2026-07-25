@@ -9,6 +9,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
+import java.math.BigDecimal;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -894,6 +895,81 @@ public class EmailServiceImpl implements EmailService {
             log.info("Weekly Shift Roster email notification sent to {}", toEmail);
         } catch (Exception e) {
             log.error("Failed to send weekly shift roster email to {}: {}", toEmail, e.getMessage());
+        }
+    }
+
+    @Override
+    public void sendRefundConfirmationEmail(String toEmail, String guestName, Integer invoiceId, Integer bookingId, BigDecimal refundAmount) {
+        if (toEmail == null || toEmail.isBlank()) return;
+        String formattedAmount = String.format("%,.0f ₫", refundAmount != null ? refundAmount : BigDecimal.ZERO);
+        String subject = "Thông báo hoàn tiền thủ tục hủy đơn - Ngũ Sơn Resort & Spa";
+        String htmlContent = """
+            <!DOCTYPE html>
+            <html lang="vi">
+            <head><meta charset="UTF-8"/></head>
+            <body style="margin:0;padding:0;background-color:#f0f4f0;font-family:'Segoe UI',Arial,sans-serif;">
+              <table width="100%%" cellpadding="0" cellspacing="0" style="background-color:#f0f4f0;padding:40px 20px;">
+                <tr>
+                  <td align="center">
+                    <table width="560" cellpadding="0" cellspacing="0" style="background:#ffffff;border-radius:20px;overflow:hidden;box-shadow:0 4px 20px rgba(0,0,0,0.08);">
+                      <tr>
+                        <td style="background:linear-gradient(135deg,#1b4332,#2d6a4f);padding:40px 40px 30px;text-align:center;">
+                          <h1 style="margin:0;color:#ffffff;font-size:24px;font-weight:700;">🌿 Ngũ Sơn Resort & Spa</h1>
+                          <p style="margin:8px 0 0;color:#d8f3dc;font-size:14px;">Xác Nhận Hoàn Tiền Thủ Tục Hủy</p>
+                        </td>
+                      </tr>
+                      <tr>
+                        <td style="padding:40px;">
+                          <p style="margin:0 0 20px;color:#37474f;font-size:15px;line-height:1.6;">
+                            Kính gửi <strong>%s</strong>,<br/><br/>
+                            Ngũ Sơn Resort xin thông báo: Bộ phận Kế toán đã hoàn tất thủ tục chuyển khoản hoàn tiền cho hóa đơn <strong>#NS-%d</strong> (Mã đặt phòng <strong>#BK-%d</strong>).
+                          </p>
+                          <div style="background-color:#e8f5e9; border-left:4px solid #2d6a4f; padding:18px; margin:20px 0; font-size:14px; border-radius:4px;">
+                            <p style="margin: 5px 0;"><strong>Mã hóa đơn:</strong> #NS-%d</p>
+                            <p style="margin: 5px 0;"><strong>Mã đặt phòng:</strong> #BK-%d</p>
+                            <p style="margin: 5px 0; color:#1b4332; font-size:16px;"><strong>Số tiền hoàn trả:</strong> <span style="font-weight:bold; color:#2d6a4f;">%s</span></p>
+                            <p style="margin: 5px 0;"><strong>Trạng thái:</strong> <span style="color:#2d6a4f; font-weight:bold;">ĐÃ HOÀN TIỀN THÀNH CÔNG</span></p>
+                          </div>
+                          <p style="margin:20px 0 0;color:#546e7a;font-size:13px;line-height:1.5;font-style:italic;">
+                            * Tiền đã được chuyển khoản theo thông tin của quý khách. Quý khách vui lòng kiểm tra tài khoản ngân hàng. Cảm ơn quý khách đã tin tưởng Ngũ Sơn Resort!
+                          </p>
+                        </td>
+                      </tr>
+                    </table>
+                  </td>
+                </tr>
+              </table>
+            </body>
+            </html>
+            """.formatted(
+                guestName != null ? guestName : "Quý khách",
+                invoiceId, bookingId != null ? bookingId : 0,
+                invoiceId, bookingId != null ? bookingId : 0,
+                formattedAmount
+            );
+
+        try {
+            String content = String.format("[REFUND EMAIL] To: %s | Invoice: #NS-%d | Amount: %s%n",
+                toEmail, invoiceId, formattedAmount);
+            java.nio.file.Files.writeString(
+                java.nio.file.Path.of("./dev-otp.txt"), 
+                content, 
+                java.nio.file.StandardOpenOption.CREATE, 
+                java.nio.file.StandardOpenOption.APPEND
+            );
+        } catch (Exception ignored) {}
+
+        try {
+            MimeMessage message = mailSender.createMimeMessage();
+            MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
+            helper.setFrom(fromEmail, fromName);
+            helper.setTo(toEmail);
+            helper.setSubject(subject);
+            helper.setText(htmlContent, true);
+            mailSender.send(message);
+            log.info("[EMAIL] Refund confirmation email sent to {}", toEmail);
+        } catch (Exception e) {
+            log.error("[EMAIL ERROR] Failed to send refund confirmation email to {}: {}", toEmail, e.getMessage());
         }
     }
 }

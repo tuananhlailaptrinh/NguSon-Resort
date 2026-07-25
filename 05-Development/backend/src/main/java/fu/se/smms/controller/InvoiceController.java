@@ -48,6 +48,11 @@ public class InvoiceController {
         return ResponseEntity.ok(invoiceService.markCashPayment(id));
     }
 
+    @PostMapping("/{id}/confirm-refund")
+    public ResponseEntity<InvoiceDTO> confirmRefund(@PathVariable Integer id) {
+        return ResponseEntity.ok(invoiceService.confirmRefund(id));
+    }
+
     @GetMapping("/vnpay-return")
     public ResponseEntity<InvoiceDTO> paymentReturn(@RequestParam Map<String, String> callbackData) {
         return ResponseEntity.ok(invoiceService.processVNPayCallback(callbackData));

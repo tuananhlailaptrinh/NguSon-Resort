@@ -176,7 +176,11 @@ export default function HistoryTab() {
     }
   });
 
-  const displayedRoomBookings = roomBookings.filter(b => !hiddenBookingIds.map(String).includes(String(b.bookingId)));
+  const displayedRoomBookings = roomBookings.filter(b => {
+    const isActive = ["PENDING", "PENDING_DEPOSIT", "CONFIRMED", "CHECKED_IN"].includes(b.status);
+    if (isActive) return true;
+    return !hiddenBookingIds.map(String).includes(String(b.bookingId));
+  });
 
   return (
     <div className="space-y-5">

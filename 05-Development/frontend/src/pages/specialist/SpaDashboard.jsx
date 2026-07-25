@@ -7,6 +7,8 @@ import {
 } from "lucide-react";
 import { specialistApi, spaApi, shiftApi } from "../../api";
 import SpecialistCalendarTab from "../../components/specialist/SpecialistCalendarTab";
+import SessionDetails from "../../components/specialist/SessionDetails";
+
 
 // ---------- helpers ----------
 const pad = (n) => String(n).padStart(2, "0");
@@ -69,12 +71,28 @@ export default function SpaDashboard() {
   const [matching, setMatching] = useState(false);
   const [matchResult, setMatchResult] = useState(null);
   const [bookingMsg, setBookingMsg] = useState(null);
+  const [selectedSession, setSelectedSession] = useState(null);
+
+
+  const isSpaSession = useCallback((a) => {
+    const cat = (a.serviceCategory || "").toUpperCase();
+    const name = (a.serviceName || "").toLowerCase();
+    const therapist = (a.therapistName || "").toLowerCase();
+
+    // Exclude Yoga and Physio/Therapy sessions
+    if (cat.includes("YOGA") || cat.includes("THIỀN") || cat.includes("PHYSIO") || cat.includes("VẬT LÝ") || cat.includes("THERAPY")) return false;
+    if (name.includes("yoga") || name.includes("thiền") || name.includes("pranayama") || name.includes("asana")) return false;
+    if (name.includes("vật lý") || name.includes("cột sống") || name.includes("cơ xương khớp") || name.includes("nắn chỉnh")) return false;
+    if (therapist.includes("yoga") || therapist.includes("thiền") || therapist.includes("vật lý") || therapist.includes("physio") || therapist.includes("bác sĩ") || therapist.includes("bs ") || therapist.includes("trị liệu") || therapist.includes("hlv")) return false;
+
+    return true;
+  }, []);
 
   const loadSchedule = useCallback(async () => {
     setLoading(true); setError("");
     try {
       const data = await specialistApi.getTherapistSchedule(selectedDate);
-      setAppointments(data || []);
+      setAppointments((data || []).filter(isSpaSession));
 
       // Fetch shift today
       try {
@@ -87,7 +105,7 @@ export default function SpaDashboard() {
     } catch (e) {
       setError(e.message || "Không thể tải lịch làm việc.");
     } finally { setLoading(false); }
-  }, [selectedDate, fullName]);
+  }, [selectedDate, fullName, isSpaSession]);
 
   const loadRooms = useCallback(async () => {
     try {
@@ -108,7 +126,7 @@ export default function SpaDashboard() {
     try {
       const end = new Date(weekStart); end.setDate(end.getDate() + 6);
       const data = await specialistApi.getTherapistScheduleRange(toLocalDate(weekStart), toLocalDate(end));
-      setWeekAppts(data || []);
+      setWeekAppts((data || []).filter(isSpaSession));
 
       // Fetch weekly shifts for this therapist
       try {
@@ -131,10 +149,27 @@ export default function SpaDashboard() {
       await specialistApi.updateStatus(id, status);
       await loadSchedule();
       await loadRooms();
+      if (selectedSession && selectedSession.spaBookingId === id) {
+        setSelectedSession(prev => ({ ...prev, status }));
+      }
     } catch (e) {
       alert("Cập nhật trạng thái thất bại: " + e.message);
     } finally { setActionId(null); }
   };
+
+  const updateNotes = async (id, notes) => {
+    try {
+      await specialistApi.updateNotes(id, notes);
+      setAppointments(prev => prev.map(a => a.spaBookingId === id ? { ...a, note: notes } : a));
+      if (selectedSession && selectedSession.spaBookingId === id) {
+        setSelectedSession(prev => ({ ...prev, note: notes }));
+      }
+    } catch (e) {
+      alert("Cập nhật ghi chú thất bại: " + e.message);
+      throw e;
+    }
+  };
+
 
   const runAutoMatch = async () => {
     setBookingMsg(null); setMatchResult(null);
@@ -201,24 +236,24 @@ export default function SpaDashboard() {
 
   const ACCENT = "#0d9488";
   const tabs = [
-    { id: "overview", label: "Tổng quan", icon: LayoutGrid },
+    { id: "overview", label: "Tổng quan Spa", icon: LayoutGrid },
     { id: "schedule", label: "Lịch hôm nay", icon: Calendar, badge: stats.pending + stats.inProgress },
     { id: "week", label: "Lịch tuần", icon: CalendarDays },
-    { id: "rooms", label: "Phòng trị liệu", icon: DoorOpen },
+    { id: "rooms", label: "Phòng Spa & Wellness", icon: DoorOpen },
     { id: "calendar", label: "Lịch biểu", icon: CalendarDays },
-    { id: "book", label: "Đặt thêm dịch vụ", icon: PlusCircle },
+    { id: "book", label: "Đặt thêm dịch vụ Spa", icon: PlusCircle },
   ];
 
   return (
-    <div className="flex min-h-screen bg-[#f4f6f3] text-slate-800">
-      <aside className="w-72 shrink-0 bg-[#0a1f1a] text-white flex flex-col">
+    <div className="flex min-h-screen bg-[#f4f7f4] text-slate-800">
+      <aside className="w-72 shrink-0 bg-[#07241d] text-white flex flex-col shadow-xl">
         <div className="px-5 py-5 border-b border-white/10 flex items-center gap-2.5">
-          <div className="h-9 w-9 rounded-lg bg-teal-500/20 flex items-center justify-center">
-            <Flower2 className="h-5 w-5 text-teal-300" />
+          <div className="h-9 w-9 rounded-xl bg-emerald-500/20 flex items-center justify-center border border-emerald-400/30">
+            <Flower2 className="h-5 w-5 text-emerald-300 animate-spin-slow" />
           </div>
           <div>
-            <p className="font-serif font-bold leading-tight">Spa & Trị Liệu</p>
-            <p className="text-[9px] uppercase tracking-widest text-teal-300/80 font-bold">Wellness Center</p>
+            <p className="font-serif font-bold leading-tight text-emerald-50">Spa & Wellness</p>
+            <p className="text-[9px] uppercase tracking-widest text-emerald-300/90 font-bold">Wellness & Massage Studio</p>
           </div>
         </div>
 
@@ -239,7 +274,7 @@ export default function SpaDashboard() {
           {tabs.map((t) => {
             const Icon = t.icon; const active = activeTab === t.id;
             return (
-              <button key={t.id} onClick={() => setActiveTab(t.id)}
+              <button key={t.id} onClick={() => { setActiveTab(t.id); setSelectedSession(null); }}
                 className={`w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-xs font-bold transition-all cursor-pointer border-none ${active ? "bg-teal-500 text-white" : "bg-transparent text-teal-100/70 hover:bg-white/5"}`}>
                 <span className="flex items-center gap-2.5"><Icon className="h-4 w-4" />{t.label}</span>
                 {t.badge ? <span className="bg-amber-400 text-[#0a1f1a] text-[9px] font-extrabold px-1.5 py-0.5 rounded-full">{t.badge}</span> : null}
@@ -260,8 +295,9 @@ export default function SpaDashboard() {
         <header className="bg-white border-b border-slate-200 px-8 py-4 flex items-center justify-between">
           <div>
             <h1 className="font-serif text-xl font-bold text-slate-900">
-              {tabs.find((t) => t.id === activeTab)?.label}
+              {selectedSession ? "Chi tiết ca trị liệu" : tabs.find((t) => t.id === activeTab)?.label}
             </h1>
+
             <p className="text-xs text-slate-500 mt-0.5">Khu Vực Spa & Trị Liệu Đá Nóng · Ngũ Sơn Resort</p>
           </div>
           <div className="flex items-center gap-2">
@@ -275,53 +311,69 @@ export default function SpaDashboard() {
         </header>
 
         <div className="flex-1 overflow-y-auto p-8">
-          {activeTab === "overview" && (
+          {selectedSession ? (
+            <SessionDetails
+              session={selectedSession}
+              onClose={() => setSelectedSession(null)}
+              onUpdateStatus={updateStatus}
+              onUpdateNotes={updateNotes}
+            />
+          ) : (
+            <>
+              {activeTab === "overview" && (
+
             <div className="space-y-6">
-              <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-5">
                 {[
-                  { label: "Hẹn hôm nay", value: stats.total, color: "text-slate-900" },
-                  { label: "Chờ phục vụ", value: stats.pending, color: "text-blue-600" },
-                  { label: "Đang trị liệu", value: stats.inProgress, color: "text-amber-600" },
-                  { label: "Đã hoàn thành", value: stats.completed, color: "text-emerald-600" },
-                  { label: "Phòng trống", value: stats.freeRooms, color: "text-teal-600" },
+                  { label: "Ca hôm nay", value: stats.total, color: "text-slate-900", border: "border-t-4 border-t-teal-500" },
+                  { label: "Sắp diễn ra", value: stats.pending, color: "text-blue-600", border: "border-t-4 border-t-blue-500" },
+                  { label: "Đang trị liệu", value: stats.inProgress, color: "text-amber-600", border: "border-t-4 border-t-amber-600" },
+                  { label: "Đã hoàn thành", value: stats.completed, color: "text-emerald-600", border: "border-t-4 border-t-emerald-500" }
                 ].map((k) => (
-                  <div key={k.label} className="bg-white border border-slate-200 rounded-xl p-5">
-                    <p className="text-[10px] uppercase tracking-wider text-slate-400 font-bold">{k.label}</p>
-                    <p className={`text-2xl font-serif font-bold mt-2 ${k.color}`}>{k.value}</p>
+                  <div key={k.label} className={`bg-white border border-slate-200/90 ${k.border} rounded-2xl p-5 shadow-sm hover:shadow-md transition-all duration-200`}>
+                    <p className="text-[10px] uppercase tracking-wider text-slate-500 font-extrabold">{k.label}</p>
+                    <p className={`text-3xl font-serif font-extrabold mt-2 ${k.color}`}>{k.value}</p>
                   </div>
                 ))}
               </div>
 
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                <div className="lg:col-span-2 bg-white border border-slate-200 rounded-xl p-6">
-                  <h3 className="font-serif font-bold text-slate-900 mb-4 pb-3 border-b border-slate-100">Ca đang chờ & đang phục vụ</h3>
+                <div className="lg:col-span-2 bg-white border border-slate-200/90 rounded-2xl p-6 shadow-sm">
+                  <h3 className="font-serif font-bold text-slate-900 text-base mb-4 pb-3 border-b border-slate-100 flex items-center justify-between">
+                    <span>Lịch hẹn Spa & Massage hôm nay</span>
+                    <span className="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Chờ & Đang làm</span>
+                  </h3>
                   <div className="space-y-3 max-h-[28rem] overflow-y-auto pr-1">
                     {appointments.filter((a) => a.status === "CONFIRMED" || a.status === "IN_PROGRESS").map((a) => (
-                      <div key={a.spaBookingId} className={`p-4 rounded-lg border flex items-center justify-between ${a.status === "IN_PROGRESS" ? "border-amber-200 bg-amber-50/40" : "border-slate-200"}`}>
+                      <div key={a.spaBookingId} onClick={() => setSelectedSession(a)} className={`p-4 rounded-xl border flex items-center justify-between cursor-pointer hover:border-teal-400 hover:shadow-xs transition-all duration-200 ${a.status === "IN_PROGRESS" ? "border-amber-300 bg-amber-50/50 shadow-2xs" : "border-slate-200/80 bg-[#f4f7f4]/40"}`}>
+
                         <div>
                           <p className="font-bold text-sm text-slate-900">{a.guestName} <span className="text-[10px] text-slate-400 font-mono ml-1">SPA-{String(a.spaBookingId).padStart(4, "0")}</span></p>
                           <p className="text-xs text-slate-600 mt-0.5">{a.serviceName}</p>
-                          <p className="text-[11px] text-slate-400 mt-0.5 font-mono">{fmtTimeRange(a.startDatetime, a.endDatetime)} · {a.treatmentRoomName}</p>
+                          <p className="text-[11px] text-slate-500 mt-0.5 font-mono">{fmtTimeRange(a.startDatetime, a.endDatetime)} · {a.treatmentRoomName}</p>
                         </div>
-                        <span className={`px-2.5 py-1 text-[9px] font-bold uppercase rounded-full border ${STATUS[a.status]?.cls}`}>{STATUS[a.status]?.label}</span>
+                        <span className={`px-2.5 py-1 text-[9px] font-extrabold uppercase rounded-full border shadow-2xs ${STATUS[a.status]?.cls}`}>{STATUS[a.status]?.label}</span>
                       </div>
                     ))}
                     {appointments.filter((a) => a.status === "CONFIRMED" || a.status === "IN_PROGRESS").length === 0 && (
-                      <p className="text-xs text-slate-400 italic text-center py-10">Không có ca dở dang nào.</p>
+                      <p className="text-xs text-slate-400 italic text-center py-10">Không có ca Spa dở dang nào hôm nay.</p>
                     )}
                   </div>
                 </div>
 
-                <div className="bg-white border border-slate-200 rounded-xl p-6">
-                  <h3 className="font-serif font-bold text-slate-900 mb-4 pb-3 border-b border-slate-100">Phòng trị liệu</h3>
+                <div className="bg-white border border-slate-200/90 rounded-2xl p-6 shadow-sm">
+                  <h3 className="font-serif font-bold text-slate-900 text-base mb-4 pb-3 border-b border-slate-100 flex items-center justify-between">
+                    <span>Phòng Spa & Wellness</span>
+                    <span className="text-[10px] uppercase tracking-wider text-teal-600 font-bold">{stats.freeRooms} phòng trống</span>
+                  </h3>
                   <div className="space-y-2.5 max-h-[28rem] overflow-y-auto pr-1">
                     {rooms.map((r) => (
-                      <div key={r.treatmentRoomId} className="p-3 rounded-lg border border-slate-200 flex justify-between items-center">
+                      <div key={r.treatmentRoomId} className="p-3.5 rounded-xl border border-slate-200/80 bg-[#f4f7f4]/30 flex justify-between items-center hover:border-teal-300 transition-colors">
                         <span className="text-xs font-bold text-slate-800">{r.roomName}</span>
-                        <span className={`px-2 py-0.5 text-[9px] font-bold uppercase rounded-full border ${ROOM_STATUS[r.status]?.cls || ROOM_STATUS.AVAILABLE.cls}`}>{ROOM_STATUS[r.status]?.label || r.status}</span>
+                        <span className={`px-2 py-0.5 text-[9px] font-extrabold uppercase rounded-full border shadow-2xs ${ROOM_STATUS[r.status]?.cls || ROOM_STATUS.AVAILABLE.cls}`}>{ROOM_STATUS[r.status]?.label || r.status}</span>
                       </div>
                     ))}
-                    {rooms.length === 0 && <p className="text-xs text-slate-400 italic text-center py-10">Chưa có phòng trị liệu.</p>}
+                    {rooms.length === 0 && <p className="text-xs text-slate-400 italic text-center py-10">Chưa có phòng Spa & Wellness.</p>}
                   </div>
                 </div>
               </div>
@@ -366,7 +418,7 @@ export default function SpaDashboard() {
                 <div className="text-center py-16 bg-white border border-dashed border-slate-200 rounded-xl text-xs text-slate-500">Không có lịch hẹn nào trong ngày này.</div>
               ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
-                  {appointments.map((a) => <AppointmentCard key={a.spaBookingId} a={a} actionId={actionId} onUpdate={updateStatus} accent={ACCENT} />)}
+                  {appointments.map((a) => <AppointmentCard key={a.spaBookingId} a={a} actionId={actionId} onUpdate={updateStatus} onViewDetails={setSelectedSession} currentFullName={fullName} />)}
                 </div>
               )}
             </div>
@@ -497,8 +549,11 @@ export default function SpaDashboard() {
               </div>
             </div>
           )}
+            </>
+          )}
         </div>
       </main>
+
 
       <style>{`.input{width:100%;padding:0.55rem 0.75rem;border:1px solid #cbd5e1;border-radius:0.5rem;font-size:0.8rem;outline:none}.input:focus{box-shadow:0 0 0 2px #5eead4}`}</style>
     </div>
@@ -514,43 +569,46 @@ function Field({ label, children }) {
   );
 }
 
-function AppointmentCard({ a, actionId, onUpdate }) {
+function AppointmentCard({ a, actionId, onUpdate, onViewDetails, currentFullName }) {
   const s = STATUS[a.status] || STATUS.PENDING;
   const isPending = a.status === "CONFIRMED";
   const isRunning = a.status === "IN_PROGRESS";
   const busy = actionId === a.spaBookingId;
+  const isMySession = currentFullName && a.therapistName && a.therapistName.toLowerCase().trim() === currentFullName.toLowerCase().trim();
   return (
-    <div className={`bg-white border rounded-xl p-5 flex flex-col justify-between ${isRunning ? "border-amber-300 ring-2 ring-amber-100" : "border-slate-200"}`}>
-      <div>
+    <div onClick={() => onViewDetails(a)} className={`bg-white border rounded-2xl p-5 flex flex-col justify-between cursor-pointer hover:shadow-md hover:border-teal-400 transition-all duration-200 relative overflow-hidden ${isRunning ? "border-amber-400 ring-2 ring-amber-100 shadow-sm" : "border-slate-200/90 shadow-2xs"}`}>
+      <div className={`absolute top-0 left-0 right-0 h-1.5 ${isRunning ? "bg-amber-500" : isPending ? "bg-teal-500" : "bg-slate-300"}`} />
+      <div className="pt-1">
         <div className="flex justify-between items-start pb-3 border-b border-slate-100">
           <div>
-            <span className="text-[9px] font-mono text-slate-400 font-bold block">SPA-{String(a.spaBookingId).padStart(4, "0")}</span>
-            <span className="text-[11px] font-bold text-slate-700 font-mono uppercase mt-0.5 block">{a.treatmentRoomName || "Chưa phân phòng"}</span>
+            <span className="text-[10px] font-mono text-slate-400 font-extrabold block">SPA-{String(a.spaBookingId).padStart(4, "0")}</span>
+            <span className="text-[11px] font-bold text-slate-800 font-mono uppercase mt-0.5 block">{a.treatmentRoomName || "Chưa phân phòng"}</span>
+            {isMySession && <span className="inline-block mt-1.5 px-2.5 py-0.5 bg-teal-100 text-teal-900 border border-teal-300/80 text-[9px] font-extrabold rounded-full shadow-2xs">⭐ Ca của bạn</span>}
           </div>
-          <span className={`px-2.5 py-1 text-[9px] font-bold uppercase rounded-full border ${s.cls}`}>{s.label}</span>
+          <span className={`px-2.5 py-1 text-[9px] font-extrabold uppercase rounded-full border shadow-2xs ${s.cls}`}>{s.label}</span>
         </div>
-        <h4 className="font-serif font-bold text-slate-900 mt-3">{a.serviceName}</h4>
-        <div className="space-y-1.5 text-xs text-slate-600 mt-2">
-          <p className="flex items-center"><Users className="h-3.5 w-3.5 mr-2 text-slate-400" />Khách: <strong className="ml-1 text-slate-800">{a.guestName}</strong></p>
-          <p className="flex items-center"><Clock className="h-3.5 w-3.5 mr-2 text-slate-400" /><span className="font-mono">{fmtTimeRange(a.startDatetime, a.endDatetime)}</span></p>
-          <p className="flex items-center"><ShieldCheck className="h-3.5 w-3.5 mr-2 text-slate-400" />KTV: <span className="ml-1">{a.therapistName}</span></p>
+        <h4 className="font-serif font-bold text-slate-900 text-base mt-3">{a.serviceName}</h4>
+        <div className="space-y-1.5 text-xs text-slate-600 mt-2.5">
+          <p className="flex items-center"><Users className="h-3.5 w-3.5 mr-2 text-teal-600 shrink-0" />Khách: <strong className="ml-1 text-slate-900 font-bold">{a.guestName}</strong></p>
+          <p className="flex items-center"><Clock className="h-3.5 w-3.5 mr-2 text-teal-600 shrink-0" /><span className="font-mono text-slate-800 font-semibold">{fmtTimeRange(a.startDatetime, a.endDatetime)}</span></p>
+          <p className="flex items-center"><ShieldCheck className="h-3.5 w-3.5 mr-2 text-teal-600 shrink-0" />KTV: <strong className="ml-1 text-slate-900 font-bold">{a.therapistName || "Chưa phân công"}</strong></p>
         </div>
         {a.note && (
-          <div className="mt-3 bg-amber-50 border-l-2 border-amber-400 rounded p-2.5 text-[10px] text-amber-800 leading-relaxed">
-            <span className="font-bold">Hồ sơ thể trạng (chỉ thông tin vật lý):</span> {a.note}
+          <div className="mt-3 bg-amber-50/80 border-l-3 border-amber-500 rounded-lg p-2.5 text-[10px] text-amber-950 leading-relaxed font-medium">
+            <span className="font-bold">Hồ sơ thể trạng:</span> {a.note}
           </div>
         )}
       </div>
-      <div className="pt-4 mt-4 border-t border-slate-100 flex justify-end gap-1.5">
+      <div className="pt-4 mt-4 border-t border-slate-100 flex justify-end gap-2">
         {busy ? <span className="text-[10px] text-slate-400 italic">Đang cập nhật…</span> : (
           <>
             {isPending && (
               <>
-                <button onClick={() => onUpdate(a.spaBookingId, "IN_PROGRESS")} className="px-3 py-1.5 bg-amber-500 hover:bg-amber-600 text-white text-[10px] font-bold uppercase rounded-md cursor-pointer border-none flex items-center gap-1"><Play className="h-3 w-3 fill-white" />Bắt đầu</button>
-                <button onClick={() => onUpdate(a.spaBookingId, "NO_SHOW")} className="px-2.5 py-1.5 bg-red-600 hover:bg-red-700 text-white text-[10px] font-bold uppercase rounded-md cursor-pointer border-none">No Show</button>
+                <button onClick={(e) => { e.stopPropagation(); onUpdate(a.spaBookingId, "IN_PROGRESS"); }} className="px-3 py-1.5 bg-amber-500 hover:bg-amber-600 text-white text-[10px] font-bold uppercase rounded-xl cursor-pointer border-none flex items-center gap-1 shadow-2xs"><Play className="h-3 w-3 fill-white" />Bắt đầu</button>
+                <button onClick={(e) => { e.stopPropagation(); onUpdate(a.spaBookingId, "NO_SHOW"); }} className="px-2.5 py-1.5 bg-red-600 hover:bg-red-700 text-white text-[10px] font-bold uppercase rounded-xl cursor-pointer border-none shadow-2xs">No Show</button>
               </>
             )}
-            {isRunning && <button onClick={() => onUpdate(a.spaBookingId, "COMPLETED")} className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-bold uppercase rounded-md cursor-pointer border-none flex items-center gap-1"><Check className="h-3.5 w-3.5" />Hoàn thành</button>}
+            {isRunning && <button onClick={(e) => { e.stopPropagation(); onUpdate(a.spaBookingId, "COMPLETED"); }} className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-bold uppercase rounded-xl cursor-pointer border-none flex items-center gap-1 shadow-2xs"><Check className="h-3.5 w-3.5" />Hoàn thành</button>}
             {a.status === "COMPLETED" && <span className="text-[10px] font-bold text-emerald-600 uppercase flex items-center gap-1"><CheckCircle2 className="h-3.5 w-3.5" />Hoàn tất</span>}
             {(a.status === "CANCELLED" || a.status === "NO_SHOW") && <span className="text-[10px] font-bold text-red-500 uppercase flex items-center gap-1"><XCircle className="h-3.5 w-3.5" />{s.label}</span>}
           </>
@@ -559,3 +617,4 @@ function AppointmentCard({ a, actionId, onUpdate }) {
     </div>
   );
 }
+
